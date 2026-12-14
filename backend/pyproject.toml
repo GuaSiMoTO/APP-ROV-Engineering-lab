@@ -1,0 +1,51 @@
+[project]
+name = "rovlab"
+version = "0.1.0"
+description = "ROV Engineering Lab: equilibrado hidrostático de ROV"
+readme = "README.md"
+requires-python = ">=3.12"
+# Sin dependencias en el incremento 0: el motor determinista es Python puro.
+# NumPy/SciPy entrarán con Monte Carlo y el solver (incrementos 1 y 2).
+dependencies = []
+
+[project.scripts]
+rovlab = "rovlab.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "hypothesis>=6.120",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rovlab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+# Los textos de usuario están en español y usan caracteres como "×" o "·" a propósito.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+strict = ["src/rovlab/physics"]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src", "tests"]

@@ -1,0 +1,82 @@
+# 3. Datos
+
+Los identificadores de código y de base de datos van en inglés y la interfaz en español.
+
+## 3.1 Entidades (MVP)
+
+```
+Rov 1───* Configuration 1───* Component
+              │  └─ parent_id → Configuration (escenarios derivados)
+              ├───* ExternalLoad
+              └───* TestSession ───* Measurement
+Environment (preajustes de agua)       User, AuditEvent, Attachment
+```
+
+| Entidad | Campos clave |
+|---|---|
+| `Rov` | `id`, `code`, `name`, `type`, `notes`, `frame_origin_description` (dónde está el origen físico), `cad_transform` (de CAD al marco del ROV; incremento 5) |
+| `Configuration` | `id`, `rov_id`, `name`, `parent_id` (de qué deriva), `status` (`draft` \| `frozen`), `content_hash`, `created_by/at`, `frozen_at`, `notes` |
+| `Component` | Ver 3.2 |
+| `ExternalLoad` | `configuration_id`, `name`, `force_z_n`, `point_xyz_m`, `source` |
+| `Environment` | `name`, `water_density_kg_m3`, `temperature_c?`, `salinity?`, `gravity_m_s2`, `source` |
+| `TestSession` | `configuration_id` (**congelada**), `environment`, `date`, `operator`, `location`, `notes` |
+| `Measurement` | `test_session_id`, `kind` (ver 2.8), `value`, `unit`, `sigma`, `instrument`, `setup` (JSON: apoyos, sumidero, δm, δx…), `attachments` |
+| `Attachment` | `sha256`, `filename`, `mime`, `size`, `uploaded_by/at` (almacenamiento por contenido) |
+| `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `action`, `diff` |
+
+Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un ensayo o un informe usa un resultado, se guarda un `ResultSnapshot` (entradas congeladas, `engine_version`, salida) para garantizar la reproducibilidad.
+
+## 3.2 Componente
+
+| Grupo | Campos |
+|---|---|
+| Identidad | `name`, `category` (estructura, flotación, lastre, propulsión, electrónica, cámara, sensor, cable, herramienta, otro), `group` (subconjunto: chasis, skid, payload…), `installed` (bool, para quitarlo sin borrarlo) |
+| Cantidad | `quantity` |
+| Masa | `mass_kg`, `mass_source`, `mass_sigma_kg?` |
+| Volumen | `displacement_type`, `volume_m3` **o** `apparent_mass_in_water_kg` + `measurement_density`, `volume_source`, `volume_sigma_m3?` |
+| Posición | `cg_xyz_m`, `cb_xyz_m?` (si falta, toma el valor de `cg`), `position_source`, `position_sigma_m?` |
+| Notas | `notes`, `attachments` |
+
+**Fuentes** (`*_source`): `measured`, `solidworks`, `openscad`, `manufacturer`, `estimated`. Este campo es obligatorio: no se puede guardar una masa sin fuente.
+
+## 3.3 Tipos de desplazamiento
+
+| `displacement_type` | Volumen que cuenta | Notas |
+|---|---|---|
+| `solid` | Volumen de material | Si no se indica, se calcula `m/ρ_material` con un aviso. |
+| `watertight` | Volumen exterior de la envolvente cerrada | La masa incluye todo su contenido. El CB está en el centro de la envolvente. |
+| `flooded` | Solo el material estructural | La cavidad inundada no cuenta. |
+| `foam` | Volumen exterior | Densidad aparente; curva de compresión en el incremento 6. |
+| `ballast` | Volumen de material (plomo, acero…) | Lo usa el solver. |
+| `cable` | Longitud × sección | Tramo considerado dentro del sistema. |
+| `trapped_air` | Volumen de aire | Siempre con **aviso**: puede variar y desplazarse. |
+
+## 3.4 Versionado
+
+- `draft`: editable libremente; cada cambio genera un `AuditEvent`.
+- `frozen`: inmutable. Se congela **automáticamente** al asociarla a un `TestSession` o a un informe, y también manualmente.
+- Para cambiar una configuración congelada, se usa "Nueva configuración a partir de esta". La nueva queda en `draft` con `parent_id` apuntando a la original.
+- Un **escenario** es simplemente una configuración `draft` derivada. El comparador calcula las diferencias componente a componente y en los resultados.
+- `content_hash` es el SHA-256 del contenido canónico (componentes ordenados y cargas), y sirve para detectar duplicados y garantizar la reproducibilidad.
+
+## 3.5 Entrada de datos
+
+Por orden de implementación:
+
+1. **Tabla editable** tipo hoja de cálculo con conversión de unidades en la celda (`250 g`, `1,2 L`, `340 mm`).
+2. **Importar y exportar CSV/Excel** con plantilla descargable. Es el puente con las hojas actuales y con los scripts de OpenSCAD.
+3. **Importador OpenSCAD**: depende de lo que generen hoy los scripts (ver [preguntas abiertas](07-preguntas-abiertas.md)). Opciones:
+   - a. leer su salida (`echo()` o CSV);
+   - b. ejecutar `openscad` por CLI para exportar el STL de cada pieza y calcular volumen y centroide con `trimesh`.
+4. **SolidWorks**: "Propiedades físicas" devuelve masa, volumen y CG de cada pieza **en coordenadas del ensamblaje**. Se copian a la plantilla CSV. Más adelante se podrá añadir la importación STL/STEP por pieza (incremento 5).
+
+Toda importación muestra una **vista previa con avisos** (unidades sospechosas, posiciones a cero, volúmenes ausentes) antes de aplicarse.
+
+## 3.6 Avisos de calidad de datos
+
+- Masa o volumen sin fuente, o con fuente `estimated` por encima del X % del total.
+- `watertight` o `foam` sin `cb_xyz` propio.
+- Todas las posiciones a cero, o posiciones fuera de la caja envolvente del ROV.
+- Valores sospechosos de unidad: un volumen > 1 m³ en una pieza o una masa < 1 g, por ejemplo, que probablemente sean mm³ o kg mal introducidos.
+- `trapped_air` presente.
+- Componentes duplicados (mismo nombre y posición).

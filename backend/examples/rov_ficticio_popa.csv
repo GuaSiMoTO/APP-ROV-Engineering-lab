@@ -1,0 +1,17 @@
+nombre;grupo;tipo;cantidad;masa [kg];fuente_masa;volumen [L];fuente_volumen;masa_aparente_agua [kg];densidad_medicion [kg/m3];densidad_material [kg/m3];cg_x [mm];cg_y [mm];cg_z [mm];cb_x [mm];cb_y [mm];cb_z [mm];fuente_posicion;instalado;notas
+# ROV FICTICIO para probar la herramienta. No representa ningún vehículo real.;;;;;;;;;;;;;;;;;;;
+Chasis HDPE;estructura;solido;1;6,5;medido;;fabricante;;;960;0;0;-20;;;;solidworks;sí;
+Carcasa electrónica;electrónica;estanco;1;5,2;medido;6,0;solidworks;;;;60;0;-40;60;0;0;solidworks;sí;CG bajo por la placa de potencia
+Batería;electrónica;estanco;1;3,8;medido;2,2;solidworks;;;;-150;0;-120;-150;0;-110;solidworks;sí;
+Propulsor H proa babor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;180;150;-50;;;;solidworks;sí;
+Propulsor H proa estribor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;180;-150;-50;;;;solidworks;sí;
+Propulsor H popa babor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;-180;150;-50;;;;solidworks;sí;
+Propulsor H popa estribor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;-180;-150;-50;;;;solidworks;sí;
+Propulsor V babor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;0;160;40;;;;solidworks;sí;
+Propulsor V estribor;propulsión;estanco;1;0,35;fabricante;0,12;fabricante;;;;0;-160;40;;;;solidworks;sí;
+Cámara;cámara;estanco;1;0,9;medido;0,6;solidworks;;;;280;0;20;280;0;20;solidworks;sí;
+Foco;iluminación;estanco;2;0,25;fabricante;0,1;fabricante;;;;290;0;0;;;;estimado;sí;dos focos simétricos (babor/estribor)
+Espuma sintáctica superior;flotación;espuma;1;4,0;medido;;;-6,0;1000;;40;0;180;40;0;180;medido;sí;pesada sumergida en tanque
+Lastre plomo;lastre;lastre;1;2,8;medido;;fabricante;;;11340;0;0;-170;;;;medido;sí;
+Conector tether;cable;estanco;1;0,4;estimado;0,25;estimado;;;;-260;0;60;;;;estimado;sí;
+Sensor de profundidad;sensor;estanco;1;0,15;fabricante;0,05;fabricante;;;;-120;80;-60;;;;solidworks;no;retirado en la última prueba

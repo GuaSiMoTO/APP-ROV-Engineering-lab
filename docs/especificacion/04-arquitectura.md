@@ -1,0 +1,103 @@
+# 4. Arquitectura
+
+Restricciones: 1 desarrollador, ≤ 5 usuarios, un PC Windows en la LAN, sin nube y sin plazo. Criterio: **las mínimas piezas móviles posibles**. Ver [ADR 0002](../decisions/0002-stack-y-despliegue.md).
+
+## 4.1 Visión lógica
+
+```
+Navegador (LAN) ──HTTP──▶ Un proceso: uvicorn + FastAPI
+                             ├─ /api/v1/*      API REST
+                             ├─ /*             SPA React compilada (estáticos)
+                             ├─ rovlab.domain  reglas: versionado, congelado, auditoría
+                             ├─ rovlab.physics motor puro (NumPy/SciPy)
+                             └─ SQLAlchemy ──▶ SQLite (WAL)  +  carpeta de adjuntos
+```
+
+No hay colas, workers, Redis, Docker ni servicios externos. Los cálculos se hacen en la propia petición: tardan milisegundos o, como mucho, unos cientos de milisegundos con Monte Carlo y el solver.
+
+## 4.2 Stack
+
+| Capa | Elección | Motivo |
+|---|---|---|
+| Python | 3.12+, gestionado con **uv** | Entornos reproducibles y rápidos en Windows. |
+| API | FastAPI + Pydantic v2 | Validación, OpenAPI automático. |
+| ORM / migraciones | SQLAlchemy 2 + Alembic | Permite migrar a Postgres sin reescribir. |
+| BD | **SQLite** en modo WAL | Es un fichero sin servidor y se respalda copiándolo. Sobra para 5 usuarios. |
+| Cálculo | NumPy, SciPy | Monte Carlo y optimización. |
+| Excel | openpyxl | Importar y exportar. |
+| Calidad | pytest, hypothesis, ruff, pyright | Tests de propiedades para la física, lint y tipos. |
+| Frontend | React + TypeScript + Vite, gestionado con **pnpm** | |
+| UI | Mantine (componentes) + AG Grid Community (tabla editable) | Edición tipo hoja de cálculo. |
+| Datos en frontend | TanStack Query + tipos generados desde OpenAPI (`openapi-typescript`) | Un único contrato. |
+| Gráficas | Plotly.js | Curva M(α), comparativas, dispersión de Monte Carlo. |
+| Vistas del ROV | **SVG propio 2D (perfil, planta y alzado)** | CG, CB, componentes y vectores. Mucho más barato que 3D y suficiente para equilibrar. |
+| Informes | HTML + CSS de impresión, "Guardar como PDF" desde el navegador | Evita dependencias nativas (WeasyPrint necesita GTK en Windows). |
+| Autenticación | Cuentas locales, contraseña con argon2, cookie de sesión | Roles: `admin`, `editor`, `viewer`. |
+
+Todo con licencias permisivas (MIT, BSD o Apache).
+
+## 4.3 Estructura del repositorio
+
+```
+/
+├─ backend/
+│  ├─ pyproject.toml            (uv)
+│  ├─ src/rovlab/
+│  │  ├─ physics/               motor puro: sin FastAPI ni SQLAlchemy
+│  │  │  ├─ model.py            dataclasses de entrada y salida
+│  │  │  ├─ hydrostatics.py     balance, centros, actitud, estabilidad
+│  │  │  ├─ uncertainty.py      Monte Carlo y sensibilidad
+│  │  │  ├─ ballast_solver.py
+│  │  │  └─ identification.py   identificación inversa desde ensayos
+│  │  ├─ domain/                versionado, congelado, hash, avisos de datos
+│  │  ├─ db/                    modelos ORM, sesión, migraciones Alembic
+│  │  ├─ api/                   routers FastAPI, esquemas, auth
+│  │  ├─ importers/             CSV/Excel, OpenSCAD
+│  │  └─ cli.py                 `rovlab calc config.csv`: usable sin web
+│  └─ tests/  (unit/, physics_reference/, api/, fixtures/)
+├─ frontend/
+│  ├─ package.json            (pnpm)
+│  └─ src/  (pages/, components/, api/ [generado], views2d/)
+├─ scripts/                     backup, instalación del servicio, generación de tipos
+└─ docs/
+```
+
+**Regla de dependencias:** `physics` no importa nada del proyecto; `domain` importa `physics`; `api` importa `domain` y `db`. Se comprueba con un test (por ejemplo, `import-linter`).
+
+## 4.4 API (MVP)
+
+```
+GET/POST        /api/v1/rovs
+GET/PATCH       /api/v1/rovs/{id}
+GET/POST        /api/v1/rovs/{id}/configurations
+GET/PATCH       /api/v1/configurations/{id}
+POST            /api/v1/configurations/{id}/derive          → escenario (draft hijo)
+POST            /api/v1/configurations/{id}/freeze
+GET/POST/PATCH/DELETE /api/v1/configurations/{id}/components[/{cid}]
+GET             /api/v1/configurations/{id}/result?environment=…&mc=true
+GET             /api/v1/configurations/compare?a=…&b=…
+POST            /api/v1/configurations/{id}/ballast-solve
+POST/GET        /api/v1/configurations/{id}/import  |  /export?format=xlsx|csv
+GET/POST        /api/v1/test-sessions  (+ /measurements, /identification)
+GET/POST        /api/v1/environments
+POST            /api/v1/auth/login | logout ;  GET /api/v1/me
+```
+
+Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` y `input_hash`.
+
+## 4.5 Despliegue (Windows, LAN)
+
+- **Un PC Windows siempre encendido** actúa de servidor. Puede ser un PC de oficina; no requiere potencia.
+- La aplicación se instala como **servicio de Windows** con WinSW o NSSM, que ejecuta `uvicorn rovlab.api.main:app --host 0.0.0.0 --port 8080`.
+- **Regla del firewall de Windows** para el puerto 8080, limitada al perfil de red privada o dominio.
+- **Carpeta de datos** fuera del código: `D:\rovlab-data\` (contiene `rovlab.db`, `attachments/` y `backups/`).
+- **Copia de seguridad diaria** mediante el Programador de tareas, con un script Python que usa la API `sqlite3 .backup` (segura con la BD en uso) y copia los adjuntos nuevos. Retención de 30 días más una copia mensual, y copia a otra unidad o NAS si existe.
+- **Actualización:** `git pull` → `uv sync` → `alembic upgrade head` → compilar el frontend → reiniciar el servicio. Todo en un script `scripts/deploy.ps1`.
+- Prueba de restauración documentada y ejecutada al menos una vez antes de usar la herramienta en producción.
+
+## 4.6 Evolución prevista
+
+- **Geometría (incremento 5):** `trimesh` (MIT) para STL. Para STEP, `cadquery-ocp` (OpenCascade), que tiene wheels para Windows.
+- **3D (incremento 7):** Three.js / React Three Fiber con glTF generado por `trimesh`.
+- **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. En ese momento sí harían falta una cola de tareas y procesos aislados.
+- **Más usuarios o concurrencia:** se cambia SQLite por PostgreSQL usando el mismo ORM y una migración de datos.

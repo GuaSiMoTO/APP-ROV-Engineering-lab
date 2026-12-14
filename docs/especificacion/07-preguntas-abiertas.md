@@ -1,0 +1,12 @@
+# 7. Preguntas abiertas
+
+| # | Pregunta | Por qué importa | Bloquea |
+|---|---|---|---|
+| Q1 | ¿Qué genera exactamente el script de OpenSCAD? ¿Masa y volumen por pieza? ¿También centroides o posiciones? ¿En qué formato (consola, fichero)? Conviene tener un `.scad` de ejemplo y su salida. | Define el importador y si las posiciones hay que introducirlas a mano o salen solas. | Importador (inc. 1) |
+| Q2 | Para el ROV con problema en popa, ¿qué datos existen hoy? ¿Lista de piezas, pesos, posiciones? ¿En qué formato? | Es el primer caso real y la fixture de regresión. | Cierre del inc. 0 |
+| Q3 | ¿La popa se hunde estando sumergido o flotando en superficie? ¿Cuántos grados aproximadamente? ¿Lleva el lastre y la espuma actuales? | Si es en superficie, hace falta geometría (inc. 5) para el modelo completo. | Prioridad del inc. 5 |
+| Q4 | ¿Qué medios de ensayo hay? ¿Tanque o piscina, báscula, célula de carga, densímetro? ¿La IMU del ROV da pitch y roll legibles? | Define qué protocolos P1–P5 son viables. | Inc. 3 |
+| Q5 | ¿Origen y ejes en SolidWorks? ¿Los ensamblajes comparten un origen consistente? | Transformación CAD → ROV y entrada de posiciones. | Inc. 1 y 5 |
+| Q6 | ¿Qué PC hará de servidor? ¿Está siempre encendido? ¿Hay un NAS para las copias? | Despliegue y copias de seguridad. | Inc. 1 |
+| Q7 | Tolerancias objetivo por tipo de ROV: flotabilidad neta deseada, pitch y roll admisibles, BG mínimo. | Criterios del solver y de la validación. | Inc. 2 |
+| Q8 | ¿Qué incrementos de lastre (plomos) y de espuma usáis en taller? ¿Dónde se pueden montar? | Entrada del solver. | Inc. 2 |

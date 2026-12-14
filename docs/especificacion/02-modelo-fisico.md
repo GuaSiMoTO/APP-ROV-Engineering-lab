@@ -1,0 +1,129 @@
+# 2. Modelo físico
+
+Este documento define lo que implementa el paquete `rovlab.physics`. Cada fórmula debe tener al menos un test de referencia (ver [05-validacion](05-validacion.md)).
+
+## 2.1 Convenciones
+
+- Unidades SI: kg, m, m³, N, N·m, kg/m³, rad internamente y grados en la interfaz.
+- Marco del ROV **dextrógiro**: **X hacia proa, Y hacia babor, Z hacia arriba**. El origen lo fija cada ROV; por defecto, un punto de referencia físico fácil de medir. Ver [ADR 0003](../decisions/0003-sistema-de-coordenadas.md).
+- Los ángulos se muestran en términos náuticos y no con signos: "proa arriba 3,2°", "escora a estribor 1,1°".
+- `g = 9.80665 m/s²` por defecto, configurable.
+
+## 2.2 Balance vertical
+
+Para cada componente *i* con cantidad *qᵢ*, masa *mᵢ* y volumen desplazado efectivo *Vᵢ*:
+
+```
+m = Σ qᵢ·mᵢ                     masa total (kg)
+V = Σ qᵢ·Vᵢ                     volumen desplazado (m³)
+B = ρ·g·V                       empuje (N)
+W = m·g                         peso (N)
+F_net = B − W = (ρ·V − m)·g     flotabilidad neta (N)
+m_eq  = ρ·V − m                 flotabilidad neta en kg equivalentes
+```
+
+`m_eq` es la cifra que usa el taller: "+0,4 kg significa que flota con 400 g de sobra". Es la unidad principal en la interfaz y N es la secundaria.
+
+**Masa aparente en agua.** Si se pesa un componente sumergido, la báscula marca una masa aparente `mᵢ_ap` y el volumen sale directamente:
+
+```
+Vᵢ = (mᵢ − mᵢ_ap) / ρ_medición
+```
+
+Es la forma **más fiable y más fácil** de obtener el volumen de piezas reales, sobre todo carcasas, conectores y espumas. La interfaz debe ofrecerla como método de entrada de primera clase.
+
+## 2.3 Centros
+
+```
+CG = Σ qᵢ·mᵢ·r_Gᵢ / m
+CB = Σ qᵢ·Vᵢ·r_Bᵢ / V
+d  = CB − CG = (d_x, d_y, d_z)        vector CG→CB en el marco del ROV
+BG = |d|
+```
+
+- `r_Gᵢ` es el centro de masa del componente y `r_Bᵢ` su centro de volumen. **Pueden ser distintos**: una carcasa estanca con baterías abajo tiene el CG bajo y el CB en el centro de la envolvente. Esta es una fuente de error habitual, así que el modelo permite indicar ambos. Si solo se da uno, se usa para los dos y se genera un aviso en los tipos donde importa (`watertight`, `foam`).
+- Para varias unidades de un mismo componente en posiciones distintas, cada instancia tiene su posición. `quantity > 1` solo se usa para piezas que comparten posición o con un centro conjunto conocido.
+
+## 2.4 Actitud de reposo sumergido
+
+Hipótesis: ROV totalmente sumergido, rígido, sin superficies libres internas (aire atrapado que se mueve, líquidos) y sin fuerzas externas. En ese caso **CB es fijo en el marco del ROV** y no hace falta recalcular la geometría para cada actitud.
+
+El ROV queda en equilibrio cuando `d` apunta hacia arriba en el mundo:
+
+```
+pitch (proa arriba +)       θ = atan2(d_x, d_z)
+roll  (escora a estribor +) φ = atan2(d_y, d_z)
+```
+
+Estas expresiones son exactas cuando solo hay descentrado en un eje. Con descentrado en X e Y a la vez, el motor calcula la rotación exacta que alinea `d` con la vertical y extrae pitch y roll de ella.
+
+**Caso motivador:** si la popa cae, el CB está **por delante** del CG (`d_x > 0` hace que la proa suba). Hay que retrasar el CB (espuma a popa) o adelantar el CG (lastre a proa o mover masa hacia proa). Con `d_z` conocido, el descentrado necesario para un pitch medido es `d_x = d_z · tan θ`.
+
+## 2.5 Estabilidad
+
+Con las mismas hipótesis, el momento restaurador frente a una inclinación α desde el equilibrio es:
+
+```
+M(α) = B · BG · sin α          (N·m)
+K    = B · BG                  rigidez restauradora (N·m/rad)
+```
+
+- Es estable si `d_z > 0` (CB por encima de CG). Si `d_z ≤ 0`, se lanza un **error crítico**.
+- `BG_min` es un criterio que fija el experto por tipo de ROV (por ejemplo, en mm). La herramienta muestra BG, K y la curva M(α) entre 0 y 90°.
+
+**Cuándo NO valen estas fórmulas** (el motor emite un aviso y el resultado se marca "fuera de hipótesis"):
+- ROV en superficie o parcialmente sumergido. Necesita la geometría del casco (incremento 5).
+- Aire atrapado o volúmenes parcialmente inundados con superficie libre.
+- Espumas o elementos compresibles a profundidad (incremento 6).
+- Tether con tensión significativa o fuerzas externas declaradas.
+
+## 2.6 Cargas externas
+
+Se modelan como fuerzas puntuales con punto de aplicación: tether, peso colgado en un ensayo, cabo de sujeción, etc. Entran en el balance vertical y en el equilibrio de momentos. En el MVP solo se admiten fuerzas verticales.
+
+## 2.7 Solver de lastre y espuma
+
+**Entrada:**
+- La configuración actual.
+- Una lista de **puntos de montaje candidatos**, cada uno con su tipo (lastre o espuma), posición, cantidad máxima e incremento discreto (por ejemplo, plomos de 50 g o bloques de espuma de 0,25 L).
+- Los materiales: densidad del plomo (11 340 kg/m³ por defecto) y densidad aparente de la espuma.
+- Opcionalmente, **componentes movibles** con su rango permitido (por ejemplo, la batería ±80 mm en X).
+
+**Objetivo (lo fija el usuario):**
+- `m_eq` en un rango (por ejemplo, +0,2 a +0,5 kg).
+- |pitch| ≤ tolerancia y |roll| ≤ tolerancia.
+- `d_z ≥ BG_min`.
+- Minimizar la masa añadida, el número de cambios o la combinación de ambos.
+
+**Método:** optimización continua con restricciones (SciPy SLSQP), redondeo a los incrementos discretos y una nueva verificación de la solución redondeada. Si hay pocas opciones discretas, se enumeran todas. Devuelve las **N mejores alternativas**, ordenadas y con su resultado completo, para convertirlas en escenarios. Nunca modifica la configuración de origen.
+
+## 2.8 Identificación inversa a partir de ensayos
+
+El objetivo es localizar el error del modelo con mediciones baratas:
+
+| Ensayo | Mide | Fórmula |
+|---|---|---|
+| Pesada en aire | m real | lectura directa |
+| Pesada en 2–3 apoyos (en aire) | CG_x, CG_y reales | `CG_x = Σ Fₖ·xₖ / Σ Fₖ` |
+| Pesada sumergida (célula de carga, con sumidero conocido si flota) | V real | `V = (m − m_ap) / ρ` |
+| Actitud sumergida en reposo (IMU del propio ROV o inclinómetro) | d_x/d_z, d_y/d_z | `tan θ = d_x/d_z`, `tan φ = d_y/d_z` |
+| Inclinación con masa conocida δm desplazada δx | BG (d_z) | `B·d_z·sin θ = δm·g·δx·cos θ`, de donde `d_z ≈ δm·g·δx / (B·tan θ)` |
+
+Combinando los ensayos se obtienen m, V, CG_x, CG_y, d_x, d_y, d_z medidos y, por tanto, **CB medido**. La herramienta muestra la tabla **modelo frente a medido** de cada magnitud, con su incertidumbre, y señala qué discrepancias son significativas: "el volumen es correcto, pero el CB real está 12 mm más a proa de lo que dice el modelo, así que revisa los volúmenes de la parte trasera".
+
+Las mediciones con sumidero o cabo de sujeción se corrigen restando la contribución de ese elemento (masa y volumen conocidos).
+
+## 2.9 Incertidumbre y sensibilidad
+
+- Cada masa, volumen y posición puede llevar una σ. Si no se indica, se usa una **σ por defecto según la fuente**: medido con báscula < CAD < fabricante < estimado. Las tablas por defecto son configurables.
+- **Propagación:** Monte Carlo con NumPy (N = 10 000 por defecto, unos milisegundos). Se presentan `m_eq`, CG, CB, pitch, roll y BG como valor ± 2σ.
+- **Sensibilidad:** se ordenan los componentes por su contribución a la varianza de `m_eq` y del pitch. La herramienta indica "lo que más reduce la incertidumbre es medir X".
+- Si la banda de ±2σ de `m_eq` incluye el cero, el resultado se etiqueta como "no concluyente" y no como positivo o negativo.
+
+## 2.10 Densidad del agua
+
+En el MVP, ρ se introduce directamente, con preajustes editables (agua dulce de tanque o agua de mar) y la opción de indicarla medida. Más adelante se podrá añadir una calculadora por temperatura y salinidad (TEOS-10), que deberá indicar el método usado.
+
+## 2.11 Fuera de alcance del motor en esta versión
+
+Dinámica, propulsores, arrastre (CFD), estructura (FEM), compresión de espuma con la profundidad (incremento 6) y flotación en superficie (incremento 5).

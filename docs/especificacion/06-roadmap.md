@@ -1,0 +1,59 @@
+# 6. Roadmap
+
+No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y el experto lo ha probado con un ROV real. Cada incremento debe ser **usable por sí mismo**.
+
+## Incremento 0 — Motor y CLI  ✅ implementado (14/12/2026; falta el cierre con datos reales)
+- Esqueleto del repositorio (backend, docs) y scripts de calidad (`scripts/check.ps1`: ruff, pyright, pytest). El esqueleto del frontend se crea al empezar el incremento 1.
+- `rovlab.physics`: balance, centros, actitud, estabilidad y avisos básicos.
+- Plantilla CSV y comando `rovlab calc fichero.csv --rho 1000` que imprime los resultados.
+- **Hecho cuando:** pasan todos los casos REF-01 a REF-10 y REF-13/14, y los tests de propiedades. Además, el experto ha ejecutado la CLI con los datos del **ROV con problema en popa** y el resultado tiene sentido o señala datos dudosos.
+
+> Este incremento ya sirve para diagnosticar el caso motivador mientras se construye la web.
+
+## Incremento 1 — MVP web de equilibrado
+- Esqueleto del frontend (React + TypeScript + Vite con pnpm) y API FastAPI con SQLite.
+- Login con cuentas locales; ROV → configuraciones → tabla editable de componentes con unidades y fuentes.
+- Preajustes de entorno (ρ).
+- Panel de resultados en vivo: `m_eq`, F_net, CG, CB, BG, pitch y roll de reposo, K y avisos.
+- Incertidumbre con Monte Carlo (± 2σ) y la etiqueta "no concluyente".
+- Vistas 2D en SVG (perfil y planta) con los componentes, CG y CB.
+- Importar y exportar CSV/Excel con vista previa.
+- Auditoría de cambios; despliegue como servicio de Windows con copias de seguridad.
+- **Hecho cuando:** el experto introduce un ROV completo sin ayuda y obtiene el mismo resultado que con la CLI. La copia de seguridad se ha restaurado con éxito al menos una vez.
+
+## Incremento 2 — Escenarios y solver
+- Derivar escenario, editarlo y comparar A/B/C (diferencias en componentes y resultados).
+- Solver de lastre y espuma con puntos de montaje candidatos y componentes movibles. Devuelve las N mejores alternativas, cada una convertible en escenario.
+- **Hecho cuando:** sobre el ROV del caso motivador, el solver propone una corrección que el experto considera montable.
+
+## Incremento 3 — Ensayos e identificación inversa
+- Formularios guiados P1–P5; congelado automático de la configuración ensayada.
+- Tabla modelo frente a medido con significancia; CB medido; diagnóstico de dónde está la discrepancia.
+- Sensibilidad: "qué medir primero".
+- **Hecho cuando:** tras un ensayo real, la herramienta localiza la discrepancia y la corrección aplicada lleva el ROV a la tolerancia (criterio de [5.4](05-validacion.md)).
+
+## Incremento 4 — Informes e historial
+- Informe imprimible de configuración, ensayo y comparación. Incluye entradas, fuentes, hipótesis, avisos, `engine_version` y hashes.
+- Línea temporal por ROV: configuraciones, ensayos y cambios.
+- **Hecho cuando:** un informe generado meses después reproduce exactamente los mismos números.
+
+## Incremento 5 — Geometría
+- Importar STL de OpenSCAD/SolidWorks y calcular volumen y centroide con `trimesh`. Comprobar mallas cerradas.
+- Transformación CAD → marco del ROV, por ejemplo para pasar de Y arriba (SolidWorks) a Z arriba.
+- **Flotación en superficie:** recorte de la malla por el plano de flotación y equilibrio en heave, pitch y roll.
+
+## Incremento 6 — Biblioteca y profundidad
+- Catálogo de componentes y materiales reutilizable entre ROV (copiar desde otro ROV o desde el catálogo).
+- Curvas de compresión de espuma frente a profundidad; cálculo a la profundidad de trabajo con aviso de extrapolación.
+- Calculadora de densidad del agua (TEOS-10).
+
+## Incremento 7 — Visor 3D
+- Three.js con glTF, selección de componentes, CG y CB en 3D.
+
+## Aplazado: CFD / FEM / dinámica
+Se reabre solo si se cumplen **todas** estas condiciones:
+1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).
+2. Alguien con criterio para validar CFD revisará los resultados.
+3. Hay una máquina Linux o WSL2 con recursos suficientes.
+
+El primer paso sería validar el pipeline con un benchmark público con datos experimentales (por ejemplo, una esfera o DARPA SUBOFF) antes de aplicarlo a un ROV.
