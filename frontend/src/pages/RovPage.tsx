@@ -1,0 +1,147 @@
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconPlus } from "@tabler/icons-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+
+import { api } from "../api/client";
+import { notifyError } from "../lib/notify";
+
+const dateFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" });
+
+export function RovPage() {
+  const rovId = Number(useParams().rovId);
+  const rov = useQuery({ queryKey: ["rov", rovId], queryFn: () => api.rov(rovId) });
+  const [opened, { open, close }] = useDisclosure(false);
+
+  if (rov.isLoading) return <Loader />;
+  if (rov.error) return <Alert color="red">{rov.error.message}</Alert>;
+  if (!rov.data) return null;
+  const data = rov.data;
+  const configs = data.configurations ?? [];
+  const nameOf = new Map(configs.map((c) => [c.id, c.name]));
+
+  return (
+    <Stack maw={1100} mx="auto">
+      <Breadcrumbs>
+        <Anchor component={Link} to="/">
+          ROV
+        </Anchor>
+        <Text>{data.code}</Text>
+      </Breadcrumbs>
+      <Group justify="space-between" align="flex-end">
+        <div>
+          <Title order={2}>
+            {data.code} · {data.name}
+          </Title>
+          {data.rov_type && <Text c="dimmed">{data.rov_type}</Text>}
+        </div>
+        <Button leftSection={<IconPlus size={16} />} onClick={open}>
+          Nueva configuración vacía
+        </Button>
+      </Group>
+      {data.frame_origin_description && (
+        <Text size="sm">
+          <b>Origen de coordenadas:</b> {data.frame_origin_description}
+        </Text>
+      )}
+      {data.notes && <Text size="sm">{data.notes}</Text>}
+
+      <Card withBorder p={0}>
+        <Table highlightOnHover verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Configuración</Table.Th>
+              <Table.Th>Estado</Table.Th>
+              <Table.Th>Deriva de</Table.Th>
+              <Table.Th>Componentes</Table.Th>
+              <Table.Th>Modificada</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {configs.map((c) => (
+              <Table.Tr key={c.id}>
+                <Table.Td>
+                  <Anchor component={Link} to={`/configurations/${c.id}`} fw={600}>
+                    {c.name}
+                  </Anchor>
+                  {c.notes && (
+                    <Text size="xs" c="dimmed" lineClamp={1}>
+                      {c.notes}
+                    </Text>
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  <StatusBadge status={c.status} />
+                </Table.Td>
+                <Table.Td>{c.parent_id ? (nameOf.get(c.parent_id) ?? `#${c.parent_id}`) : "—"}</Table.Td>
+                <Table.Td>{c.component_count}</Table.Td>
+                <Table.Td>{dateFmt.format(new Date(c.updated_at))}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Card>
+      <NewConfigurationModal rovId={rovId} opened={opened} onClose={close} />
+    </Stack>
+  );
+}
+
+export function StatusBadge({ status }: { status: "draft" | "frozen" }) {
+  return status === "frozen" ? (
+    <Badge color="gray" variant="filled">
+      Congelada
+    </Badge>
+  ) : (
+    <Badge color="green" variant="light">
+      Borrador
+    </Badge>
+  );
+}
+
+function NewConfigurationModal(props: { rovId: number; opened: boolean; onClose: () => void }) {
+  const [name, setName] = useState("");
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const create = useMutation({
+    mutationFn: () => api.createConfiguration(props.rovId, { name: name.trim() }),
+    onSuccess: (config) => {
+      void queryClient.invalidateQueries({ queryKey: ["rov", props.rovId] });
+      void queryClient.invalidateQueries({ queryKey: ["rovs"] });
+      props.onClose();
+      navigate(`/configurations/${config.id}`);
+    },
+    onError: (e) => notifyError(e),
+  });
+  return (
+    <Modal opened={props.opened} onClose={props.onClose} title="Nueva configuración">
+      <Stack>
+        <TextInput label="Nombre" value={name} onChange={(e) => setName(e.currentTarget.value)} />
+        <Text size="xs" c="dimmed">
+          Para partir de una existente, ábrela y usa «Crear versión a partir de esta».
+        </Text>
+        <Group justify="flex-end">
+          <Button disabled={!name.trim()} loading={create.isPending} onClick={() => create.mutate()}>
+            Crear
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}

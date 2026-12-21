@@ -356,6 +356,38 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from rovlab.api.main import create_app
+    from rovlab.db.session import default_data_dir
+
+    data_dir: Path = args.datos or default_data_dir()
+    print(f"Datos en {data_dir.resolve()}")
+    shown = "localhost" if args.host in ("0.0.0.0", "127.0.0.1") else args.host
+    print(f"Abre http://{shown}:{args.puerto}")
+    uvicorn.run(create_app(data_dir=data_dir), host=args.host, port=args.puerto, log_level="info")
+    return EXIT_OK
+
+
+def _cmd_openapi(args: argparse.Namespace) -> int:
+    import json
+    import tempfile
+
+    from rovlab.api.main import create_app
+
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(data_dir=Path(tmp), serve_frontend=False)
+        text = json.dumps(app.openapi(), ensure_ascii=False, indent=2)
+        app.state.session_factory.kw["bind"].dispose()
+    if args.salida:
+        args.salida.write_text(text + "\n", encoding="utf-8")
+        print(f"Esquema OpenAPI escrito en {args.salida}")
+    else:
+        print(text)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rovlab",
@@ -426,6 +458,17 @@ def build_parser() -> argparse.ArgumentParser:
     step_import.add_argument("--sin-cache", action="store_true", help="no usar la caché")
     step_import.set_defaults(handler=_cmd_step_import)
 
+    serve = sub.add_parser("serve", help="Arranca la aplicación web")
+    serve.add_argument("--host", default="127.0.0.1", help="0.0.0.0 para abrirla a la LAN")
+    serve.add_argument("--puerto", type=int, default=8080)
+    serve.add_argument(
+        "--datos", type=Path, help="carpeta de datos (por defecto ROVLAB_DATA_DIR o ./rovlab-data)"
+    )
+    serve.set_defaults(handler=_cmd_serve)
+
+    openapi = sub.add_parser("openapi", help="Vuelca el esquema OpenAPI de la API")
+    openapi.add_argument("-o", "--salida", type=Path, help="fichero JSON a escribir")
+    openapi.set_defaults(handler=_cmd_openapi)
     return parser
 
 

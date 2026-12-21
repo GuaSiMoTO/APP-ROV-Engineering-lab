@@ -1,0 +1,149 @@
+// Cliente de la API. Los tipos salen de schema.ts, generado desde el OpenAPI del backend
+// (`npm run gen-api` tras `rovlab openapi -o openapi.json`).
+import type { components } from "./schema";
+
+type S = components["schemas"];
+
+export type Rov = S["RovOut"];
+export type RovIn = S["RovIn"];
+export type ConfigurationSummary = S["ConfigurationSummary"];
+export type Configuration = S["ConfigurationOut"];
+export type Component = S["ComponentOut"];
+export type ComponentIn = S["ComponentIn"];
+export type ComponentPatch = S["ComponentPatch"];
+export type ComponentFields = S["ComponentFields"];
+export type ExternalLoad = S["ExternalLoadOut"];
+export type ExternalLoadIn = S["ExternalLoadFields"];
+export type ExternalLoadPatch = S["ExternalLoadPatch"];
+export type EnvironmentPreset = S["EnvironmentOut"];
+export type Result = S["ResultOut"];
+export type Contribution = S["ContributionOut"];
+export type Notice = S["NoticeOut"];
+export type ImportPreview = S["ImportPreviewOut"];
+export type AuditEvent = S["AuditEventOut"];
+export type DisplacementType = S["DisplacementType"];
+export type Source = S["Source"];
+export type Severity = S["Severity"];
+export type Vec3 = [number, number, number];
+
+/** Error de la API con el mensaje legible que devuelve FastAPI en `detail`. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function detailMessage(body: unknown, fallback: string): string {
+  if (body && typeof body === "object" && "detail" in body) {
+    const detail = (body as { detail: unknown }).detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      // Errores de validación de Pydantic: [{loc, msg}, …]
+      return detail
+        .map((d: { loc?: unknown[]; msg?: string }) => {
+          const where = (d.loc ?? []).filter((x) => x !== "body").join(".");
+          return where ? `${where}: ${d.msg}` : (d.msg ?? "");
+        })
+        .join("; ");
+    }
+  }
+  return fallback;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, headers: {} };
+  if (body instanceof FormData) {
+    init.body = body;
+  } else if (body !== undefined) {
+    init.body = JSON.stringify(body);
+    (init.headers as Record<string, string>)["Content-Type"] = "application/json";
+  }
+  const response = await fetch(`/api/v1${path}`, init);
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
+  const data: unknown = text ? JSON.parse(text) : undefined;
+  if (!response.ok) {
+    throw new ApiError(response.status, detailMessage(data, `Error ${response.status}`));
+  }
+  return data as T;
+}
+
+function query(params: Record<string, string | number | null | undefined>): string {
+  const entries = Object.entries(params).filter(
+    (e): e is [string, string | number] => e[1] !== null && e[1] !== undefined,
+  );
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : "";
+}
+
+/** Agua con la que calcular: un preajuste o una densidad a medida. */
+export type WaterChoice = { environmentId: number } | { rho: number };
+
+function waterParams(water: WaterChoice): Record<string, number> {
+  return "environmentId" in water ? { environment_id: water.environmentId } : { rho: water.rho };
+}
+
+export const api = {
+  environments: () => request<EnvironmentPreset[]>("GET", "/environments"),
+
+  rovs: () => request<Rov[]>("GET", "/rovs"),
+  rov: (id: number) => request<Rov>("GET", `/rovs/${id}`),
+  createRov: (body: RovIn) => request<Rov>("POST", "/rovs", body),
+  updateRov: (id: number, body: Partial<RovIn>) => request<Rov>("PATCH", `/rovs/${id}`, body),
+  deleteRov: (id: number) => request<void>("DELETE", `/rovs/${id}`),
+
+  configuration: (id: number) => request<Configuration>("GET", `/configurations/${id}`),
+  createConfiguration: (rovId: number, body: { name: string; notes?: string }) =>
+    request<Configuration>("POST", `/rovs/${rovId}/configurations`, body),
+  updateConfiguration: (id: number, body: { name?: string; notes?: string }) =>
+    request<Configuration>("PATCH", `/configurations/${id}`, body),
+  deleteConfiguration: (id: number) => request<void>("DELETE", `/configurations/${id}`),
+  deriveConfiguration: (id: number, body: { name: string; notes?: string }) =>
+    request<Configuration>("POST", `/configurations/${id}/derive`, body),
+  freezeConfiguration: (id: number) =>
+    request<Configuration>("POST", `/configurations/${id}/freeze`),
+  audit: (id: number) => request<AuditEvent[]>("GET", `/configurations/${id}/audit`),
+
+  createComponent: (configId: number, body: ComponentIn) =>
+    request<Component>("POST", `/configurations/${configId}/components`, body),
+  updateComponent: (configId: number, id: number, body: ComponentPatch) =>
+    request<Component>("PATCH", `/configurations/${configId}/components/${id}`, body),
+  deleteComponent: (configId: number, id: number) =>
+    request<void>("DELETE", `/configurations/${configId}/components/${id}`),
+
+  createLoad: (configId: number, body: ExternalLoadIn) =>
+    request<ExternalLoad>("POST", `/configurations/${configId}/loads`, body),
+  updateLoad: (configId: number, id: number, body: ExternalLoadPatch) =>
+    request<ExternalLoad>("PATCH", `/configurations/${configId}/loads/${id}`, body),
+  deleteLoad: (configId: number, id: number) =>
+    request<void>("DELETE", `/configurations/${configId}/loads/${id}`),
+
+  result: (configId: number, water: WaterChoice, bgMinMm?: number | null) =>
+    request<Result>(
+      "GET",
+      `/configurations/${configId}/result${query({ ...waterParams(water), bg_min_mm: bgMinMm })}`,
+    ),
+
+  importPreview: (configId: number, file: File, water: WaterChoice) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ImportPreview>(
+      "POST",
+      `/configurations/${configId}/import/preview${query(waterParams(water))}`,
+      form,
+    );
+  },
+  importApply: (configId: number, file: File, mode: "replace" | "append") => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Configuration>(
+      "POST",
+      `/configurations/${configId}/import${query({ mode })}`,
+      form,
+    );
+  },
+  exportUrl: (configId: number) => `/api/v1/configurations/${configId}/export.csv`,
+  templateUrl: () => "/api/v1/template.csv",
+};

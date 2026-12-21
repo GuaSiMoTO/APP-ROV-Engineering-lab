@@ -1,0 +1,50 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--mantine-color-gray-0);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Celdas de la tabla de componentes */
+.cell-readonly {
+  color: var(--mantine-color-gray-7);
+  background: var(--mantine-color-gray-0);
+}
+
+.cell-positive {
+  color: var(--mantine-color-blue-8);
+}
+
+.cell-negative {
+  color: var(--mantine-color-red-8);
+}
+
+.cell-estimated {
+  font-style: italic;
+  color: var(--mantine-color-orange-8);
+}
+
+.row-uninstalled {
+  opacity: 0.45;
+}
+
+/* Vistas 2D */
+.rov-view text {
+  font-family: system-ui, sans-serif;
+  user-select: none;
+}
+
+.rov-view .component {
+  cursor: pointer;
+}
+
+.rov-view .component:hover circle {
+  stroke-width: 2.5;
+}

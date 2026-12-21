@@ -26,9 +26,9 @@ No hay colas, workers, Redis, Docker ni servicios externos. Los cálculos se hac
 | Cálculo | NumPy, SciPy | Monte Carlo y optimización. |
 | Excel | openpyxl | Importar y exportar. |
 | Calidad | pytest, hypothesis, ruff, pyright | Tests de propiedades para la física, lint y tipos. |
-| Frontend | React + TypeScript + Vite, gestionado con **pnpm** | |
+| Frontend | React + TypeScript + Vite, gestionado con **npm** | pnpm no está instalado y npm basta para un único paquete. TypeScript fijado en 5.x: `openapi-typescript` necesita su API de JavaScript, que TypeScript 7 (nativo) ya no tiene. |
 | UI | Mantine (componentes) + AG Grid Community (tabla editable) | Edición tipo hoja de cálculo. |
-| Datos en frontend | TanStack Query + tipos generados desde OpenAPI (`openapi-typescript`) | Un único contrato. |
+| Datos en frontend | TanStack Query + tipos generados desde OpenAPI (`openapi-typescript`) | Un único contrato: `rovlab openapi -o frontend/openapi.json` y `npm run gen-api`. |
 | Gráficas | Plotly.js | Curva M(α), comparativas, dispersión de Monte Carlo. |
 | Vistas del ROV | **SVG propio 2D (perfil, planta y alzado)** | CG, CB, componentes y vectores. Mucho más barato que 3D y suficiente para equilibrar. |
 | Informes | HTML + CSS de impresión, "Guardar como PDF" desde el navegador | Evita dependencias nativas (WeasyPrint necesita GTK en Windows). |
@@ -56,7 +56,7 @@ Todo con licencias permisivas (MIT, BSD o Apache).
 │  │  └─ cli.py                 `rovlab calc config.csv`: usable sin web
 │  └─ tests/  (unit/, physics_reference/, api/, fixtures/)
 ├─ frontend/
-│  ├─ package.json            (pnpm)
+│  ├─ package.json            (npm)
 │  └─ src/  (pages/, components/, api/ [generado], views2d/)
 ├─ scripts/                     backup, instalación del servicio, generación de tipos
 └─ docs/

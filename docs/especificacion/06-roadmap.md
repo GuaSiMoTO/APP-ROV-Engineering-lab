@@ -14,15 +14,18 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - Adelantado desde el incremento 5 porque es como entran hoy los datos ([ADR 0004](../decisions/0004-importar-step-directamente.md)).
 - `rovlab reglas-step` y `rovlab importar-step`: volúmenes y centroides exactos, reglas de material o masa, envolventes de carcasas estancas por voxelización y detección de componentes interiores.
 
-## Incremento 1 — MVP web de equilibrado
-- Esqueleto del frontend (React + TypeScript + Vite con pnpm) y API FastAPI con SQLite.
-- Login con cuentas locales; ROV → configuraciones → tabla editable de componentes con unidades y fuentes.
-- Preajustes de entorno (ρ).
-- Panel de resultados en vivo: `m_eq`, F_net, CG, CB, BG, pitch y roll de reposo, K y avisos.
-- Incertidumbre con Monte Carlo (± 2σ) y la etiqueta "no concluyente".
-- Vistas 2D en SVG (perfil y planta) con los componentes, CG y CB.
-- Importar y exportar CSV/Excel con vista previa.
-- Auditoría de cambios; despliegue como servicio de Windows con copias de seguridad.
+## Incremento 1 — MVP web de equilibrado  🚧 en curso (21/12/2026)
+- ✅ Esqueleto del frontend (React + TypeScript + Vite con **npm**) y API FastAPI con SQLite (`rovlab serve`).
+- ✅ ROV → configuraciones → tabla editable de componentes (AG Grid) con unidades en la celda («250 g», «1,2 L») y fuentes.
+- ✅ Preajustes de entorno (ρ) y densidad a medida; BG mínimo.
+- ✅ Panel de resultados en vivo: `m_eq`, F_net, CG, CB, BG, pitch y roll de reposo, K, avisos y «qué mueve el trimado».
+- ✅ Vistas 2D en SVG (perfil, planta y alzado desde popa), niveladas o en actitud de reposo, sincronizadas con la tabla.
+- ✅ Importar y exportar CSV con vista previa y avisos; cargas externas.
+- ✅ Auditoría de cambios (historial por configuración); congelar y «crear versión a partir de esta» (adelantado del incremento 2).
+- ⏳ Login con cuentas locales (hoy todas las acciones figuran como «local»).
+- ⏳ Incertidumbre con Monte Carlo (± 2σ) y la etiqueta "no concluyente".
+- ⏳ Excel (.xlsx) además de CSV.
+- ⏳ Migraciones con Alembic (hoy el esquema se crea con `create_all`), servicio de Windows y copias de seguridad.
 - **Hecho cuando:** el experto introduce un ROV completo sin ayuda y obtiene el mismo resultado que con la CLI. La copia de seguridad se ha restaurado con éxito al menos una vez.
 
 ## Incremento 2 — Escenarios y solver

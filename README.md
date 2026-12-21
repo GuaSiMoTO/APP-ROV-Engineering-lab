@@ -3,7 +3,7 @@
 Herramienta interna para **equilibrar y terminar de ajustar ROV**. Predice flotabilidad, centros (CG/CB), actitud de reposo y estabilidad a partir de los componentes reales; explica qué componentes provocan el trimado y, en próximos incrementos, propondrá correcciones y las contrastará con ensayos.
 
 - Especificación y decisiones: [`docs/`](docs/README.md)
-- Estado: **incremento 0**: motor hidrostático, CLI e importación de STEP (ver [roadmap](docs/especificacion/06-roadmap.md)).
+- Estado: **incremento 1 en curso**: motor hidrostático, CLI, importación de STEP y aplicación web (ver [roadmap](docs/especificacion/06-roadmap.md)).
 
 ## Puesta en marcha (Windows)
 
@@ -23,6 +23,27 @@ Para importar STEP (OpenCascade, NumPy y SciPy), instala además el extra `cad`:
 ```
 
 > Con [uv](https://docs.astral.sh/uv/) instalado, basta con `uv sync --extra cad` dentro de `backend/`.
+
+## Aplicación web
+
+Requisitos adicionales: Node.js 20 o superior.
+
+```powershell
+# Compilar la interfaz (una vez, y después de cada cambio en frontend/)
+cd frontend
+npm install
+npm run build
+
+# Arrancar (sirve la API y la interfaz en http://localhost:8080)
+cd ..\backend
+.venv\Scripts\rovlab serve --datos ..\rovlab-data
+```
+
+- Datos (SQLite) en la carpeta `--datos`, o en `ROVLAB_DATA_DIR`. Para abrirla a la LAN: `--host 0.0.0.0`.
+- Flujo: **ROV → configuración → tabla de componentes**. Los valores admiten unidad («250 g», «1,2 L», «-72 mm») y el resultado se recalcula al momento.
+- Importar y exportar CSV (el mismo formato que la CLI y que `rovlab importar-step`). Hay historial de cambios por configuración, y las configuraciones se pueden congelar y derivar.
+- Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
+- Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.
 
 ## Uso de la CLI
 
@@ -69,4 +90,4 @@ Convenciones del CSV:
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-Ejecuta ruff (lint y formato), pyright (tipos, estricto en `physics`), y pytest (casos de referencia REF-xx, pruebas de propiedades, importadores CSV y STEP, CLI y regla de dependencias). Las pruebas de integración con STEP se omiten si no está instalado el extra `cad`.
+Ejecuta ruff (lint y formato), pyright (tipos, estricto en `physics`), pytest y, si está instalado `frontend/node_modules`, la comprobación de tipos y las pruebas del frontend. En el backend, pytest cubre los casos de referencia REF-xx, las pruebas de propiedades, los importadores CSV y STEP, la CLI, la API y la regla de dependencias. Las pruebas de integración con STEP se omiten si no está instalado el extra `cad`.
