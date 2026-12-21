@@ -370,6 +370,67 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _read_password(args: argparse.Namespace) -> str:
+    """Contraseña desde ROVLAB_PASSWORD (scripts) o pedida por teclado sin eco."""
+    import getpass
+    import os
+
+    if password := os.environ.get("ROVLAB_PASSWORD"):
+        return password
+    first = getpass.getpass("Contraseña: ")
+    if first != getpass.getpass("Repite la contraseña: "):
+        raise ValueError("Las contraseñas no coinciden")
+    return first
+
+
+def _cmd_user(args: argparse.Namespace) -> int:
+    """Alta de usuarios y cambio de contraseña desde el servidor (p. ej., si se olvida la del
+    único administrador). Al cambiar la contraseña se cierran sus sesiones y se reactiva."""
+    from sqlalchemy import select
+
+    from rovlab.api.auth import create_user, end_sessions, normalize_username, set_password
+    from rovlab.db.models import Role, User
+    from rovlab.db.session import default_data_dir, engine_for_dir, init_db
+
+    engine = engine_for_dir(args.datos or default_data_dir())
+    try:
+        with init_db(engine)() as session:
+            if args.accion == "lista":
+                for u in session.scalars(select(User).order_by(User.username)):
+                    state = "activo" if u.active else "desactivado"
+                    print(f"{u.username:20} {u.role:7} {state:12} {u.display_name}")
+                return EXIT_OK
+            name = normalize_username(args.usuario or "")
+            if not name:
+                print("Indica --usuario", file=sys.stderr)
+                return EXIT_INPUT_ERROR
+            user = session.scalar(select(User).where(User.username == name))
+            # Se valida antes de pedir la contraseña por teclado
+            if args.accion == "crear" and user is not None:
+                print(f"Ya existe el usuario «{name}»", file=sys.stderr)
+                return EXIT_INPUT_ERROR
+            if args.accion == "contraseña" and user is None:
+                print(f"No existe el usuario «{name}»", file=sys.stderr)
+                return EXIT_INPUT_ERROR
+            try:
+                password = _read_password(args)
+                if user is None:
+                    create_user(session, name, password, Role(args.rol), args.nombre or "")
+                else:
+                    set_password(user, password)
+                    user.active = True
+                    end_sessions(session, user)
+            except ValueError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return EXIT_INPUT_ERROR
+            session.commit()
+            done = "creado" if args.accion == "crear" else "con contraseña nueva"
+            print(f"Usuario «{name}» {done}")
+            return EXIT_OK
+    finally:
+        engine.dispose()
+
+
 def _cmd_openapi(args: argparse.Namespace) -> int:
     import json
     import tempfile
@@ -465,6 +526,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--datos", type=Path, help="carpeta de datos (por defecto ROVLAB_DATA_DIR o ./rovlab-data)"
     )
     serve.set_defaults(handler=_cmd_serve)
+
+    user = sub.add_parser(
+        "usuario",
+        help="Gestiona cuentas desde el servidor",
+        description="La contraseña se pide por teclado (o se toma de ROVLAB_PASSWORD).",
+    )
+    user.add_argument("accion", choices=["crear", "contraseña", "lista"])
+    user.add_argument("--usuario")
+    user.add_argument("--rol", choices=["admin", "editor", "viewer"], default="editor")
+    user.add_argument("--nombre", help="nombre visible")
+    user.add_argument("--datos", type=Path, help="carpeta de datos")
+    user.set_defaults(handler=_cmd_user)
 
     openapi = sub.add_parser("openapi", help="Vuelca el esquema OpenAPI de la API")
     openapi.add_argument("-o", "--salida", type=Path, help="fichero JSON a escribir")

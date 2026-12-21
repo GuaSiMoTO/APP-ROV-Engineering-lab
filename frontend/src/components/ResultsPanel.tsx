@@ -1,8 +1,9 @@
 import { Alert, Badge, Card, Divider, Group, List, Stack, Table, Text, Title, Tooltip } from "@mantine/core";
 
-import type { Notice, Result } from "../api/client";
+import type { Notice, Result, Uncertainty } from "../api/client";
 import { SEVERITY_COLOR, SEVERITY_LABEL } from "../lib/labels";
 import { fmt, fmtQ } from "../lib/units";
+import { pm } from "./UncertaintyCard";
 
 const LEVEL_DEG = 0.05;
 
@@ -33,9 +34,16 @@ function heelText(deg: number): string {
   return deg > 0 ? `Escora a ESTRIBOR ${fmt(deg, 1)}°` : `Escora a BABOR ${fmt(-deg, 1)}°`;
 }
 
-export function ResultsPanel({ result }: { result: Result }) {
+interface Props {
+  result: Result;
+  /** Monte Carlo; null mientras se calcula o si ha fallado. */
+  uncertainty: Uncertainty | null;
+}
+
+export function ResultsPanel({ result, uncertainty: u }: Props) {
   const net = result.net_buoyancy_kg;
   const floats = net > 0;
+  const inconclusive = u?.buoyancy_inconclusive ?? false;
   const att = result.attitude;
   const notices: Notice[] = [...result.notices, ...result.quality_notices];
 
@@ -49,9 +57,24 @@ export function ResultsPanel({ result }: { result: Result }) {
           <Title order={2} className="num" c={floats ? "blue.8" : "red.8"}>
             {fmt(net, 3, { sign: true })} kg
           </Title>
-          <Badge color={Math.abs(net) < 0.005 ? "gray" : floats ? "blue" : "red"} variant="light">
-            {Math.abs(net) < 0.005 ? "neutro" : floats ? "flota" : "se hunde"}
-          </Badge>
+          <Text className="num" c="dimmed">
+            {pm(u?.net_buoyancy_kg, 3)}
+          </Text>
+          {inconclusive ? (
+            <Tooltip
+              label="La banda ± 2σ incluye el cero: con la incertidumbre de los datos no se sabe si flota o se hunde."
+              multiline
+              w={260}
+            >
+              <Badge color="orange" variant="light">
+                no concluyente
+              </Badge>
+            </Tooltip>
+          ) : (
+            <Badge color={Math.abs(net) < 0.005 ? "gray" : floats ? "blue" : "red"} variant="light">
+              {Math.abs(net) < 0.005 ? "neutro" : floats ? "flota" : "se hunde"}
+            </Badge>
+          )}
         </Group>
         <Text size="xs" c="dimmed">
           {fmt(result.net_force_n, 2, { sign: true })} N · {result.environment.name} (ρ ={" "}
@@ -73,8 +96,14 @@ export function ResultsPanel({ result }: { result: Result }) {
         </Text>
         {att ? (
           <>
-            <Text fw={600}>{pitchText(att.bow_up_deg)}</Text>
-            <Text fw={600}>{heelText(att.heel_starboard_deg)}</Text>
+            <Text fw={600}>
+              {pitchText(att.bow_up_deg)}
+              <Uncert band={u?.bow_up_deg} unit="°" doubtful={u?.pitch_sign_inconclusive} />
+            </Text>
+            <Text fw={600}>
+              {heelText(att.heel_starboard_deg)}
+              <Uncert band={u?.heel_starboard_deg} unit="°" doubtful={u?.heel_sign_inconclusive} />
+            </Text>
           </>
         ) : (
           <Text c="red" fw={600}>
@@ -84,7 +113,7 @@ export function ResultsPanel({ result }: { result: Result }) {
         <Divider my="xs" />
         <Row
           label="BG"
-          value={`${fmtQ(result.bg_m, "length", 1)} mm`}
+          value={`${fmtQ(result.bg_m, "length", 1)}${pm(u?.bg_m, 1, 1000)} mm`}
           hint="Distancia del CG al CB. Cuanto mayor, más estable y menos se inclina por un mismo desequilibrio."
         />
         <Row
@@ -138,6 +167,23 @@ export function ResultsPanel({ result }: { result: Result }) {
         Motor {result.engine_version} · huella {result.input_hash.slice(0, 12)}
       </Text>
     </Stack>
+  );
+}
+
+function Uncert(props: { band: Uncertainty["bg_m"] | null | undefined; unit: string; doubtful?: boolean }) {
+  const text = pm(props.band, 1);
+  if (!text) return null;
+  return (
+    <Text span size="sm" c="dimmed" fw={400} className="num">
+      {text}
+      {props.unit}
+      {props.doubtful && (
+        <Text span size="xs" c="orange.8" fw={600}>
+          {" "}
+          (el sentido no es seguro)
+        </Text>
+      )}
+    </Text>
   );
 }
 

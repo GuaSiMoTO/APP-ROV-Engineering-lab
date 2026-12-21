@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -225,6 +226,51 @@ class ResultOut(BaseModel):
     contributions: list[ContributionOut]
     notices: list[NoticeOut]
     quality_notices: list[NoticeOut]
+
+
+class BandOut(BaseModel):
+    """Valor nominal, σ y percentiles 2,5 y 97,5 de las muestras."""
+
+    nominal: float
+    sigma: float
+    p2_5: float
+    p97_5: float
+
+
+class SensitivityOut(BaseModel):
+    component_id: int | None
+    name: str
+    variable: Literal["mass", "volume", "position"]
+    net_buoyancy_share: float
+    pitch_share: float
+
+
+class UsedSigmaOut(BaseModel):
+    component_id: int | None
+    name: str
+    mass_kg: float
+    volume_m3: float
+    position_m: float
+    mass_default: bool
+    volume_default: bool
+    position_default: bool
+
+
+class UncertaintyOut(BaseModel):
+    samples: int
+    seed: int
+    net_buoyancy_kg: BandOut
+    cg_m: tuple[BandOut, BandOut, BandOut]
+    cb_m: tuple[BandOut, BandOut, BandOut]
+    bg_m: BandOut
+    bow_up_deg: BandOut | None
+    heel_starboard_deg: BandOut | None
+    unstable_fraction: float
+    buoyancy_inconclusive: bool
+    pitch_sign_inconclusive: bool
+    heel_sign_inconclusive: bool
+    sensitivity: list[SensitivityOut]
+    sigmas: list[UsedSigmaOut]
 
 
 # --- importación ----------------------------------------------------------------------------

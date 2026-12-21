@@ -14,9 +14,15 @@ from rovlab.physics import Environment, compute
 EXAMPLE = EXAMPLES_DIR / "rov_ficticio_popa.csv"
 
 
+ADMIN = {"username": "admin", "password": "contraseña-larga"}
+
+
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
-    return TestClient(create_app(data_dir=tmp_path, serve_frontend=False))
+    """Cliente con un administrador ya creado y la sesión iniciada."""
+    c = TestClient(create_app(data_dir=tmp_path, serve_frontend=False))
+    assert c.post("/api/v1/auth/setup", json=ADMIN).status_code == 201
+    return c
 
 
 def _config(client: TestClient, code: str = "R1") -> dict[str, Any]:
@@ -238,3 +244,20 @@ def test_spa_is_served_with_fallback(tmp_path: Path) -> None:
     assert client.get("/assets/app.js").text == "console.log(1)"
     assert client.get("/api/v1/no-existe").status_code == 404
     assert client.get("/../secret").status_code in (200, 404)
+
+
+def test_uncertainty_endpoint(client: TestClient) -> None:
+    config = _config(client)
+    imported = _import_example(client, config["id"])
+    base = f"/api/v1/configurations/{config['id']}"
+    nominal = client.get(f"{base}/result", params={"rho": 1000}).json()
+    response = client.get(f"{base}/uncertainty", params={"rho": 1000, "samples": 2000})
+    assert response.status_code == 200, response.text
+    u = response.json()
+    assert u["samples"] == 2000
+    assert u["net_buoyancy_kg"]["nominal"] == pytest.approx(nominal["net_buoyancy_kg"])
+    assert u["net_buoyancy_kg"]["sigma"] > 0
+    ids = {c["id"] for c in imported["components"]}
+    assert u["sensitivity"] and {s["component_id"] for s in u["sensitivity"]} <= ids
+    assert len(u["sigmas"]) == sum(c["installed"] for c in imported["components"])
+    assert client.get(f"{base}/uncertainty", params={"rho": 1000, "samples": 5}).status_code == 422

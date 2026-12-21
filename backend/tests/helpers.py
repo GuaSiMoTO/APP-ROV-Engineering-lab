@@ -19,6 +19,10 @@ def make_component(
     installed: bool = True,
     mass_source: Source = Source.MEASURED,
     volume_source: Source = Source.MEASURED,
+    position_source: Source | None = None,
+    mass_sigma_kg: float | None = None,
+    volume_sigma_m3: float | None = None,
+    position_sigma_m: float | None = None,
 ) -> Component:
     return Component(
         name=name,
@@ -31,4 +35,8 @@ def make_component(
         volume_source=volume_source,
         quantity=quantity,
         installed=installed,
+        position_source=position_source,
+        mass_sigma_kg=mass_sigma_kg,
+        volume_sigma_m3=volume_sigma_m3,
+        position_sigma_m=position_sigma_m,
     )

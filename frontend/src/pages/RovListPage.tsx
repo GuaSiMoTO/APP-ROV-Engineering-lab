@@ -21,18 +21,22 @@ import { Link, useNavigate } from "react-router";
 
 import { api, type RovIn } from "../api/client";
 import { notifyError } from "../lib/notify";
+import { useAuth } from "../lib/auth";
 
 export function RovListPage() {
   const rovs = useQuery({ queryKey: ["rovs"], queryFn: api.rovs });
   const [opened, { open, close }] = useDisclosure(false);
+  const { canEdit } = useAuth();
 
   return (
     <Stack maw={1100} mx="auto">
       <Group justify="space-between">
         <Title order={2}>ROV</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={open}>
-          Nuevo ROV
-        </Button>
+        {canEdit && (
+          <Button leftSection={<IconPlus size={16} />} onClick={open}>
+            Nuevo ROV
+          </Button>
+        )}
       </Group>
 
       {rovs.isLoading && <Loader />}

@@ -22,8 +22,8 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ Vistas 2D en SVG (perfil, planta y alzado desde popa), niveladas o en actitud de reposo, sincronizadas con la tabla.
 - ✅ Importar y exportar CSV con vista previa y avisos; cargas externas.
 - ✅ Auditoría de cambios (historial por configuración); congelar y «crear versión a partir de esta» (adelantado del incremento 2).
-- ⏳ Login con cuentas locales (hoy todas las acciones figuran como «local»).
-- ⏳ Incertidumbre con Monte Carlo (± 2σ) y la etiqueta "no concluyente".
+- ✅ Login con cuentas locales (argon2, cookie de sesión de 30 días) y roles admin / editor / solo consulta. El primer arranque crea el administrador; la auditoría registra el usuario real; `rovlab usuario` recupera el acceso desde el servidor.
+- ✅ Incertidumbre con Monte Carlo (10 000 muestras, ± 2σ), la etiqueta «no concluyente» y la sensibilidad «qué medir primero» (adelantada del incremento 3).
 - ⏳ Excel (.xlsx) además de CSV.
 - ⏳ Migraciones con Alembic (hoy el esquema se crea con `create_all`), servicio de Windows y copias de seguridad.
 - **Hecho cuando:** el experto introduce un ROV completo sin ayuda y obtiene el mismo resultado que con la CLI. La copia de seguridad se ha restaurado con éxito al menos una vez.
@@ -36,7 +36,6 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 ## Incremento 3 — Ensayos e identificación inversa
 - Formularios guiados P1–P5; congelado automático de la configuración ensayada.
 - Tabla modelo frente a medido con significancia; CB medido; diagnóstico de dónde está la discrepancia.
-- Sensibilidad: "qué medir primero".
 - **Hecho cuando:** tras un ensayo real, la herramienta localiza la discrepancia y la corrección aplicada lleva el ROV a la tolerancia (criterio de [5.4](05-validacion.md)).
 
 ## Incremento 4 — Informes e historial

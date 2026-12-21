@@ -1,9 +1,15 @@
-import { Anchor, AppShell, Group, Text, Title } from "@mantine/core";
-import { Link, Route, Routes } from "react-router";
+import { Anchor, AppShell, Button, Group, Menu, Text, Title } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconChevronDown, IconKey, IconLogout, IconUsers } from "@tabler/icons-react";
+import { Link, Route, Routes, useNavigate } from "react-router";
 
+import { api } from "./api/client";
+import { useAuth } from "./lib/auth";
+import { notifyOk } from "./lib/notify";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
 import { RovPage } from "./pages/RovPage";
+import { PasswordModal, ROLE_LABEL, UsersPage } from "./pages/UsersPage";
 
 export function App() {
   return (
@@ -18,9 +24,12 @@ export function App() {
               </Text>
             </Group>
           </Anchor>
-          <Text size="xs" c="dimmed">
-            Ejes: X proa · Y babor · Z arriba
-          </Text>
+          <Group gap="lg">
+            <Text size="xs" c="dimmed">
+              Ejes: X proa · Y babor · Z arriba
+            </Text>
+            <UserMenu />
+          </Group>
         </Group>
       </AppShell.Header>
       <AppShell.Main>
@@ -28,9 +37,60 @@ export function App() {
           <Route path="/" element={<RovListPage />} />
           <Route path="/rovs/:rovId" element={<RovPage />} />
           <Route path="/configurations/:configId" element={<ConfigurationPage />} />
+          <Route path="/usuarios" element={<UsersPage />} />
           <Route path="*" element={<Text>Página no encontrada.</Text>} />
         </Routes>
       </AppShell.Main>
     </AppShell>
+  );
+}
+
+function UserMenu() {
+  const { user, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
+  const [passwordOpen, passwordHandlers] = useDisclosure(false);
+  return (
+    <>
+      <Menu position="bottom-end">
+        <Menu.Target>
+          <Button variant="subtle" size="compact-sm" rightSection={<IconChevronDown size={14} />}>
+            {user.display_name || user.username}
+            {user.role === "viewer" && (
+              <Text span size="xs" c="dimmed" ml={6}>
+                (solo consulta)
+              </Text>
+            )}
+          </Button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>
+            {user.username} · {ROLE_LABEL[user.role]}
+          </Menu.Label>
+          <Menu.Item leftSection={<IconKey size={14} />} onClick={passwordHandlers.open}>
+            Cambiar contraseña
+          </Menu.Item>
+          {isAdmin && (
+            <Menu.Item leftSection={<IconUsers size={14} />} onClick={() => navigate("/usuarios")}>
+              Usuarios
+            </Menu.Item>
+          )}
+          <Menu.Divider />
+          <Menu.Item leftSection={<IconLogout size={14} />} onClick={logout}>
+            Cerrar sesión
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <PasswordModal
+        title="Cambiar mi contraseña"
+        askCurrent
+        opened={passwordOpen}
+        onClose={passwordHandlers.close}
+        onSubmit={(password, current) =>
+          api.changePassword({ current_password: current, new_password: password }).then(() => {
+            notifyOk("Contraseña cambiada; tus otras sesiones se han cerrado.");
+          })
+        }
+      />
+    </>
   );
 }

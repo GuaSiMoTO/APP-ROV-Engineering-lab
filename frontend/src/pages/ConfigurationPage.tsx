@@ -51,6 +51,8 @@ import { LoadsCard } from "../components/LoadsCard";
 import { ResultsPanel } from "../components/ResultsPanel";
 import { RovViews } from "../components/RovViews";
 import { TrimTable } from "../components/TrimTable";
+import { UncertaintyCard } from "../components/UncertaintyCard";
+import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
 import { useBgMin, useWater } from "../lib/water";
 import { StatusBadge } from "./RovPage";
@@ -76,6 +78,7 @@ export function ConfigurationPage() {
   const navigate = useNavigate();
   const [water, setWater] = useWater();
   const [bgMin, setBgMin] = useBgMin();
+  const { canEdit } = useAuth();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [importOpen, importHandlers] = useDisclosure(false);
   const [auditOpen, auditHandlers] = useDisclosure(false);
@@ -87,6 +90,14 @@ export function ConfigurationPage() {
   const result = useQuery({
     queryKey: ["result", configId, water, bgMin, config.data?.content_hash ?? null],
     queryFn: () => api.result(configId, water!, bgMin),
+    enabled: water !== null && (config.data?.components.length ?? 0) > 0,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+  const uncertainty = useQuery({
+    queryKey: ["uncertainty", configId, water, config.data?.content_hash ?? null],
+    queryFn: () => api.uncertainty(configId, water!),
     enabled: water !== null && (config.data?.components.length ?? 0) > 0,
     placeholderData: keepPreviousData,
     retry: false,
@@ -190,7 +201,7 @@ export function ConfigurationPage() {
   if (config.error) return <Alert color="red">{config.error.message}</Alert>;
   if (!config.data) return null;
   const data = config.data;
-  const editable = data.status === "draft";
+  const editable = data.status === "draft" && canEdit;
 
   return (
     <Stack gap="sm">
@@ -243,9 +254,11 @@ export function ConfigurationPage() {
           >
             Exportar CSV
           </Button>
-          <Button size="xs" leftSection={<IconCopy size={14} />} variant="default" onClick={deriveHandlers.open}>
-            Crear versión a partir de esta
-          </Button>
+          {canEdit && (
+            <Button size="xs" leftSection={<IconCopy size={14} />} variant="default" onClick={deriveHandlers.open}>
+              Crear versión a partir de esta
+            </Button>
+          )}
           <Button size="xs" leftSection={<IconHistory size={14} />} variant="default" onClick={auditHandlers.open}>
             Historial
           </Button>
@@ -293,7 +306,7 @@ export function ConfigurationPage() {
         onBgMin={setBgMin}
       />
 
-      {!editable && (
+      {data.status === "frozen" && (
         <Alert color="gray" icon={<IconLock size={16} />} p="xs">
           Configuración congelada
           {data.frozen_at ? ` el ${new Date(data.frozen_at).toLocaleString("es-ES")}` : ""}. Para
@@ -344,7 +357,14 @@ export function ConfigurationPage() {
               <Alert color="blue">Añade componentes o importa un CSV para ver el resultado.</Alert>
             )}
             {result.error && <Alert color="red">{result.error.message}</Alert>}
-            {result.data && <ResultsPanel result={result.data} />}
+            {result.data && <ResultsPanel result={result.data} uncertainty={uncertainty.data ?? null} />}
+            {uncertainty.data && (
+              <UncertaintyCard
+                uncertainty={uncertainty.data}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
+            )}
             {result.data && (
               <TrimTable result={result.data} selectedId={selectedId} onSelect={setSelectedId} />
             )}
@@ -432,6 +452,7 @@ function WaterBar(props: {
 
 function NotesCard({ config, onSaved }: { config: Configuration; onSaved: () => void }) {
   const [notes, setNotes] = useState(config.notes);
+  const { canEdit } = useAuth();
   const save = useMutation({
     mutationFn: () => api.updateConfiguration(config.id, { notes }),
     onSuccess: onSaved,
@@ -445,6 +466,7 @@ function NotesCard({ config, onSaved }: { config: Configuration; onSaved: () => 
         autosize
         minRows={2}
         value={notes}
+        readOnly={!canEdit}
         onChange={(e) => setNotes(e.currentTarget.value)}
         onBlur={() => notes !== config.notes && save.mutate()}
       />

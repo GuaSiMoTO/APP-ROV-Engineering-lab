@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from rovlab.api import schemas
+from rovlab.api.auth import get_session, require_editor, require_user
 from rovlab.api.mapping import (
     apply_component_fields,
     apply_load_fields,
@@ -22,6 +22,7 @@ from rovlab.api.mapping import (
     load_to_fields,
     physics_to_fields,
     to_physics_config,
+    uncertainty_out,
 )
 from rovlab.db.models import (
     AuditEvent,
@@ -36,25 +37,18 @@ from rovlab.importers.csv_export import configuration_csv_text
 from rovlab.importers.csv_import import decode_bytes, import_csv_text
 from rovlab.importers.template import template_text
 from rovlab.physics import ENGINE_VERSION, Environment, InputError
+from rovlab.physics.uncertainty import DEFAULT_SAMPLES, propagate
 
-router = APIRouter(prefix="/api/v1")
+# Todo lo de este router exige sesión iniciada; las escrituras, además, rol editor o admin.
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
+public_router = APIRouter(prefix="/api/v1")
 
 
 # --- dependencias --------------------------------------------------------------------------
 
-
-def get_session(request: Request) -> Iterator[Session]:
-    with request.app.state.session_factory() as session:
-        yield session
-
-
-def current_user() -> str:
-    """Usuario de la petición. Hasta que haya login, todas las acciones son de «local»."""
-    return "local"
-
-
 SessionDep = Annotated[Session, Depends(get_session)]
-UserDep = Annotated[str, Depends(current_user)]
+UserDep = Annotated[str, Depends(require_editor)]
+"""Nombre del usuario que modifica, para la auditoría (exige rol editor o admin)."""
 
 
 def _not_found(what: str) -> HTTPException:
@@ -114,7 +108,7 @@ def _flush(session: Session) -> None:
 # --- salud y preajustes ------------------------------------------------------------------
 
 
-@router.get("/health")
+@public_router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "engine_version": ENGINE_VERSION}
 
@@ -562,6 +556,26 @@ def configuration_result(
         )
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/configurations/{config_id}/uncertainty", response_model=schemas.UncertaintyOut)
+def configuration_uncertainty(
+    config_id: int,
+    session: SessionDep,
+    environment_id: int | None = None,
+    rho: Annotated[float | None, Query(gt=0, description="kg/m³")] = None,
+    g: Annotated[float | None, Query(gt=0, description="m/s²")] = None,
+    samples: Annotated[int, Query(ge=100, le=100_000)] = DEFAULT_SAMPLES,
+) -> schemas.UncertaintyOut:
+    """Monte Carlo (σ propias o por defecto según la fuente): bandas ±2σ y sensibilidad."""
+    config = _get_config(session, config_id)
+    env = _environment(session, environment_id, rho, g)
+    physics_config = to_physics_config(config)
+    try:
+        result = propagate(physics_config, env, samples=samples)
+    except InputError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return uncertainty_out(result, physics_config, [c.id for c in config.components])
 
 
 # --- importación y exportación ----------------------------------------------------------------

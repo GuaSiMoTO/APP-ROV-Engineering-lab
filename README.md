@@ -40,6 +40,9 @@ cd ..\backend
 ```
 
 - Datos (SQLite) en la carpeta `--datos`, o en `ROVLAB_DATA_DIR`. Para abrirla a la LAN: `--host 0.0.0.0`.
+- **Primer arranque:** la página pide crear la cuenta de administrador. Él da de alta al resto desde el menú de usuario → «Usuarios», con rol *editor* (modifica datos) o *solo consulta*.
+- Si se pierde el acceso, desde el servidor: `rovlab usuario contraseña --usuario admin --datos ..\rovlab-data` (pide la contraseña nueva). También `rovlab usuario crear …` y `rovlab usuario lista`.
+- Junto al resultado se muestran las bandas ± 2σ (Monte Carlo) y qué dato conviene medir para reducir la incertidumbre. Si la banda de la flotabilidad incluye el cero, el resultado sale como «no concluyente».
 - Flujo: **ROV → configuración → tabla de componentes**. Los valores admiten unidad («250 g», «1,2 L», «-72 mm») y el resultado se recalcula al momento.
 - Importar y exportar CSV (el mismo formato que la CLI y que `rovlab importar-step`). Hay historial de cambios por configuración, y las configuraciones se pueden congelar y derivar.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).

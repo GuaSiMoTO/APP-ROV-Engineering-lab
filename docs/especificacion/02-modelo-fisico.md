@@ -120,6 +120,28 @@ Las mediciones con sumidero o cabo de sujeción se corrigen restando la contribu
 - **Sensibilidad:** se ordenan los componentes por su contribución a la varianza de `m_eq` y del pitch. La herramienta indica "lo que más reduce la incertidumbre es medir X".
 - Si la banda de ±2σ de `m_eq` incluye el cero, el resultado se etiqueta como "no concluyente" y no como positivo o negativo.
 
+**Implementación (motor 0.2.0, `physics/uncertainty.py`).** σ por defecto, por unidad de componente:
+
+| Fuente | Masa (relativa) | Volumen (relativa) | Posición |
+|---|---|---|---|
+| Medido | 0,5 % | 2 % | 5 mm |
+| CAD / SolidWorks | 3 % | 1 % | 2 mm |
+| OpenSCAD | 3 % | 2 % | 5 mm |
+| Fabricante | 5 % | 5 % | 10 mm |
+| Estimado | 20 % | 20 % | 20 mm |
+
+Las σ de masa tienen un mínimo de 1 g, y sin fuente de posición se usan 10 mm. Las σ que trae cada componente sustituyen a las de la tabla.
+
+Hipótesis:
+- Los componentes son independientes entre sí. Las unidades de un mismo componente (cantidad > 1) varían juntas.
+- Un error de posición mueve a la vez el CG y el CB del componente.
+- ρ, g y las cargas externas se toman como exactas.
+- La semilla es fija, de modo que el mismo cálculo da siempre las mismas bandas.
+
+La sensibilidad se obtiene por regresión lineal de cada resultado sobre las perturbaciones muestreadas: la parte de la varianza que explica cada variable es (β·σ)².
+
+**Pendiente:** revisar la tabla con el técnico. En el 10inchRov provisional, las masas de PLA, marcadas como estimadas, dan ± 2,4 kg de flotabilidad, así que pesar DelanteraMedia y Trasera_V3 es lo primero.
+
 ## 2.10 Densidad del agua
 
 En el MVP, ρ se introduce directamente, con preajustes editables (agua dulce de tanque o agua de mar) y la opción de indicarla medida. Más adelante se podrá añadir una calculadora por temperatura y salinidad (TEOS-10), que deberá indicar el método usado.

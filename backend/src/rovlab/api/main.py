@@ -12,7 +12,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
-from rovlab.api.routes import router
+from rovlab.api import auth
+from rovlab.api.routes import public_router, router
 from rovlab.db.session import default_data_dir, engine_for_dir, init_db
 from rovlab.physics import ENGINE_VERSION
 
@@ -50,6 +51,8 @@ def create_app(
         redoc_url=None,
     )
     app.state.session_factory = session_factory
+    app.include_router(public_router)
+    app.include_router(auth.router)
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

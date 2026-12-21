@@ -20,6 +20,7 @@ from rovlab.physics import (
     compute,
 )
 from rovlab.physics.hashing import content_hash
+from rovlab.physics.uncertainty import Band, UncertaintyResult
 
 # --- fila <-> campos --------------------------------------------------------------------
 
@@ -228,6 +229,56 @@ def compute_out(
 ) -> schemas.ResultOut:
     result = compute(config, env, bg_min_m=bg_min_m)
     return result_out(result, config, component_ids=component_ids, load_ids=load_ids)
+
+
+def _band(b: Band) -> schemas.BandOut:
+    return schemas.BandOut(nominal=b.nominal, sigma=b.sigma, p2_5=b.p2_5, p97_5=b.p97_5)
+
+
+def uncertainty_out(
+    u: UncertaintyResult, config: RovConfiguration, component_ids: list[int | None]
+) -> schemas.UncertaintyOut:
+    """Los índices de `u` se refieren a los componentes instalados, en orden."""
+    installed_ids = [
+        cid for c, cid in zip(config.components, component_ids, strict=True) if c.installed
+    ]
+    return schemas.UncertaintyOut(
+        samples=u.samples,
+        seed=u.seed,
+        net_buoyancy_kg=_band(u.net_buoyancy_kg),
+        cg_m=(_band(u.cg_m[0]), _band(u.cg_m[1]), _band(u.cg_m[2])),
+        cb_m=(_band(u.cb_m[0]), _band(u.cb_m[1]), _band(u.cb_m[2])),
+        bg_m=_band(u.bg_m),
+        bow_up_deg=_band(u.bow_up_deg) if u.bow_up_deg else None,
+        heel_starboard_deg=_band(u.heel_starboard_deg) if u.heel_starboard_deg else None,
+        unstable_fraction=u.unstable_fraction,
+        buoyancy_inconclusive=u.buoyancy_inconclusive,
+        pitch_sign_inconclusive=u.pitch_sign_inconclusive,
+        heel_sign_inconclusive=u.heel_sign_inconclusive,
+        sensitivity=[
+            schemas.SensitivityOut(
+                component_id=installed_ids[s.component_index],
+                name=s.name,
+                variable=s.variable.value,  # type: ignore[arg-type]
+                net_buoyancy_share=s.net_buoyancy_share,
+                pitch_share=s.pitch_share,
+            )
+            for s in u.sensitivity
+        ],
+        sigmas=[
+            schemas.UsedSigmaOut(
+                component_id=installed_ids[i],
+                name=s.name,
+                mass_kg=s.mass_kg,
+                volume_m3=s.volume_m3,
+                position_m=s.position_m,
+                mass_default=s.mass_default,
+                volume_default=s.volume_default,
+                position_default=s.position_default,
+            )
+            for i, s in enumerate(u.sigmas)
+        ],
+    )
 
 
 def physics_to_fields(c: Component, notes: str = "") -> schemas.ComponentFields:

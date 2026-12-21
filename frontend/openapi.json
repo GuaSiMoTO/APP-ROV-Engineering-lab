@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ROV Engineering Lab",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -20,6 +20,268 @@
                   },
                   "type": "object",
                   "title": "Response Health Api V1 Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/status": {
+      "get": {
+        "summary": "Auth Status",
+        "operationId": "auth_status_api_v1_auth_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/setup": {
+      "post": {
+        "summary": "Setup",
+        "description": "Crea el primer administrador. Solo funciona mientras no haya ningún usuario.",
+        "operationId": "setup_api_v1_auth_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Logout",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/password": {
+      "post": {
+        "summary": "Change Password",
+        "operationId": "change_password_api_v1_me_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "summary": "List Users",
+        "operationId": "list_users_api_v1_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Users Api V1 Users Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add User",
+        "operationId": "add_user_api_v1_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}": {
+      "patch": {
+        "summary": "Update User",
+        "operationId": "update_user_api_v1_users__user_id__patch",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -938,6 +1200,112 @@
         }
       }
     },
+    "/api/v1/configurations/{config_id}/uncertainty": {
+      "get": {
+        "summary": "Configuration Uncertainty",
+        "description": "Monte Carlo (σ propias o por defecto según la fuente): bandas ±2σ y sensibilidad.",
+        "operationId": "configuration_uncertainty_api_v1_configurations__config_id__uncertainty_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "kg/m³",
+              "title": "Rho"
+            },
+            "description": "kg/m³"
+          },
+          {
+            "name": "g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "m/s²",
+              "title": "G"
+            },
+            "description": "m/s²"
+          },
+          {
+            "name": "samples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 100,
+              "default": 10000,
+              "title": "Samples"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UncertaintyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/configurations/{config_id}/import/preview": {
       "post": {
         "summary": "Import Preview",
@@ -1185,6 +1553,59 @@
           "diff"
         ],
         "title": "AuditEventOut"
+      },
+      "AuthStatus": {
+        "properties": {
+          "setup_required": {
+            "type": "boolean",
+            "title": "Setup Required"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "setup_required",
+          "user"
+        ],
+        "title": "AuthStatus"
+      },
+      "BandOut": {
+        "properties": {
+          "nominal": {
+            "type": "number",
+            "title": "Nominal"
+          },
+          "sigma": {
+            "type": "number",
+            "title": "Sigma"
+          },
+          "p2_5": {
+            "type": "number",
+            "title": "P2 5"
+          },
+          "p97_5": {
+            "type": "number",
+            "title": "P97 5"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nominal",
+          "sigma",
+          "p2_5",
+          "p97_5"
+        ],
+        "title": "BandOut",
+        "description": "Valor nominal, σ y percentiles 2,5 y 97,5 de las muestras."
       },
       "Body_import_apply_api_v1_configurations__config_id__import_post": {
         "properties": {
@@ -2624,6 +3045,28 @@
         ],
         "title": "ImportPreviewOut"
       },
+      "LoginIn": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginIn"
+      },
       "NoticeOut": {
         "properties": {
           "code": {
@@ -2656,6 +3099,25 @@
           "message"
         ],
         "title": "NoticeOut"
+      },
+      "PasswordChangeIn": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChangeIn"
       },
       "ResultOut": {
         "properties": {
@@ -2845,6 +3307,15 @@
         ],
         "title": "ResultOut"
       },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "editor",
+          "viewer"
+        ],
+        "title": "Role"
+      },
       "RovIn": {
         "properties": {
           "code": {
@@ -3005,6 +3476,78 @@
         "type": "object",
         "title": "RovPatch"
       },
+      "SensitivityOut": {
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "mass",
+              "volume",
+              "position"
+            ],
+            "title": "Variable"
+          },
+          "net_buoyancy_share": {
+            "type": "number",
+            "title": "Net Buoyancy Share"
+          },
+          "pitch_share": {
+            "type": "number",
+            "title": "Pitch Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "name",
+          "variable",
+          "net_buoyancy_share",
+          "pitch_share"
+        ],
+        "title": "SensitivityOut"
+      },
+      "SetupIn": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "SetupIn"
+      },
       "Severity": {
         "type": "string",
         "enum": [
@@ -3026,6 +3569,312 @@
         ],
         "title": "Source",
         "description": "Procedencia de un dato."
+      },
+      "UncertaintyOut": {
+        "properties": {
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "net_buoyancy_kg": {
+            "$ref": "#/components/schemas/BandOut"
+          },
+          "cg_m": {
+            "prefixItems": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "$ref": "#/components/schemas/BandOut"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cg M"
+          },
+          "cb_m": {
+            "prefixItems": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "$ref": "#/components/schemas/BandOut"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cb M"
+          },
+          "bg_m": {
+            "$ref": "#/components/schemas/BandOut"
+          },
+          "bow_up_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heel_starboard_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unstable_fraction": {
+            "type": "number",
+            "title": "Unstable Fraction"
+          },
+          "buoyancy_inconclusive": {
+            "type": "boolean",
+            "title": "Buoyancy Inconclusive"
+          },
+          "pitch_sign_inconclusive": {
+            "type": "boolean",
+            "title": "Pitch Sign Inconclusive"
+          },
+          "heel_sign_inconclusive": {
+            "type": "boolean",
+            "title": "Heel Sign Inconclusive"
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/SensitivityOut"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          },
+          "sigmas": {
+            "items": {
+              "$ref": "#/components/schemas/UsedSigmaOut"
+            },
+            "type": "array",
+            "title": "Sigmas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samples",
+          "seed",
+          "net_buoyancy_kg",
+          "cg_m",
+          "cb_m",
+          "bg_m",
+          "bow_up_deg",
+          "heel_starboard_deg",
+          "unstable_fraction",
+          "buoyancy_inconclusive",
+          "pitch_sign_inconclusive",
+          "heel_sign_inconclusive",
+          "sensitivity",
+          "sigmas"
+        ],
+        "title": "UncertaintyOut"
+      },
+      "UsedSigmaOut": {
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mass_kg": {
+            "type": "number",
+            "title": "Mass Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "position_m": {
+            "type": "number",
+            "title": "Position M"
+          },
+          "mass_default": {
+            "type": "boolean",
+            "title": "Mass Default"
+          },
+          "volume_default": {
+            "type": "boolean",
+            "title": "Volume Default"
+          },
+          "position_default": {
+            "type": "boolean",
+            "title": "Position Default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "name",
+          "mass_kg",
+          "volume_m3",
+          "position_m",
+          "mass_default",
+          "volume_default",
+          "position_default"
+        ],
+        "title": "UsedSigmaOut"
+      },
+      "UserIn": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "default": ""
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Password"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "default": "editor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "UserIn"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "role",
+          "active",
+          "created_at",
+          "last_login_at"
+        ],
+        "title": "UserOut"
+      },
+      "UserPatch": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "UserPatch"
       },
       "ValidationError": {
         "properties": {

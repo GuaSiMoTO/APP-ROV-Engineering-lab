@@ -22,11 +22,13 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { api } from "../api/client";
 import { notifyError } from "../lib/notify";
+import { useAuth } from "../lib/auth";
 
 const dateFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" });
 
 export function RovPage() {
   const rovId = Number(useParams().rovId);
+  const { canEdit } = useAuth();
   const rov = useQuery({ queryKey: ["rov", rovId], queryFn: () => api.rov(rovId) });
   const [opened, { open, close }] = useDisclosure(false);
 
@@ -52,9 +54,11 @@ export function RovPage() {
           </Title>
           {data.rov_type && <Text c="dimmed">{data.rov_type}</Text>}
         </div>
-        <Button leftSection={<IconPlus size={16} />} onClick={open}>
-          Nueva configuración vacía
-        </Button>
+        {canEdit && (
+          <Button leftSection={<IconPlus size={16} />} onClick={open}>
+            Nueva configuración vacía
+          </Button>
+        )}
       </Group>
       {data.frame_origin_description && (
         <Text size="sm">

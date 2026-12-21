@@ -24,7 +24,16 @@ export type AuditEvent = S["AuditEventOut"];
 export type DisplacementType = S["DisplacementType"];
 export type Source = S["Source"];
 export type Severity = S["Severity"];
+export type Uncertainty = S["UncertaintyOut"];
+export type Band = S["BandOut"];
+export type Sensitivity = S["SensitivityOut"];
+export type User = S["UserOut"];
+export type Role = S["Role"];
+export type AuthStatus = S["AuthStatus"];
 export type Vec3 = [number, number, number];
+
+/** Evento que se lanza cuando la API responde 401 (sesión caducada o cerrada). */
+export const UNAUTHORIZED_EVENT = "rovlab:unauthorized";
 
 /** Error de la API con el mensaje legible que devuelve FastAPI en `detail`. */
 export class ApiError extends Error {
@@ -66,6 +75,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const text = await response.text();
   const data: unknown = text ? JSON.parse(text) : undefined;
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
     throw new ApiError(response.status, detailMessage(data, `Error ${response.status}`));
   }
   return data as T;
@@ -86,6 +98,18 @@ function waterParams(water: WaterChoice): Record<string, number> {
 }
 
 export const api = {
+  authStatus: () => request<AuthStatus>("GET", "/auth/status"),
+  setup: (body: { username: string; password: string; display_name?: string }) =>
+    request<User>("POST", "/auth/setup", body),
+  login: (body: { username: string; password: string }) =>
+    request<User>("POST", "/auth/login", body),
+  logout: () => request<void>("POST", "/auth/logout"),
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    request<void>("POST", "/me/password", body),
+  users: () => request<User[]>("GET", "/users"),
+  createUser: (body: S["UserIn"]) => request<User>("POST", "/users", body),
+  updateUser: (id: number, body: S["UserPatch"]) => request<User>("PATCH", `/users/${id}`, body),
+
   environments: () => request<EnvironmentPreset[]>("GET", "/environments"),
 
   rovs: () => request<Rov[]>("GET", "/rovs"),
@@ -124,6 +148,12 @@ export const api = {
     request<Result>(
       "GET",
       `/configurations/${configId}/result${query({ ...waterParams(water), bg_min_mm: bgMinMm })}`,
+    ),
+
+  uncertainty: (configId: number, water: WaterChoice) =>
+    request<Uncertainty>(
+      "GET",
+      `/configurations/${configId}/uncertainty${query(waterParams(water))}`,
     ),
 
   importPreview: (configId: number, file: File, water: WaterChoice) => {

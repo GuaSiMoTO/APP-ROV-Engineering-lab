@@ -12,10 +12,12 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
 import { App } from "./App";
+import { ApiError } from "./api/client";
+import { AuthGate } from "./lib/auth";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 5_000 },
+    queries: { refetchOnWindowFocus: false, retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status < 500), staleTime: 5_000 },
   },
 });
 
@@ -34,7 +36,9 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <AgGridProvider modules={gridModules}>
           <BrowserRouter>
-            <App />
+            <AuthGate>
+              <App />
+            </AuthGate>
           </BrowserRouter>
         </AgGridProvider>
       </QueryClientProvider>
