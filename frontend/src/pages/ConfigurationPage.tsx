@@ -240,20 +240,25 @@ export function ConfigurationPage() {
                 Añadir componente
               </Button>
               <Button size="xs" leftSection={<IconFileImport size={14} />} variant="light" onClick={importHandlers.open}>
-                Importar CSV
+                Importar
               </Button>
             </>
           )}
-          <Button
-            size="xs"
-            leftSection={<IconDownload size={14} />}
-            variant="default"
-            component="a"
-            href={api.exportUrl(configId)}
-            download
-          >
-            Exportar CSV
-          </Button>
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <Button size="xs" leftSection={<IconDownload size={14} />} variant="default">
+                Exportar
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item component="a" href={api.exportUrl(configId, "xlsx")} download>
+                Excel (.xlsx)
+              </Menu.Item>
+              <Menu.Item component="a" href={api.exportUrl(configId, "csv")} download>
+                CSV
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
           {canEdit && (
             <Button size="xs" leftSection={<IconCopy size={14} />} variant="default" onClick={deriveHandlers.open}>
               Crear versión a partir de esta

@@ -161,6 +161,24 @@ export interface paths {
         patch: operations["update_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Backup Status */
+        get: operations["backup_status_api_v1_admin_backups_get"];
+        put?: never;
+        /** Backup Now */
+        post: operations["backup_now_api_v1_admin_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -187,6 +205,23 @@ export interface paths {
         };
         /** Download Template */
         get: operations["download_template_api_v1_template_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/template.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Template Xlsx */
+        get: operations["download_template_xlsx_api_v1_template_xlsx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -480,6 +515,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurations/{config_id}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Xlsx */
+        get: operations["export_xlsx_api_v1_configurations__config_id__export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -518,6 +570,33 @@ export interface components {
             /** Setup Required */
             setup_required: boolean;
             user: components["schemas"]["UserOut"] | null;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /** Name */
+            name: string;
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Kind */
+            kind: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** BackupStatus */
+        BackupStatus: {
+            /** Automatic */
+            automatic: boolean;
+            /** Directory */
+            directory: string | null;
+            /** Mirror Dir */
+            mirror_dir: string | null;
+            /** Schema Revision */
+            schema_revision: string | null;
+            /** Backups */
+            backups: components["schemas"]["BackupOut"][];
         };
         /**
          * BandOut
@@ -1584,6 +1663,46 @@ export interface operations {
             };
         };
     };
+    backup_status_api_v1_admin_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+        };
+    };
+    backup_now_api_v1_admin_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupOut"];
+                };
+            };
+        };
+    };
     list_environments_api_v1_environments_get: {
         parameters: {
             query?: never;
@@ -1605,6 +1724,26 @@ export interface operations {
         };
     };
     download_template_api_v1_template_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    download_template_xlsx_api_v1_template_xlsx_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2353,6 +2492,37 @@ export interface operations {
         };
     };
     export_csv_api_v1_configurations__config_id__export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_xlsx_api_v1_configurations__config_id__export_xlsx_get: {
         parameters: {
             query?: never;
             header?: never;

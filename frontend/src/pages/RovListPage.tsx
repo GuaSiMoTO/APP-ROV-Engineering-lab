@@ -45,7 +45,7 @@ export function RovListPage() {
         <Card withBorder>
           <Text>
             Todavía no hay ningún ROV. Crea uno y, dentro, una configuración; después podrás
-            importar sus componentes desde CSV (o desde un STEP con <code>rovlab importar-step</code>
+            importar sus componentes desde Excel o CSV (o desde un STEP con <code>rovlab importar-step</code>
             ).
           </Text>
         </Card>

@@ -88,12 +88,12 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 ## 4.5 Despliegue (Windows, LAN)
 
 - **Un PC Windows siempre encendido** actúa de servidor. Puede ser un PC de oficina; no requiere potencia.
-- La aplicación se instala como **servicio de Windows** con WinSW o NSSM, que ejecuta `uvicorn rovlab.api.main:app --host 0.0.0.0 --port 8080`.
+- La aplicación se instala como **servicio de Windows** con WinSW, que ejecuta `rovlab serve --host 0.0.0.0 --puerto 8080 --datos D:\rovlab-data`. Lo instala `scripts\servicio\instalar-servicio.ps1`; el servicio se reinicia solo si falla y deja el registro en `D:\rovlab-data\logs`.
 - **Regla del firewall de Windows** para el puerto 8080, limitada al perfil de red privada o dominio.
 - **Carpeta de datos** fuera del código: `D:\rovlab-data\` (contiene `rovlab.db`, `attachments/` y `backups/`).
-- **Copia de seguridad diaria** mediante el Programador de tareas, con un script Python que usa la API `sqlite3 .backup` (segura con la BD en uso) y copia los adjuntos nuevos. Retención de 30 días más una copia mensual, y copia a otra unidad o NAS si existe.
-- **Actualización:** `git pull` → `uv sync` → `alembic upgrade head` → compilar el frontend → reiniciar el servicio. Todo en un script `scripts/deploy.ps1`.
-- Prueba de restauración documentada y ejecutada al menos una vez antes de usar la herramienta en producción.
+- **Copia de seguridad diaria hecha por el propio servidor** ([ADR 0005](../decisions/0005-copias-y-migraciones-en-el-servidor.md)). Usa la API `backup` de SQLite (segura con la base de datos en uso) y comprueba la integridad de cada copia. Retención de 30 días más una copia mensual, y duplicado en otra unidad o NAS con `--copia-externa`. Los adjuntos, cuando existan, deberán entrar en la misma copia.
+- **Actualización:** `git pull` y luego `scripts\servicio\actualizar.ps1`, que para el servicio, reinstala el backend, compila el frontend y vuelve a arrancar. Las migraciones de Alembic se aplican solas al arrancar, después de una copia `antes-de-migrar`.
+- Prueba de restauración documentada y ejecutada al menos una vez antes de usar la herramienta en producción. Se hizo un simulacro el 21/12/2026 sobre una copia de los datos de desarrollo: se borraron todos los ROV, se restauró la copia diaria con `rovlab restaurar` y el 10inchRov volvió con el mismo resultado. Queda repetirlo en el PC servidor definitivo.
 
 ## 4.6 Evolución prevista
 

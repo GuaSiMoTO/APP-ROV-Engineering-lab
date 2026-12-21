@@ -174,6 +174,10 @@ export const api = {
       form,
     );
   },
-  exportUrl: (configId: number) => `/api/v1/configurations/${configId}/export.csv`,
-  templateUrl: () => "/api/v1/template.csv",
+  exportUrl: (configId: number, format: "csv" | "xlsx") =>
+    `/api/v1/configurations/${configId}/export.${format}`,
+  templateUrl: (format: "csv" | "xlsx") => `/api/v1/template.${format}`,
+
+  backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
+  backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),
 };

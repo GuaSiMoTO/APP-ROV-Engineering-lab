@@ -289,6 +289,40 @@
         }
       }
     },
+    "/api/v1/admin/backups": {
+      "get": {
+        "summary": "Backup Status",
+        "operationId": "backup_status_api_v1_admin_backups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Backup Now",
+        "operationId": "backup_now_api_v1_admin_backups_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -315,6 +349,22 @@
       "get": {
         "summary": "Download Template",
         "operationId": "download_template_api_v1_template_csv_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/template.xlsx": {
+      "get": {
+        "summary": "Download Template Xlsx",
+        "operationId": "download_template_xlsx_api_v1_template_xlsx_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1487,6 +1537,43 @@
           }
         }
       }
+    },
+    "/api/v1/configurations/{config_id}/export.xlsx": {
+      "get": {
+        "summary": "Export Xlsx",
+        "operationId": "export_xlsx_api_v1_configurations__config_id__export_xlsx_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1577,6 +1664,92 @@
           "user"
         ],
         "title": "AuthStatus"
+      },
+      "BackupOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Taken At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "taken_at",
+          "kind",
+          "size_bytes"
+        ],
+        "title": "BackupOut"
+      },
+      "BackupStatus": {
+        "properties": {
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "directory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory"
+          },
+          "mirror_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mirror Dir"
+          },
+          "schema_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Revision"
+          },
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/BackupOut"
+            },
+            "type": "array",
+            "title": "Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "automatic",
+          "directory",
+          "mirror_dir",
+          "schema_revision",
+          "backups"
+        ],
+        "title": "BackupStatus"
       },
       "BandOut": {
         "properties": {

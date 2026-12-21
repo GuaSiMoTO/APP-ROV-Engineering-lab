@@ -24,8 +24,10 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ Auditoría de cambios (historial por configuración); congelar y «crear versión a partir de esta» (adelantado del incremento 2).
 - ✅ Login con cuentas locales (argon2, cookie de sesión de 30 días) y roles admin / editor / solo consulta. El primer arranque crea el administrador; la auditoría registra el usuario real; `rovlab usuario` recupera el acceso desde el servidor.
 - ✅ Incertidumbre con Monte Carlo (10 000 muestras, ± 2σ), la etiqueta «no concluyente» y la sensibilidad «qué medir primero» (adelantada del incremento 3).
-- ⏳ Excel (.xlsx) además de CSV.
-- ⏳ Migraciones con Alembic (hoy el esquema se crea con `create_all`), servicio de Windows y copias de seguridad.
+- ✅ Excel (.xlsx) además de CSV: plantilla, importación con vista previa (CSV o Excel según el contenido) y exportación con números de verdad. También en la CLI (`rovlab calc fichero.xlsx`).
+- ✅ Migraciones con Alembic, aplicadas al arrancar después de una copia de seguridad (adoptan las bases de datos anteriores sin perder datos).
+- ✅ Copias de seguridad diarias hechas por el propio servidor, con retención, duplicado opcional en NAS, `rovlab copia` y `rovlab restaurar` ([ADR 0005](../decisions/0005-copias-y-migraciones-en-el-servidor.md)). Simulacro de restauración hecho con una copia de los datos.
+- 🔧 Servicio de Windows: scripts listos (`scripts\servicio\`). Falta instalarlo en el PC servidor, que está pendiente de decidir (Q6).
 - **Hecho cuando:** el experto introduce un ROV completo sin ayuda y obtiene el mismo resultado que con la CLI. La copia de seguridad se ha restaurado con éxito al menos una vez.
 
 ## Incremento 2 — Escenarios y solver

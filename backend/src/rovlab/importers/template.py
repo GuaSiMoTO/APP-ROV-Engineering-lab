@@ -95,6 +95,15 @@ _EXAMPLES: list[dict[str, str]] = [
 ]
 
 
+def instruction_lines() -> list[str]:
+    """Instrucciones de la plantilla, sin el «#» de comentario del CSV."""
+    return [line.removeprefix("#").strip() for line in _INSTRUCTIONS]
+
+
+def template_examples() -> list[dict[str, str]]:
+    return [dict(row) for row in _EXAMPLES]
+
+
 def template_text() -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")

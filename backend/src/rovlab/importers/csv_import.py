@@ -15,6 +15,7 @@ import csv
 import io
 import re
 import unicodedata
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -160,22 +161,32 @@ def import_csv(path: Path) -> ImportResult:
 
 
 def import_csv_text(text: str, *, name: str = "") -> ImportResult:
-    result = ImportResult(config=None)
     reader = csv.reader(io.StringIO(text), delimiter=detect_delimiter(text))
-    header = next(reader, None)
-    if header is None:
+    # line_num se lee después de que el lector entregue la fila: es su línea en el fichero
+    return import_rows(((reader.line_num, cells) for cells in reader), name=name)
+
+
+def import_rows(rows: Iterable[tuple[int, Sequence[str]]], *, name: str = "") -> ImportResult:
+    """Interpreta una tabla con el formato de la plantilla (primera fila = cabecera).
+
+    `rows` da pares (número de línea o fila para los mensajes, celdas como texto). Lo usan
+    el importador CSV y el de Excel.
+    """
+    result = ImportResult(config=None)
+    iterator = iter(rows)
+    first = next(iterator, None)
+    if first is None:
         result.issues.append(ImportIssue(IssueLevel.ERROR, "El fichero está vacío"))
         return result
 
-    columns = _parse_header(header, result)
+    columns = _parse_header(list(first[1]), result)
     if result.errors:
         return result
 
     components: list[Component] = []
     notes: list[str] = []
     loads: list[ExternalLoad] = []
-    for cells in reader:
-        line = reader.line_num
+    for line, cells in iterator:
         if not any(c.strip() for c in cells):
             continue
         values = {

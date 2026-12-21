@@ -109,6 +109,7 @@ export function UsersPage() {
           ))}
         </Table.Tbody>
       </Table>
+      <BackupsSection />
       <NewUserModal opened={addOpen} onClose={addHandlers.close} />
       <PasswordModal
         title={passwordFor ? `Nueva contraseña para «${passwordFor.username}»` : ""}
@@ -120,6 +121,90 @@ export function UsersPage() {
           })
         }
       />
+    </Stack>
+  );
+}
+
+const BACKUP_KIND: Record<string, string> = {
+  diaria: "Diaria",
+  manual: "Manual",
+  "antes-de-migrar": "Antes de actualizar",
+  "antes-de-restaurar": "Antes de restaurar",
+};
+
+function BackupsSection() {
+  const queryClient = useQueryClient();
+  const status = useQuery({ queryKey: ["backups"], queryFn: api.backupStatus });
+  const now = useMutation({
+    mutationFn: api.backupNow,
+    onSuccess: (b) => {
+      notifyOk(`Copia creada y verificada: ${b.name}`);
+      void queryClient.invalidateQueries({ queryKey: ["backups"] });
+    },
+    onError: (e) => notifyError(e),
+  });
+  if (status.isLoading) return <Loader size="sm" />;
+  if (status.error) return <Alert color="red">{status.error.message}</Alert>;
+  const data = status.data!;
+  const lastDaily = data.backups.find((b) => b.kind === "diaria");
+  const stale = lastDaily && Date.now() - new Date(lastDaily.taken_at).getTime() > 2 * 86_400_000;
+  return (
+    <Stack gap="xs" mt="lg">
+      <Group justify="space-between">
+        <Title order={4}>Copias de seguridad</Title>
+        {data.automatic && (
+          <Button size="xs" variant="light" loading={now.isPending} onClick={() => now.mutate()}>
+            Hacer una copia ahora
+          </Button>
+        )}
+      </Group>
+      {!data.automatic ? (
+        <Alert color="orange" p="xs">
+          Este servidor no hace copias automáticas (arrancado sin carpeta de copias o con
+          --sin-copias).
+        </Alert>
+      ) : (
+        <Text size="sm" c="dimmed">
+          Una copia diaria en {data.directory}
+          {data.mirror_dir ? `, duplicada en ${data.mirror_dir}` : " (sin copia en otra unidad)"}.
+          Se guardan las 30 últimas y una por mes. Para restaurar, con el servidor parado:{" "}
+          <code>rovlab restaurar FICHERO --si</code>.
+        </Text>
+      )}
+      {stale && (
+        <Alert color="red" p="xs">
+          La última copia diaria tiene más de dos días: revisa el registro del servicio.
+        </Alert>
+      )}
+      {data.backups.length > 0 && (
+        <Table striped fz="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Fecha</Table.Th>
+              <Table.Th>Tipo</Table.Th>
+              <Table.Th ta="right">Tamaño</Table.Th>
+              <Table.Th>Fichero</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {data.backups.slice(0, 15).map((b) => (
+              <Table.Tr key={b.name}>
+                <Table.Td>{new Date(b.taken_at).toLocaleString("es-ES")}</Table.Td>
+                <Table.Td>{BACKUP_KIND[b.kind] ?? b.kind}</Table.Td>
+                <Table.Td ta="right">{(b.size_bytes / 1024).toLocaleString("es-ES", { maximumFractionDigits: 0 })} KB</Table.Td>
+                <Table.Td>
+                  <Text size="xs" c="dimmed">
+                    {b.name}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
+      <Text size="xs" c="dimmed">
+        Esquema de la base de datos: {data.schema_revision ?? "sin versión"}
+      </Text>
     </Stack>
   );
 }

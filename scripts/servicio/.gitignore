@@ -1,0 +1,4 @@
+# Generados por instalar-servicio.ps1 y el ejecutable de WinSW (se descarga aparte)
+*.exe
+rovlab-service.xml
+*.log

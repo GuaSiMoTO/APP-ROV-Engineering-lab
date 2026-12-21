@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from rovlab.domain.quality import check_data_quality
-from rovlab.importers.csv_import import ImportIssue, import_csv
+from rovlab.importers.csv_import import ImportIssue, ImportResult, decode_bytes, import_csv_text
 from rovlab.importers.template import write_template
 from rovlab.physics import (
     ENGINE_VERSION,
@@ -211,13 +211,23 @@ def _decimal(text: str) -> float:
         raise argparse.ArgumentTypeError(str(exc)) from None
 
 
+def _import_file(path: Path) -> ImportResult:
+    """CSV o Excel: se distingue por el contenido, no por la extensión."""
+    from rovlab.importers.xlsx import import_xlsx_bytes, looks_like_xlsx
+
+    raw = path.read_bytes()
+    if looks_like_xlsx(raw):
+        return import_xlsx_bytes(raw, name=path.stem)
+    return import_csv_text(decode_bytes(raw), name=path.stem)
+
+
 def _cmd_calc(args: argparse.Namespace) -> int:
     path: Path = args.fichero
     if not path.is_file():
         print(f"No existe el fichero: {path}", file=sys.stderr)
         return EXIT_INPUT_ERROR
 
-    imported = import_csv(path)
+    imported = _import_file(path)
     if imported.errors or imported.config is None:
         print(f"No se puede calcular: el fichero {path.name} tiene errores.", file=sys.stderr)
         for issue in imported.issues:
@@ -261,7 +271,12 @@ def _cmd_template(args: argparse.Namespace) -> int:
     if dest.exists() and not args.forzar:
         print(f"{dest} ya existe; usa --forzar para sobrescribirlo.", file=sys.stderr)
         return EXIT_INPUT_ERROR
-    write_template(dest)
+    if dest.suffix.lower() == ".xlsx":
+        from rovlab.importers.xlsx import template_xlsx_bytes
+
+        dest.write_bytes(template_xlsx_bytes())
+    else:
+        write_template(dest)
     print(f"Plantilla creada: {dest}")
     return EXIT_OK
 
@@ -356,17 +371,131 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _backup_dir(args: argparse.Namespace, data_dir: Path) -> Path:
+    from rovlab.db.backup import BACKUP_DIRNAME
+
+    return args.copias or data_dir / BACKUP_DIRNAME
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
+    import logging
+    import os
+
     import uvicorn
 
-    from rovlab.api.main import create_app
+    from rovlab.api.main import BackupSettings, create_app
+    from rovlab.db.backup import ServerLock
     from rovlab.db.session import default_data_dir
 
-    data_dir: Path = args.datos or default_data_dir()
-    print(f"Datos en {data_dir.resolve()}")
-    shown = "localhost" if args.host in ("0.0.0.0", "127.0.0.1") else args.host
-    print(f"Abre http://{shown}:{args.puerto}")
-    uvicorn.run(create_app(data_dir=data_dir), host=args.host, port=args.puerto, log_level="info")
+    data_dir: Path = (args.datos or default_data_dir()).resolve()
+    lock = ServerLock(data_dir)
+    if not lock.acquire():
+        print(
+            f"Ya hay un servidor usando {data_dir} (¿está el servicio en marcha?).",
+            file=sys.stderr,
+        )
+        return EXIT_INPUT_ERROR
+    try:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+        backups = None
+        if not args.sin_copias:
+            env_mirror = os.environ.get("ROVLAB_BACKUP_MIRROR")
+            mirror_dir = args.copia_externa or (Path(env_mirror) if env_mirror else None)
+            backups = BackupSettings(_backup_dir(args, data_dir), mirror_dir)
+        print(f"Datos en {data_dir}")
+        if backups:
+            extra = f" y en {backups.mirror_dir}" if backups.mirror_dir else ""
+            print(f"Copias de seguridad diarias en {backups.directory}{extra}")
+        shown = "localhost" if args.host in ("0.0.0.0", "127.0.0.1") else args.host
+        print(f"Abre http://{shown}:{args.puerto}")
+        app = create_app(data_dir=data_dir, backups=backups)
+        uvicorn.run(app, host=args.host, port=args.puerto, log_level="info")
+    finally:
+        lock.release()
+    return EXIT_OK
+
+
+def _cmd_backup(args: argparse.Namespace) -> int:
+    from rovlab.db.backup import MANUAL, BackupError, backup_database, list_backups
+    from rovlab.db.session import DB_FILENAME, default_data_dir
+
+    data_dir: Path = (args.datos or default_data_dir()).resolve()
+    dest = _backup_dir(args, data_dir)
+    if args.lista:
+        items = list_backups(dest)
+        if not items:
+            print(f"No hay copias en {dest}")
+        for b in items:
+            local = b.taken_at.astimezone()
+            print(f"{local:%d/%m/%Y %H:%M}  {b.kind:20} {b.size_bytes / 1024:8.0f} KB  {b.path}")
+        return EXIT_OK
+    try:
+        copy = backup_database(data_dir / DB_FILENAME, dest, MANUAL)
+    except BackupError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    print(f"Copia creada y verificada: {copy.path}")
+    return EXIT_OK
+
+
+def _cmd_restore(args: argparse.Namespace) -> int:
+    from rovlab.db.backup import BackupError, ServerLock, restore_database
+    from rovlab.db.migrate import known_revisions
+    from rovlab.db.session import DB_FILENAME, default_data_dir
+
+    data_dir: Path = (args.datos or default_data_dir()).resolve()
+    if not args.si:
+        print(
+            f"Esto sustituye la base de datos de {data_dir} por {args.fichero}.\n"
+            "Antes se guarda una copia del estado actual. Repite el comando con --si para "
+            "confirmarlo.",
+            file=sys.stderr,
+        )
+        return EXIT_INPUT_ERROR
+    with ServerLock(data_dir).held() as free:
+        if not free:
+            print(
+                "El servidor está en marcha con esta carpeta de datos: páralo antes de "
+                "restaurar (servicio: scripts\\servicio\\rovlab-service.exe stop).",
+                file=sys.stderr,
+            )
+            return EXIT_INPUT_ERROR
+        try:
+            safety = restore_database(
+                data_dir / DB_FILENAME, args.fichero, _backup_dir(args, data_dir), known_revisions()
+            )
+        except BackupError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return EXIT_INPUT_ERROR
+    print(f"Restaurada {args.fichero.name} en {data_dir / DB_FILENAME}")
+    if safety:
+        print(f"El estado anterior se ha guardado en {safety.path}")
+    print("Arranca de nuevo el servidor; si la copia es de una versión anterior, se migrará sola.")
+    return EXIT_OK
+
+
+def _cmd_migrations(args: argparse.Namespace) -> int:
+    from rovlab.db.migrate import current_revision, head_revision, new_revision
+    from rovlab.db.session import default_data_dir, engine_for_dir
+
+    if args.accion == "nueva":
+        if not args.mensaje:
+            print("Indica el mensaje: rovlab migraciones nueva \"añade tabla de ensayos\"",
+                  file=sys.stderr)  # fmt: skip
+            return EXIT_INPUT_ERROR
+        path = new_revision(args.mensaje)
+        print(f"Migración creada: {path}\nRevísala antes de usarla.")
+        return EXIT_OK
+    engine = engine_for_dir((args.datos or default_data_dir()).resolve())
+    try:
+        current = current_revision(engine)
+    finally:
+        engine.dispose()
+    head = head_revision()
+    state = "al día" if current == head else "se actualizará al arrancar el servidor"
+    print(
+        f"Esquema de la base de datos: {current or '(sin versión)'} · aplicación: {head} · {state}"
+    )
     return EXIT_OK
 
 
@@ -456,8 +585,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    calc = sub.add_parser("calc", help="Balance hidrostático de un CSV de componentes")
-    calc.add_argument("fichero", type=Path, help="CSV de componentes (ver 'rovlab plantilla')")
+    calc = sub.add_parser("calc", help="Balance hidrostático de un CSV o Excel de componentes")
+    calc.add_argument(
+        "fichero", type=Path, help="CSV o .xlsx de componentes (ver 'rovlab plantilla')"
+    )
     water = calc.add_mutually_exclusive_group(required=True)
     water.add_argument("--rho", type=_decimal, help="densidad del agua en kg/m³ (p. ej. 1003,5)")
     water.add_argument(
@@ -473,9 +604,13 @@ def build_parser() -> argparse.ArgumentParser:
     calc.add_argument("--json", action="store_true", help="salida JSON en lugar de texto")
     calc.set_defaults(handler=_cmd_calc)
 
-    template = sub.add_parser("plantilla", help="Crea una plantilla CSV de componentes")
+    template = sub.add_parser("plantilla", help="Crea una plantilla CSV o Excel de componentes")
     template.add_argument(
-        "destino", type=Path, nargs="?", default=Path("componentes.csv"), help="ruta del CSV"
+        "destino",
+        type=Path,
+        nargs="?",
+        default=Path("componentes.csv"),
+        help="ruta del CSV, o .xlsx para Excel",
     )
     template.add_argument("--forzar", action="store_true", help="sobrescribir si ya existe")
     template.set_defaults(handler=_cmd_template)
@@ -525,7 +660,38 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument(
         "--datos", type=Path, help="carpeta de datos (por defecto ROVLAB_DATA_DIR o ./rovlab-data)"
     )
+    serve.add_argument("--copias", type=Path, help="carpeta de copias (por defecto DATOS/backups)")
+    serve.add_argument(
+        "--copia-externa",
+        type=Path,
+        help="otra carpeta (otra unidad o NAS) donde duplicar cada copia diaria; "
+        "también ROVLAB_BACKUP_MIRROR",
+    )
+    serve.add_argument("--sin-copias", action="store_true", help="no hacer copias diarias")
     serve.set_defaults(handler=_cmd_serve)
+
+    backup = sub.add_parser("copia", help="Copia de seguridad de la base de datos (o --lista)")
+    backup.add_argument("--datos", type=Path, help="carpeta de datos")
+    backup.add_argument("--copias", type=Path, help="carpeta de copias (por defecto DATOS/backups)")
+    backup.add_argument("--lista", action="store_true", help="lista las copias existentes")
+    backup.set_defaults(handler=_cmd_backup)
+
+    restore = sub.add_parser(
+        "restaurar",
+        help="Restaura una copia de seguridad (con el servidor parado)",
+        description="Guarda antes una copia del estado actual (tipo antes-de-restaurar).",
+    )
+    restore.add_argument("fichero", type=Path, help="copia .db a restaurar")
+    restore.add_argument("--datos", type=Path, help="carpeta de datos")
+    restore.add_argument("--copias", type=Path, help="dónde guardar la copia del estado actual")
+    restore.add_argument("--si", action="store_true", help="confirma la restauración")
+    restore.set_defaults(handler=_cmd_restore)
+
+    migrations = sub.add_parser("migraciones", help="Estado del esquema o nueva migración")
+    migrations.add_argument("accion", choices=["estado", "nueva"])
+    migrations.add_argument("mensaje", nargs="?", help="descripción de la migración nueva")
+    migrations.add_argument("--datos", type=Path, help="carpeta de datos")
+    migrations.set_defaults(handler=_cmd_migrations)
 
     user = sub.add_parser(
         "usuario",

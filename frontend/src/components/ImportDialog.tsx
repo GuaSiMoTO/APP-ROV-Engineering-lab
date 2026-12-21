@@ -67,18 +67,23 @@ export function ImportDialog(props: Props) {
   const r = preview?.result;
 
   return (
-    <Modal opened={props.opened} onClose={close} title="Importar componentes desde CSV" size="xl">
+    <Modal opened={props.opened} onClose={close} title="Importar componentes desde CSV o Excel" size="xl">
       <Stack>
         <Text size="sm">
-          El CSV debe seguir la{" "}
-          <Anchor href={api.templateUrl()} download>
-            plantilla
+          El fichero debe seguir la plantilla:{" "}
+          <Anchor href={api.templateUrl("xlsx")} download>
+            Excel
           </Anchor>{" "}
-          (unidades entre corchetes en la cabecera, separador «;», decimales con coma o punto). El
-          que genera <code>rovlab importar-step</code> desde un STEP también vale.
+          o{" "}
+          <Anchor href={api.templateUrl("csv")} download>
+            CSV
+          </Anchor>{" "}
+          (unidades entre corchetes en la cabecera; en CSV, separador «;» y decimales con coma o
+          punto). En Excel se lee la hoja «Componentes». El CSV que genera{" "}
+          <code>rovlab importar-step</code> desde un STEP también vale.
         </Text>
         <Group>
-          <FileButton onChange={choose} accept=".csv,text/csv">
+          <FileButton onChange={choose} accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             {(p) => (
               <Button {...p} leftSection={<IconFileImport size={16} />} variant="light">
                 Elegir fichero…
@@ -95,7 +100,7 @@ export function ImportDialog(props: Props) {
             <List size="sm">
               {errors.map((e, i) => (
                 <List.Item key={i}>
-                  {e.line ? `Línea ${e.line}: ` : ""}
+                  {e.line ? `Fila ${e.line}: ` : ""}
                   {e.message}
                 </List.Item>
               ))}
@@ -107,7 +112,7 @@ export function ImportDialog(props: Props) {
             <List size="sm">
               {warnings.map((e, i) => (
                 <List.Item key={i}>
-                  {e.line ? `Línea ${e.line}: ` : ""}
+                  {e.line ? `Fila ${e.line}: ` : ""}
                   {e.message}
                 </List.Item>
               ))}

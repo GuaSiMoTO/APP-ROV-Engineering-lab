@@ -9,7 +9,8 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from rovlab.db.models import Base, EnvironmentPreset
+from rovlab.db.migrate import upgrade_to_head
+from rovlab.db.models import EnvironmentPreset
 from rovlab.physics import STANDARD_GRAVITY
 
 DB_FILENAME = "rovlab.db"
@@ -46,13 +47,13 @@ def engine_for_dir(data_dir: Path) -> Engine:
     return make_engine(f"sqlite:///{(data_dir / DB_FILENAME).as_posix()}")
 
 
-def init_db(engine: Engine) -> sessionmaker[Session]:
-    """Crea las tablas que falten y los preajustes de agua. Devuelve la fábrica de sesiones.
+def init_db(engine: Engine, backup_dir: Path | None = None) -> sessionmaker[Session]:
+    """Aplica las migraciones pendientes y crea los preajustes de agua si no hay ninguno.
 
-    Hasta que haya datos en producción el esquema se crea con `create_all`; antes del
-    despliegue se introducirá Alembic para las migraciones.
+    Con `backup_dir`, si hay que migrar una base de datos con datos, antes se copia ahí.
+    Devuelve la fábrica de sesiones.
     """
-    Base.metadata.create_all(engine)
+    upgrade_to_head(engine, backup_dir)
     factory = sessionmaker(engine, expire_on_commit=False)
     with factory() as session:
         if session.scalar(select(EnvironmentPreset.id).limit(1)) is None:

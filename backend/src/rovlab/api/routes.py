@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy import func, select
@@ -36,6 +37,13 @@ from rovlab.db.models import (
 from rovlab.importers.csv_export import configuration_csv_text
 from rovlab.importers.csv_import import decode_bytes, import_csv_text
 from rovlab.importers.template import template_text
+from rovlab.importers.xlsx import (
+    XLSX_MIME,
+    configuration_xlsx_bytes,
+    import_xlsx_bytes,
+    looks_like_xlsx,
+    template_xlsx_bytes,
+)
 from rovlab.physics import ENGINE_VERSION, Environment, InputError
 from rovlab.physics.uncertainty import DEFAULT_SAMPLES, propagate
 
@@ -121,6 +129,11 @@ def list_environments(session: SessionDep) -> list[EnvironmentPreset]:
 @router.get("/template.csv")
 def download_template() -> Response:
     return _csv_response(template_text(), "plantilla_componentes.csv")
+
+
+@router.get("/template.xlsx")
+def download_template_xlsx() -> Response:
+    return _xlsx_response(template_xlsx_bytes(), "plantilla_componentes.xlsx")
 
 
 # --- ROV ------------------------------------------------------------------------------------
@@ -581,18 +594,34 @@ def configuration_uncertainty(
 # --- importación y exportación ----------------------------------------------------------------
 
 
+def _attachment(filename: str) -> dict[str, str]:
+    """Cabecera de descarga con el nombre en UTF-8 (RFC 6266) y una alternativa ASCII."""
+    ascii_name = filename.encode("ascii", "replace").decode().replace("?", "_")
+    return {
+        "Content-Disposition": f'attachment; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quote(filename)}"
+    }
+
+
 def _csv_response(text: str, filename: str) -> Response:
     return Response(
         content=("\ufeff" + text).encode("utf-8"),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=_attachment(filename),
     )
 
 
+def _xlsx_response(content: bytes, filename: str) -> Response:
+    return Response(content=content, media_type=XLSX_MIME, headers=_attachment(filename))
+
+
 async def _parse_upload(file: UploadFile, name: str) -> Any:
+    """CSV o Excel: se distingue por el contenido (un .xlsx es un ZIP), no por la extensión."""
     raw = await file.read()
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(413, "El fichero supera 5 MB")
+    if looks_like_xlsx(raw):
+        return import_xlsx_bytes(raw, name=name)
     return import_csv_text(decode_bytes(raw), name=name)
 
 
@@ -644,7 +673,7 @@ async def import_apply(
     config = _editable(session, config_id)
     parsed = await _parse_upload(file, config.name)
     if parsed.config is None:
-        raise HTTPException(422, "; ".join(str(i) for i in parsed.errors) or "CSV no válido")
+        raise HTTPException(422, "; ".join(str(i) for i in parsed.errors) or "Fichero no válido")
     if mode == "replace":
         config.components.clear()
         config.external_loads.clear()
@@ -680,6 +709,12 @@ async def import_apply(
     return _config_out(config)
 
 
+def _export_name(config: Configuration) -> str:
+    return "".join(
+        ch if ch.isalnum() or ch in "-_" else "_" for ch in f"{config.rov.code}_{config.name}"
+    )
+
+
 @router.get("/configurations/{config_id}/export.csv")
 def export_csv(config_id: int, session: SessionDep) -> Response:
     config = _get_config(session, config_id)
@@ -688,7 +723,16 @@ def export_csv(config_id: int, session: SessionDep) -> Response:
         [c.notes for c in config.components],
         load_notes=[x.notes for x in config.external_loads],
     )
-    safe = "".join(
-        ch if ch.isalnum() or ch in "-_" else "_" for ch in f"{config.rov.code}_{config.name}"
+    return _csv_response(text, f"{_export_name(config)}.csv")
+
+
+@router.get("/configurations/{config_id}/export.xlsx")
+def export_xlsx(config_id: int, session: SessionDep) -> Response:
+    config = _get_config(session, config_id)
+    content = configuration_xlsx_bytes(
+        to_physics_config(config),
+        [c.notes for c in config.components],
+        load_notes=[x.notes for x in config.external_loads],
+        title=f"{config.rov.code} · {config.name}",
     )
-    return _csv_response(text, f"{safe}.csv")
+    return _xlsx_response(content, f"{_export_name(config)}.xlsx")

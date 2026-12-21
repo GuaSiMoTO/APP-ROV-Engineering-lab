@@ -71,7 +71,7 @@ function UserMenu() {
           </Menu.Item>
           {isAdmin && (
             <Menu.Item leftSection={<IconUsers size={14} />} onClick={() => navigate("/usuarios")}>
-              Usuarios
+              Usuarios y copias
             </Menu.Item>
           )}
           <Menu.Divider />

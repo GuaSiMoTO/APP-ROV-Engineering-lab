@@ -44,19 +44,36 @@ cd ..\backend
 - Si se pierde el acceso, desde el servidor: `rovlab usuario contraseña --usuario admin --datos ..\rovlab-data` (pide la contraseña nueva). También `rovlab usuario crear …` y `rovlab usuario lista`.
 - Junto al resultado se muestran las bandas ± 2σ (Monte Carlo) y qué dato conviene medir para reducir la incertidumbre. Si la banda de la flotabilidad incluye el cero, el resultado sale como «no concluyente».
 - Flujo: **ROV → configuración → tabla de componentes**. Los valores admiten unidad («250 g», «1,2 L», «-72 mm») y el resultado se recalcula al momento.
-- Importar y exportar CSV (el mismo formato que la CLI y que `rovlab importar-step`). Hay historial de cambios por configuración, y las configuraciones se pueden congelar y derivar.
+- Importar y exportar en Excel (.xlsx) o CSV, con el mismo formato de columnas que la CLI y que `rovlab importar-step`. Hay historial de cambios por configuración, y las configuraciones se pueden congelar y derivar.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
 - Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.
+
+## Copias de seguridad y actualizaciones
+
+- `rovlab serve` hace **una copia diaria** en `DATOS\backups`: se guardan las 30 últimas y una por mes. Con `--copia-externa \\NAS\carpeta` (o `ROVLAB_BACKUP_MIRROR`) se duplica cada copia en otra unidad. El administrador las ve en el menú de usuario → «Usuarios y copias».
+- Copia manual, también con el servidor en marcha: `rovlab copia --datos ..\rovlab-data`. Para listarlas: `rovlab copia --lista`.
+- **Restaurar**, con el servidor parado: `rovlab restaurar ..\rovlab-data\backups\rovlab_AAAAMMDD-HHMMSS_diaria.db --datos ..\rovlab-data --si`. Antes de restaurar se guarda una copia del estado actual.
+- Las **migraciones del esquema** (Alembic) se aplican solas al arrancar, después de una copia `antes-de-migrar`. `rovlab migraciones estado` muestra la versión del esquema; si cambias los modelos, `rovlab migraciones nueva "descripción"` genera la migración, que debes revisar.
+
+## Servicio de Windows (PC servidor)
+
+1. Descarga `WinSW-x64.exe` (versión 2.12) de https://github.com/winsw/winsw/releases y déjalo en `scripts\servicio\`.
+2. En PowerShell como administrador:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\servicio\instalar-servicio.ps1 -Datos D:\rovlab-data -AbrirFirewall
+   ```
+   El script admite `-Puerto 8080` y `-CopiaExterna \\NAS\copias\rovlab`. Con `-SoloGenerar` solo escribe la configuración, para revisarla.
+3. Para actualizar: `git pull` y después `scripts\servicio\actualizar.ps1`, también como administrador. Para quitar el servicio: `desinstalar-servicio.ps1`, que no toca los datos.
 
 ## Uso de la CLI
 
 ```powershell
 cd backend
-# 1. Crear una plantilla CSV (se abre con Excel)
-.venv\Scripts\rovlab plantilla mi_rov.csv
+# 1. Crear una plantilla (Excel o CSV)
+.venv\Scripts\rovlab plantilla mi_rov.xlsx
 
 # 2. Rellenarla y calcular (densidad del agua obligatoria: --agua dulce|mar o --rho 1003,5)
-.venv\Scripts\rovlab calc mi_rov.csv --agua dulce --bg-min 30
+.venv\Scripts\rovlab calc mi_rov.xlsx --agua dulce --bg-min 30
 
 # Ejemplo ficticio con la popa caída
 .venv\Scripts\rovlab calc examples\rov_ficticio_popa.csv --agua dulce

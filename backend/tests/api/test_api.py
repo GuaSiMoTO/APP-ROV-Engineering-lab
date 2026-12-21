@@ -261,3 +261,24 @@ def test_uncertainty_endpoint(client: TestClient) -> None:
     assert u["sensitivity"] and {s["component_id"] for s in u["sensitivity"]} <= ids
     assert len(u["sigmas"]) == sum(c["installed"] for c in imported["components"])
     assert client.get(f"{base}/uncertainty", params={"rho": 1000, "samples": 5}).status_code == 422
+
+
+def test_excel_export_and_import(client: TestClient) -> None:
+    source = _config(client, "R1")
+    _import_example(client, source["id"])
+    base = f"/api/v1/configurations/{source['id']}"
+    exported = client.get(f"{base}/export.xlsx")
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("application/vnd.openxmlformats")
+    assert "filename*=UTF-8''R1_base.xlsx" in exported.headers["content-disposition"]
+
+    target = _config(client, "R2")
+    files = {"file": ("cualquier_nombre.bin", exported.content, "application/octet-stream")}
+    preview = client.post(f"/api/v1/configurations/{target['id']}/import/preview", files=files)
+    assert preview.status_code == 200 and preview.json()["ok"], preview.text
+    applied = client.post(f"/api/v1/configurations/{target['id']}/import", files=files)
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["content_hash"] == client.get(base).json()["content_hash"]
+
+    template = client.get("/api/v1/template.xlsx")
+    assert template.status_code == 200 and template.content.startswith(b"PK")
