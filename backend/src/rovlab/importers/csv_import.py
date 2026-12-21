@@ -51,6 +51,8 @@ class ImportIssue:
 class ImportResult:
     config: RovConfiguration | None
     issues: list[ImportIssue] = field(default_factory=lambda: list[ImportIssue]())
+    # Notas de cada componente, en el mismo orden que config.components.
+    component_notes: list[str] = field(default_factory=lambda: list[str]())
 
     @property
     def errors(self) -> list[ImportIssue]:
@@ -105,6 +107,7 @@ TYPE_VALUES: dict[str, DisplacementType | str] = {
 }
 SOURCE_VALUES: dict[str, Source] = {
     "medido": Source.MEASURED,
+    "cad": Source.CAD,
     "solidworks": Source.SOLIDWORKS,
     "openscad": Source.OPENSCAD,
     "fabricante": Source.MANUFACTURER,
@@ -114,7 +117,7 @@ SOURCE_VALUES: dict[str, Source] = {
 TRUE_VALUES = {"si", "s", "1", "true", "x", "yes"}
 FALSE_VALUES = {"no", "n", "0", "false"}
 
-_HEADER_RE = re.compile(r"^\s*(?P<name>[^\[]+?)\s*(?:\[(?P<unit>[^\]]*)\])?\s*$")
+HEADER_RE = re.compile(r"^\s*(?P<name>[^\[]+?)\s*(?:\[(?P<unit>[^\]]*)\])?\s*$")
 
 
 def normalize_token(text: str) -> str:
@@ -135,15 +138,19 @@ class _RowError(Exception):
     pass
 
 
-def read_text(path: Path) -> str:
-    raw = path.read_bytes()
+def decode_bytes(raw: bytes) -> str:
+    """UTF-8 (con o sin BOM) o, si no lo es, Windows-1252 (CSV guardado por Excel)."""
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         return raw.decode("cp1252")
 
 
-def _detect_delimiter(text: str) -> str:
+def read_text(path: Path) -> str:
+    return decode_bytes(path.read_bytes())
+
+
+def detect_delimiter(text: str) -> str:
     first = next((line for line in text.splitlines() if line.strip()), "")
     return max((";", ",", "\t"), key=first.count)
 
@@ -154,7 +161,7 @@ def import_csv(path: Path) -> ImportResult:
 
 def import_csv_text(text: str, *, name: str = "") -> ImportResult:
     result = ImportResult(config=None)
-    reader = csv.reader(io.StringIO(text), delimiter=_detect_delimiter(text))
+    reader = csv.reader(io.StringIO(text), delimiter=detect_delimiter(text))
     header = next(reader, None)
     if header is None:
         result.issues.append(ImportIssue(IssueLevel.ERROR, "El fichero está vacío"))
@@ -165,6 +172,7 @@ def import_csv_text(text: str, *, name: str = "") -> ImportResult:
         return result
 
     components: list[Component] = []
+    notes: list[str] = []
     loads: list[ExternalLoad] = []
     for cells in reader:
         line = reader.line_num
@@ -186,6 +194,7 @@ def import_csv_text(text: str, *, name: str = "") -> ImportResult:
             continue
         if isinstance(item, Component):
             components.append(item)
+            notes.append(values.get("notas", ""))
         else:
             loads.append(item)
 
@@ -193,6 +202,7 @@ def import_csv_text(text: str, *, name: str = "") -> ImportResult:
         result.issues.append(ImportIssue(IssueLevel.ERROR, "No hay ningún componente"))
     if not result.errors:
         result.config = RovConfiguration(tuple(components), tuple(loads), name=name)
+        result.component_notes = notes
     return result
 
 
@@ -201,7 +211,7 @@ def _parse_header(header: list[str], result: ImportResult) -> dict[str, _Column]
     for index, raw in enumerate(header):
         if not raw.strip():
             continue
-        match = _HEADER_RE.match(raw)
+        match = HEADER_RE.match(raw)
         if match is None:
             result.issues.append(ImportIssue(IssueLevel.ERROR, f"Cabecera ilegible: '{raw}'", 1))
             continue
@@ -278,12 +288,14 @@ def _source(values: dict[str, str], key: str, *, required: bool) -> Source | Non
     text = values.get(key, "")
     if not text:
         if required:
-            raise _RowError(f"falta '{key}' (medido, solidworks, openscad, fabricante, estimado)")
+            raise _RowError(
+                f"falta '{key}' (medido, cad, solidworks, openscad, fabricante, estimado)"
+            )
         return None
     source = SOURCE_VALUES.get(normalize_token(text))
     if source is None:
         raise _RowError(
-            f"{key} '{text}' no válida (medido, solidworks, openscad, fabricante, estimado)"
+            f"{key} '{text}' no válida (medido, cad, solidworks, openscad, fabricante, estimado)"
         )
     return source
 

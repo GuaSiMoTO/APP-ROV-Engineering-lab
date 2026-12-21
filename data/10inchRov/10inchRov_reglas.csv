@@ -1,0 +1,38 @@
+﻿patron;tipo;volumen;masa [kg];densidad [kg/m3];fuente_masa;grupo;notas
+# Reglas del 10inchRov (STEP de SolidWorks 2019). Ejes: rovlab importar-step ... --ejes z,x,y
+# La primera regla que encaja gana. Las filas sin densidad ni masa están PENDIENTES: el importador las reclamará.
+#
+# --- Estructura (PLA impreso, relleno 100 %) ---
+DelanteraMedia;solido;geometria;;1240;estimado;estructura;PLA impreso 100 %: densidad nominal 1,24 g/cm³ (mejor pesar la pieza)
+Trasera_V3;solido;geometria;;1240;estimado;estructura;PLA impreso 100 %: densidad nominal 1,24 g/cm³ (mejor pesar la pieza)
+#
+# --- Flotación ---
+*Flotacion*;espuma;geometria;;288;fabricante;flotación;Subsea Buoyancy Foam R-3318 (288 kg/m³)
+#
+# --- Propulsión ---
+*CHT200 thruster;inundado;geometria;0,47;;medido;propulsión;470 g en aire
+#
+# --- Energía ---
+Bateria _Simu;estanco;geometria;2,5;;medido;energía;bloque de baterías 2,5 kg en aire (va dentro de la carcasa)
+#
+# --- Carcasa estanca: empuja por su envolvente; la masa es la suma de sus piezas ---
+POD_PMMA_Assem;estanco;envolvente;;;;carcasa;
+POD_PMMA_Assem/BR-101052-300_RevB;;;;;;;PENDIENTE: tubo 300 mm (¿PMMA 1190?)
+POD_PMMA_Assem/Copy of BR-101052-200_RevB;;;;;;;PENDIENTE: tubos 200 mm (¿PMMA 1190?)
+POD_PMMA_Assem/WTE4-COUPLER_FLANGE;;;;;;;PENDIENTE: bridas de acople (¿aluminio 2700?)
+POD_PMMA_Assem/*BR-101040_RevC;;;;;;;PENDIENTE: bridas de junta (¿aluminio 2700?)
+POD_PMMA_Assem/WTE4-M-END-CAP-BLANK-R2;;;;;;;PENDIENTE: tapa ciega (¿aluminio 2700?)
+POD_PMMA_Assem/Copy of WTE4-P-DOME-R4;;;;;;;PENDIENTE: cúpula (¿acrílico 1190?)
+POD_PMMA_Assem/Copy of WTE4-P-DOME-RETAINING-RING-R1;;;;;;;PENDIENTE: anillo de la cúpula
+POD_PMMA_Assem/Base soporte Baterias ChapieROV;;;;;;;PENDIENTE: soporte de baterías (¿PLA 1240?)
+POD_PMMA_Assem/Part6;;;;;;;PENDIENTE: bloque interior 70×70×156 mm (¿electrónica? mejor masa medida)
+POD_PMMA_Assem/Part7;;;;;;;PENDIENTE: bloque interior 70×70×40 mm (¿electrónica? mejor masa medida)
+#
+# --- Focos (6) ---
+LUMEN-ASM-R3-PUBLIC;estanco;envolvente;;;;iluminación;PENDIENTE: masa por foco (fabricante o pesada)
+#
+# --- Otros ---
+Part1;excluir;;;;;;eliminada del proceso por indicación del técnico
+582-M6-NI;;;;;;;PENDIENTE: tipo y masa (2 instancias; 5,9 cm³ c/u)
+Part3;;;;;;;PENDIENTE: tipo y material (1,9 cm³)
+Part4;;;;;;;PENDIENTE: tipo y material (8,7 cm³)

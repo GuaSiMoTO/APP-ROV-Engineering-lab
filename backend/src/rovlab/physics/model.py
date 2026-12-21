@@ -35,6 +35,7 @@ class Source(StrEnum):
     """Procedencia de un dato."""
 
     MEASURED = "measured"
+    CAD = "cad"  # geometría leída de un STEP/CAD (volumen y centroides)
     SOLIDWORKS = "solidworks"
     OPENSCAD = "openscad"
     MANUFACTURER = "manufacturer"

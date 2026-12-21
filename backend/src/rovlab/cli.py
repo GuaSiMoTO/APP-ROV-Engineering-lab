@@ -266,6 +266,96 @@ def _cmd_template(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _print_issues(title: str, issues: Sequence[object], stream: Any = None) -> None:
+    if not issues:
+        return
+    out = stream or sys.stderr
+    print(title, file=out)
+    for issue in issues:
+        print(f"  - {issue}", file=out)
+
+
+def _cmd_step_rules(args: argparse.Namespace) -> int:
+    from rovlab.cad.step_reader import StepError, StepSession
+    from rovlab.importers.step_rules import rules_template_text, write_text_for_excel
+
+    dest: Path = args.destino or Path(f"{args.modelo.stem}_reglas.csv")
+    if dest.exists() and not args.forzar:
+        print(f"{dest} ya existe; usa --forzar para sobrescribirlo.", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    try:
+        model = StepSession(args.modelo, use_cache=not args.sin_cache).model()
+    except (StepError, OSError) as exc:
+        print(f"No se puede leer el STEP: {exc}", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    write_text_for_excel(dest, rules_template_text(model))
+    print(f"Plantilla de reglas creada: {dest} ({len(model.components)} componentes)")
+    return EXIT_OK
+
+
+def _cmd_step_import(args: argparse.Namespace) -> int:
+    from rovlab.cad.frames import AxesError, parse_axes
+    from rovlab.cad.step_reader import StepError, StepSession
+    from rovlab.cad.voxel import VoxelError
+    from rovlab.importers.step_rules import (
+        TYPE_LABEL_ES,
+        components_csv_text,
+        envelope_components,
+        load_rules,
+        resolve,
+        write_text_for_excel,
+    )
+
+    try:
+        axes = parse_axes(args.ejes)
+    except AxesError as exc:
+        print(f"--ejes: {exc}", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    ruleset = load_rules(args.reglas)
+    if ruleset.errors:
+        _print_issues("Errores en el fichero de reglas:", ruleset.errors)
+        return EXIT_INPUT_ERROR
+    origin = tuple(v / 1000 for v in args.origen_mm) if args.origen_mm else (0.0, 0.0, 0.0)
+
+    session = StepSession(args.modelo, use_cache=not args.sin_cache)
+    try:
+        model = session.model()
+        envelopes = {
+            cid: session.envelope(cid, voxel_mm=args.voxel_mm, closing_mm=args.cierre_mm)
+            for cid in envelope_components(model, ruleset.rules)
+        }
+    except (StepError, VoxelError, OSError) as exc:
+        print(f"No se puede procesar el STEP: {exc}", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+
+    result = resolve(model, ruleset.rules, envelopes, axes, origin)  # type: ignore[arg-type]
+    _print_issues("Avisos del STEP:", list(model.warnings))
+    _print_issues("Avisos:", [*ruleset.issues, *result.warnings])
+    if result.errors:
+        _print_issues("No se puede generar el CSV; completa las reglas:", result.errors)
+        return EXIT_INPUT_ERROR
+
+    dest: Path = args.salida or Path(f"{args.modelo.stem}_componentes.csv")
+    write_text_for_excel(dest, components_csv_text(result.components))
+
+    name_w = min(34, max(len("componente"), *(len(c.name) for c in result.components)))
+    print(f"{'componente'.ljust(name_w)}  {'tipo':9} {'masa kg':>8} {'vol. L':>8}")
+    for c in result.components:
+        print(
+            f"{c.name[:name_w].ljust(name_w)}  {TYPE_LABEL_ES[c.kind]:9} "
+            f"{num(c.mass_kg, 3):>8} {num(c.volume_m3 * 1000, 3):>8}"
+        )
+    total_m = sum(c.mass_kg for c in result.components)
+    total_v = sum(c.volume_m3 for c in result.components)
+    print(f"{'TOTAL'.ljust(name_w)}  {'':9} {num(total_m, 3):>8} {num(total_v * 1000, 3):>8}")
+    if result.excluded:
+        print(f"Excluidos: {', '.join(result.excluded)}")
+    print()
+    print(f"CSV de componentes: {dest}")
+    print(f'Siguiente paso:  rovlab calc "{dest}" --agua dulce')
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rovlab",
@@ -296,6 +386,46 @@ def build_parser() -> argparse.ArgumentParser:
     )
     template.add_argument("--forzar", action="store_true", help="sobrescribir si ya existe")
     template.set_defaults(handler=_cmd_template)
+
+    step_rules = sub.add_parser(
+        "reglas-step", help="Crea la plantilla de reglas (materiales y tipos) de un STEP"
+    )
+    step_rules.add_argument("modelo", type=Path, help="ensamblaje .STEP")
+    step_rules.add_argument("destino", type=Path, nargs="?", help="CSV de reglas a crear")
+    step_rules.add_argument("--forzar", action="store_true", help="sobrescribir si ya existe")
+    step_rules.add_argument("--sin-cache", action="store_true", help="no usar la caché")
+    step_rules.set_defaults(handler=_cmd_step_rules)
+
+    step_import = sub.add_parser(
+        "importar-step", help="Genera el CSV de componentes desde un STEP y sus reglas"
+    )
+    step_import.add_argument("modelo", type=Path, help="ensamblaje .STEP")
+    step_import.add_argument("--reglas", type=Path, required=True, help="CSV de reglas")
+    step_import.add_argument(
+        "--ejes",
+        required=True,
+        help="eje del CAD que corresponde a X proa, Y babor, Z arriba del ROV (p. ej. z,x,y)",
+    )
+    step_import.add_argument(
+        "--origen-mm",
+        type=_decimal,
+        nargs=3,
+        metavar=("X", "Y", "Z"),
+        help="origen del ROV en coordenadas del CAD, en mm (por defecto el del CAD)",
+    )
+    step_import.add_argument("-o", "--salida", type=Path, help="CSV de componentes a escribir")
+    step_import.add_argument(
+        "--voxel-mm", type=_decimal, default=1.0, help="tamaño de voxel de las envolventes (1)"
+    )
+    step_import.add_argument(
+        "--cierre-mm",
+        type=_decimal,
+        default=3.0,
+        help="holgura máxima que se cierra al calcular envolventes (3)",
+    )
+    step_import.add_argument("--sin-cache", action="store_true", help="no usar la caché")
+    step_import.set_defaults(handler=_cmd_step_import)
+
     return parser
 
 

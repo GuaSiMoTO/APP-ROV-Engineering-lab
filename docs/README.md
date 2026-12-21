@@ -32,3 +32,4 @@ Especificación **v1.2** (14/12/2026). Sustituye a la v1.1 (`data/ROV_Engineerin
 - [0001 — Hidrostática primero, CFD aplazado](decisions/0001-hidrostatica-primero.md)
 - [0002 — Stack y despliegue en un PC Windows](decisions/0002-stack-y-despliegue.md)
 - [0003 — Sistema de coordenadas](decisions/0003-sistema-de-coordenadas.md)
+- [0004 — Leer el STEP directamente (sin IA ni OpenSCAD)](decisions/0004-importar-step-directamente.md)

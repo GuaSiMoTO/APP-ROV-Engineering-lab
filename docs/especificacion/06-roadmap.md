@@ -10,6 +10,10 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 
 > Este incremento ya sirve para diagnosticar el caso motivador mientras se construye la web.
 
+### Añadido al incremento 0: importación de STEP ✅ (15/12/2026)
+- Adelantado desde el incremento 5 porque es como entran hoy los datos ([ADR 0004](../decisions/0004-importar-step-directamente.md)).
+- `rovlab reglas-step` y `rovlab importar-step`: volúmenes y centroides exactos, reglas de material o masa, envolventes de carcasas estancas por voxelización y detección de componentes interiores.
+
 ## Incremento 1 — MVP web de equilibrado
 - Esqueleto del frontend (React + TypeScript + Vite con pnpm) y API FastAPI con SQLite.
 - Login con cuentas locales; ROV → configuraciones → tabla editable de componentes con unidades y fuentes.
@@ -38,8 +42,7 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - **Hecho cuando:** un informe generado meses después reproduce exactamente los mismos números.
 
 ## Incremento 5 — Geometría
-- Importar STL de OpenSCAD/SolidWorks y calcular volumen y centroide con `trimesh`. Comprobar mallas cerradas.
-- Transformación CAD → marco del ROV, por ejemplo para pasar de Y arriba (SolidWorks) a Z arriba.
+- ~~Importar STEP, volumen y centroide, transformación CAD → ROV~~ (adelantado al incremento 0).
 - **Flotación en superficie:** recorte de la malla por el plano de flotación y equilibrio en heave, pitch y roll.
 
 ## Incremento 6 — Biblioteca y profundidad

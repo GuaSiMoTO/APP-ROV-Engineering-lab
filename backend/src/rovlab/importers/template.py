@@ -37,7 +37,7 @@ _INSTRUCTIONS = [
     "# Ejes del ROV: X hacia proa, Y hacia babor, Z hacia arriba. "
     "Las unidades van entre corchetes y se pueden cambiar (g, kg / L, m3, cm3 / mm, m).",
     "# tipo: solido, estanco, inundado, espuma, lastre, cable, aire_atrapado, carga_externa. "
-    "fuentes: medido, solidworks, openscad, fabricante, estimado.",
+    "fuentes: medido, cad, solidworks, openscad, fabricante, estimado.",
     "# Volumen: rellena 'volumen', o bien 'masa_aparente_agua' + 'densidad_medicion' "
     "(pesada sumergida), o 'densidad_material'. cb_* solo si difiere del CG (carcasas, espuma).",
     "# Las filas que empiezan por # se ignoran. Borra los ejemplos y añade tus componentes.",

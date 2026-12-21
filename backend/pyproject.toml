@@ -8,6 +8,14 @@ requires-python = ">=3.12"
 # NumPy/SciPy entrarán con Monte Carlo y el solver (incrementos 1 y 2).
 dependencies = []
 
+[project.optional-dependencies]
+# Importación de STEP (OpenCascade) y envolventes por voxelización.
+cad = [
+    "cadquery-ocp>=7.9",
+    "numpy>=2.1",
+    "scipy>=1.14",
+]
+
 [project.scripts]
 rovlab = "rovlab.cli:main"
 

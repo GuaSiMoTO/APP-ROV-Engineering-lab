@@ -40,13 +40,13 @@ def _estimated_fraction(components: list[Component]) -> list[Notice]:
     est_v = math.fsum(
         c.quantity * c.volume_m3 for c in components if c.volume_source is Source.ESTIMATED
     )
-    for label, est, total in (("masa", est_m, total_m), ("volumen", est_v, total_v)):
+    for label, est, total in (("la masa", est_m, total_m), ("el volumen", est_v, total_v)):
         if total > 0 and est / total > ESTIMATED_FRACTION_LIMIT:
             out.append(
                 Notice(
-                    f"estimated_{'mass' if label == 'masa' else 'volume'}_fraction",
+                    f"estimated_{'mass' if label == 'la masa' else 'volume'}_fraction",
                     Severity.WARNING,
-                    f"El {est / total:.0%} del {label} total procede de estimaciones "
+                    f"El {est / total:.0%} de {label} total procede de estimaciones "
                     f"(límite {ESTIMATED_FRACTION_LIMIT:.0%}). El resultado es preliminar.",
                 )
             )

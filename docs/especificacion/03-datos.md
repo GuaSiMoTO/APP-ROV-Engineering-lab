@@ -65,10 +65,8 @@ Por orden de implementación:
 
 1. **Tabla editable** tipo hoja de cálculo con conversión de unidades en la celda (`250 g`, `1,2 L`, `340 mm`).
 2. **Importar y exportar CSV/Excel** con plantilla descargable. Es el puente con las hojas actuales y con los scripts de OpenSCAD.
-3. **Importador OpenSCAD**: depende de lo que generen hoy los scripts (ver [preguntas abiertas](07-preguntas-abiertas.md)). Opciones:
-   - a. leer su salida (`echo()` o CSV);
-   - b. ejecutar `openscad` por CLI para exportar el STL de cada pieza y calcular volumen y centroide con `trimesh`.
-4. **SolidWorks**: "Propiedades físicas" devuelve masa, volumen y CG de cada pieza **en coordenadas del ensamblaje**. Se copian a la plantilla CSV. Más adelante se podrá añadir la importación STL/STEP por pieza (incremento 5).
+3. **STEP de SolidWorks** (✅ implementado, [ADR 0004](../decisions/0004-importar-step-directamente.md)): `rovlab reglas-step` genera la plantilla de reglas y `rovlab importar-step` lee el ensamblaje (volumen y centroide exactos por pieza), aplica las reglas (tipo, densidad o masa, volumen `geometria` o `envolvente`), cambia los ejes al marco del ROV y escribe el CSV de componentes. Sustituye al paso IA → OpenSCAD.
+4. **SolidWorks "Propiedades físicas"**: devuelve masa, volumen y CG de cada pieza en coordenadas del ensamblaje. Sirve como comprobación o para piezas sueltas.
 
 Toda importación muestra una **vista previa con avisos** (unidades sospechosas, posiciones a cero, volúmenes ausentes) antes de aplicarse.
 
