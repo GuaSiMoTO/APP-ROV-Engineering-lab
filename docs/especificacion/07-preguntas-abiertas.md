@@ -8,5 +8,5 @@
 | Q4 | ¿Qué medios de ensayo hay? ¿Tanque o piscina, báscula, célula de carga, densímetro? ¿La IMU del ROV da pitch y roll legibles? | Define qué protocolos P1–P5 son viables. | Inc. 3 |
 | Q5 | ¿Origen y ejes en SolidWorks? ¿Los ensamblajes comparten un origen consistente? En el 10inchRov: Z_sw = proa, Y_sw = arriba, X_sw = babor (deducido; **falta confirmar el lado de babor**). | Transformación CAD → ROV y entrada de posiciones. | Inc. 1 y 5 |
 | Q6 | ¿Qué PC hará de servidor? ¿Está siempre encendido? ¿Hay un NAS para las copias? | Despliegue y copias de seguridad. | Inc. 1 |
-| Q7 | Tolerancias objetivo por tipo de ROV: flotabilidad neta deseada, pitch y roll admisibles, BG mínimo. | Criterios del solver y de la validación. | Inc. 2 |
-| Q8 | ¿Qué incrementos de lastre (plomos) y de espuma usáis en taller? ¿Dónde se pueden montar? | Entrada del solver. | Inc. 2 |
+| Q7 | Tolerancias objetivo por tipo de ROV: flotabilidad neta deseada, pitch y roll admisibles, BG mínimo. Mientras tanto, el solver usa +0,05 a +0,30 kg y ±1°, y se pueden cambiar por ROV. | Criterios del solver y de la validación. | Cierre del inc. 2 |
+| Q8 | ¿Qué incrementos de lastre (plomos) y de espuma usáis en taller? ¿Dónde se pueden montar (coordenadas de cada punto)? ¿Qué piezas se pueden mover y cuánto (por ejemplo, la batería)? Mientras tanto: 50 g y 0,25 L, y puntos supuestos. | Entrada del solver. | Cierre del inc. 2 |

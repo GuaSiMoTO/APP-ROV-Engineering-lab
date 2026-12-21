@@ -289,10 +289,20 @@ def derive_configuration(
 ) -> schemas.ConfigurationOut:
     """Nueva configuración en borrador copiada de esta (escenario o versión siguiente)."""
     source = _get_config(session, config_id)
+    child = derive_copy(session, source, body.name, body.notes, user)
+    _audit(session, user, "configuration", child.id, "derive", {"parent_id": source.id}, child.id)
+    _commit(session)
+    return _config_out(child)
+
+
+def derive_copy(
+    session: Session, source: Configuration, name: str, notes: str, user: str
+) -> Configuration:
+    """Copia en borrador de `source` (componentes y cargas), ya con id. Sin commit."""
     child = Configuration(
         rov_id=source.rov_id,
-        name=body.name,
-        notes=body.notes,
+        name=name,
+        notes=notes,
         parent_id=source.id,
         created_by=user,
     )
@@ -310,9 +320,7 @@ def derive_configuration(
         child.external_loads.append(row)
     session.add(child)
     _flush(session)
-    _audit(session, user, "configuration", child.id, "derive", {"parent_id": source.id}, child.id)
-    _commit(session)
-    return _config_out(child)
+    return child
 
 
 @router.post("/configurations/{config_id}/freeze", response_model=schemas.ConfigurationOut)

@@ -22,14 +22,14 @@ function Row({ label, value, hint }: { label: string; value: string; hint?: stri
   );
 }
 
-function pitchText(deg: number): string {
+export function pitchText(deg: number): string {
   if (Math.abs(deg) < LEVEL_DEG) return "Nivelado en cabeceo";
   return deg > 0
     ? `Proa ARRIBA ${fmt(deg, 1)}° (la popa cae)`
     : `Proa ABAJO ${fmt(-deg, 1)}° (la proa cae)`;
 }
 
-function heelText(deg: number): string {
+export function heelText(deg: number): string {
   if (Math.abs(deg) < LEVEL_DEG) return "Sin escora";
   return deg > 0 ? `Escora a ESTRIBOR ${fmt(deg, 1)}°` : `Escora a BABOR ${fmt(-deg, 1)}°`;
 }

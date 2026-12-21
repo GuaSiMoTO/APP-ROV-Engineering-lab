@@ -179,6 +179,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurations/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Compara de 2 a 4 configuraciones; la primera es la referencia.
+         */
+        get: operations["compare_api_v1_configurations_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rovs/{rov_id}/solver-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Solver Settings */
+        get: operations["get_solver_settings_api_v1_rovs__rov_id__solver_settings_get"];
+        /** Put Solver Settings */
+        put: operations["put_solver_settings_api_v1_rovs__rov_id__solver_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/ballast-solve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ballast Solve
+         * @description Busca alternativas para llegar al objetivo. No guarda nada.
+         */
+        post: operations["ballast_solve_api_v1_configurations__config_id__ballast_solve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Scenario
+         * @description Escenario nuevo (borrador derivado) con lastre o espuma añadidos y piezas movidas.
+         */
+        post: operations["create_scenario_api_v1_configurations__config_id__scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -536,6 +614,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdditionIn */
+        AdditionIn: {
+            point: components["schemas"]["MountPointIn"];
+            /** Amount */
+            amount: number;
+        };
+        /** AdditionOut */
+        AdditionOut: {
+            point: components["schemas"]["MountPointIn"];
+            /** Amount */
+            amount: number;
+            /** Mass Kg */
+            mass_kg: number;
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /** AlternativeOut */
+        AlternativeOut: {
+            /** Additions */
+            additions: components["schemas"]["AdditionOut"][];
+            /** Moves */
+            moves: components["schemas"]["MoveOut"][];
+            result: components["schemas"]["ResultSummaryOut"];
+            /** Meets */
+            meets: boolean;
+            /** Violations */
+            violations: string[];
+            /** Added Mass Kg */
+            added_mass_kg: number;
+            /** Changes */
+            changes: number;
+        };
         /** AttitudeOut */
         AttitudeOut: {
             /** Bow Up Deg */
@@ -627,6 +737,48 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** CompareConfigOut */
+        CompareConfigOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Rov Id */
+            rov_id: number;
+            /** Rov Code */
+            rov_code: string;
+            /** Status */
+            status: string;
+            result: components["schemas"]["ResultSummaryOut"] | null;
+            /** Error */
+            error: string | null;
+        };
+        /** CompareOut */
+        CompareOut: {
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Configurations */
+            configurations: components["schemas"]["CompareConfigOut"][];
+            /** Components */
+            components: components["schemas"]["ComponentDiffOut"][];
+            /** Compared Fields */
+            compared_fields: string[];
+        };
+        /** ComponentDiffOut */
+        ComponentDiffOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "same" | "changed" | "added" | "removed";
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Components */
+            components: (components["schemas"]["ComponentOut"] | null)[];
         };
         /** ComponentFields */
         ComponentFields: {
@@ -1096,6 +1248,86 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * Minimize
+         * @enum {string}
+         */
+        Minimize: "mass" | "changes" | "combined";
+        /**
+         * MountKind
+         * @enum {string}
+         */
+        MountKind: "ballast" | "foam";
+        /** MountPointIn */
+        MountPointIn: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["MountKind"];
+            /** Position M */
+            position_m: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Max Amount
+             * @description kg de lastre o m³ de espuma
+             */
+            max_amount: number;
+            /**
+             * Step
+             * @description kg o m³ por incremento
+             */
+            step: number;
+            /** Density Kg M3 */
+            density_kg_m3?: number | null;
+        };
+        /** MovableIn */
+        MovableIn: {
+            /** Component Name */
+            component_name: string;
+            /** Min Shift M */
+            min_shift_m: [
+                number,
+                number,
+                number
+            ];
+            /** Max Shift M */
+            max_shift_m: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Step M
+             * @default 0.01
+             */
+            step_m: number;
+        };
+        /** MoveIn */
+        MoveIn: {
+            /** Component Id */
+            component_id: number;
+            /** Shift M */
+            shift_m: [
+                number,
+                number,
+                number
+            ];
+        };
+        /** MoveOut */
+        MoveOut: {
+            /** Component Id */
+            component_id: number;
+            /** Component Name */
+            component_name: string;
+            /** Shift M */
+            shift_m: [
+                number,
+                number,
+                number
+            ];
+        };
         /** NoticeOut */
         NoticeOut: {
             /** Code */
@@ -1105,6 +1337,36 @@ export interface components {
             message: string;
             /** Subject */
             subject?: string | null;
+        };
+        /** ObjectiveIn */
+        ObjectiveIn: {
+            /**
+             * Net Buoyancy Min Kg
+             * @default 0.05
+             */
+            net_buoyancy_min_kg: number;
+            /**
+             * Net Buoyancy Max Kg
+             * @default 0.3
+             */
+            net_buoyancy_max_kg: number;
+            /**
+             * Pitch Tolerance Deg
+             * @default 1
+             */
+            pitch_tolerance_deg: number;
+            /**
+             * Roll Tolerance Deg
+             * @default 1
+             */
+            roll_tolerance_deg: number;
+            /**
+             * Bg Min M
+             * @default 0
+             */
+            bg_min_m: number;
+            /** @default combined */
+            minimize: components["schemas"]["Minimize"];
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -1169,6 +1431,47 @@ export interface components {
             notices: components["schemas"]["NoticeOut"][];
             /** Quality Notices */
             quality_notices: components["schemas"]["NoticeOut"][];
+        };
+        /**
+         * ResultSummaryOut
+         * @description Las cifras clave de un resultado (sin contribuciones).
+         */
+        ResultSummaryOut: {
+            /** Total Mass Kg */
+            total_mass_kg: number;
+            /** Displaced Volume M3 */
+            displaced_volume_m3: number;
+            /** Net Buoyancy Kg */
+            net_buoyancy_kg: number;
+            /** Cg M */
+            cg_m: [
+                number,
+                number,
+                number
+            ];
+            /** Cb M */
+            cb_m: [
+                number,
+                number,
+                number
+            ];
+            /** Cb Minus Cg M */
+            cb_minus_cg_m: [
+                number,
+                number,
+                number
+            ];
+            /** Effective Offset M */
+            effective_offset_m: [
+                number,
+                number,
+                number
+            ] | null;
+            attitude: components["schemas"]["AttitudeOut"] | null;
+            /** Righting Stiffness Nm Per Rad */
+            righting_stiffness_nm_per_rad: number | null;
+            /** Input Hash */
+            input_hash: string;
         };
         /**
          * Role
@@ -1240,6 +1543,20 @@ export interface components {
             /** Frame Origin Description */
             frame_origin_description?: string | null;
         };
+        /** ScenarioIn */
+        ScenarioIn: {
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Additions */
+            additions?: components["schemas"]["AdditionIn"][];
+            /** Moves */
+            moves?: components["schemas"]["MoveIn"][];
+        };
         /** SensitivityOut */
         SensitivityOut: {
             /** Component Id */
@@ -1273,6 +1590,44 @@ export interface components {
          * @enum {string}
          */
         Severity: "info" | "warning" | "critical";
+        /** SolveOut */
+        SolveOut: {
+            /** Engine Version */
+            engine_version: string;
+            environment: components["schemas"]["EnvironmentUsed"];
+            base: components["schemas"]["ResultSummaryOut"];
+            /** Base Meets */
+            base_meets: boolean;
+            /** Base Violations */
+            base_violations: string[];
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "exhaustive" | "optimization";
+            /** Evaluated */
+            evaluated: number;
+            /** Alternatives */
+            alternatives: components["schemas"]["AlternativeOut"][];
+        };
+        /** SolverSettings */
+        SolverSettings: {
+            /** Points */
+            points?: components["schemas"]["MountPointIn"][];
+            /** Movables */
+            movables?: components["schemas"]["MovableIn"][];
+            objective?: components["schemas"]["ObjectiveIn"];
+            /**
+             * Alternatives
+             * @default 5
+             */
+            alternatives: number;
+            /**
+             * Max Levers
+             * @default 3
+             */
+            max_levers: number;
+        };
         /**
          * Source
          * @description Procedencia de un dato.
@@ -1699,6 +2054,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupOut"];
+                };
+            };
+        };
+    };
+    compare_api_v1_configurations_compare_get: {
+        parameters: {
+            query: {
+                ids: number[];
+                environment_id?: number | null;
+                rho?: number | null;
+                g?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_solver_settings_api_v1_rovs__rov_id__solver_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolverSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_solver_settings_api_v1_rovs__rov_id__solver_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolverSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolverSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ballast_solve_api_v1_configurations__config_id__ballast_solve_post: {
+        parameters: {
+            query?: {
+                environment_id?: number | null;
+                rho?: number | null;
+                g?: number | null;
+            };
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolverSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_scenario_api_v1_configurations__config_id__scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

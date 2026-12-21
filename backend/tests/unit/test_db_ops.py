@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Engine, inspect, select
@@ -24,7 +25,7 @@ from rovlab.db.backup import (
     prune,
     restore_database,
 )
-from rovlab.db.migrate import current_revision, head_revision, known_revisions
+from rovlab.db.migrate import alembic_config, current_revision, head_revision, known_revisions
 from rovlab.db.models import Base, Rov, User
 from rovlab.db.session import DB_FILENAME, engine_for_dir, init_db
 
@@ -61,9 +62,16 @@ def test_migrations_build_exactly_the_model_schema(engine: Engine) -> None:
 def test_pre_alembic_database_is_adopted_without_losing_data(
     tmp_path: Path, engine: Engine
 ) -> None:
-    # Base de datos antigua creada con create_all, sin las tablas de usuarios
-    legacy = [t for name, t in Base.metadata.tables.items() if not name.startswith("user_")]
-    Base.metadata.create_all(engine, tables=legacy)
+    # Base de datos de antes de Alembic: el esquema 0001 sin las tablas de usuarios ni la
+    # tabla de versiones (así eran las creadas con create_all)
+    config = alembic_config()
+    with engine.begin() as conn:
+        config.attributes["connection"] = conn
+        command.upgrade(config, "0001")
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP TABLE alembic_version")
+        conn.exec_driver_sql("DROP TABLE user_session")
+        conn.exec_driver_sql("DROP TABLE user_account")
     with engine.begin() as conn:
         conn.exec_driver_sql(
             "INSERT INTO rov (code, name, rov_type, notes, frame_origin_description, "

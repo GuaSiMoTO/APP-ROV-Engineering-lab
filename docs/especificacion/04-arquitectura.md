@@ -47,9 +47,9 @@ Todo con licencias permisivas (MIT, BSD o Apache).
 │  │  │  ├─ model.py            dataclasses de entrada y salida
 │  │  │  ├─ hydrostatics.py     balance, centros, actitud, estabilidad
 │  │  │  ├─ uncertainty.py      Monte Carlo y sensibilidad
-│  │  │  ├─ ballast_solver.py
+│  │  │  ├─ ballast_solver.py   lastre, espuma y recolocaciones (enumeración o SLSQP)
 │  │  │  └─ identification.py   identificación inversa desde ensayos
-│  │  ├─ domain/                versionado, congelado, hash, avisos de datos
+│  │  ├─ domain/                versionado, congelado, hash, avisos de datos, comparador
 │  │  ├─ db/                    modelos ORM, sesión, migraciones Alembic
 │  │  ├─ api/                   routers FastAPI, esquemas, auth
 │  │  ├─ importers/             CSV/Excel, OpenSCAD
@@ -75,8 +75,10 @@ POST            /api/v1/configurations/{id}/derive          → escenario (draft
 POST            /api/v1/configurations/{id}/freeze
 GET/POST/PATCH/DELETE /api/v1/configurations/{id}/components[/{cid}]
 GET             /api/v1/configurations/{id}/result?environment=…&mc=true
-GET             /api/v1/configurations/compare?a=…&b=…
-POST            /api/v1/configurations/{id}/ballast-solve
+GET             /api/v1/configurations/compare?ids=…&ids=…  (de 2 a 4; la primera es la referencia)
+GET/PUT         /api/v1/rovs/{id}/solver-settings           puntos de montaje, movibles y objetivo del ROV
+POST            /api/v1/configurations/{id}/ballast-solve   → N alternativas (no guarda nada)
+POST            /api/v1/configurations/{id}/scenarios       → escenario (draft hijo) con los cambios de una alternativa
 POST/GET        /api/v1/configurations/{id}/import  |  /export?format=xlsx|csv
 GET/POST        /api/v1/test-sessions  (+ /measurements, /identification)
 GET/POST        /api/v1/environments

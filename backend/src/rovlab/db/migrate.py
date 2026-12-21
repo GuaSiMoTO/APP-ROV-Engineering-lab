@@ -86,7 +86,8 @@ def new_revision(message: str) -> Path:
             config = alembic_config()
             with engine.begin() as conn:
                 config.attributes["connection"] = conn
-                script = command.revision(config, message=message, autogenerate=True)
+                rev_id = f"{len(known_revisions()) + 1:04d}"  # numeración secuencial
+                script = command.revision(config, message=message, autogenerate=True, rev_id=rev_id)
         finally:
             engine.dispose()
     assert script is not None and not isinstance(script, list)

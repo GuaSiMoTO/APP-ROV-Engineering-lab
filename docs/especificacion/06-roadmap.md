@@ -30,10 +30,12 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - 🔧 Servicio de Windows: scripts listos (`scripts\servicio\`). Falta instalarlo en el PC servidor, que está pendiente de decidir (Q6).
 - **Hecho cuando:** el experto introduce un ROV completo sin ayuda y obtiene el mismo resultado que con la CLI. La copia de seguridad se ha restaurado con éxito al menos una vez.
 
-## Incremento 2 — Escenarios y solver
-- Derivar escenario, editarlo y comparar A/B/C (diferencias en componentes y resultados).
-- Solver de lastre y espuma con puntos de montaje candidatos y componentes movibles. Devuelve las N mejores alternativas, cada una convertible en escenario.
-- **Hecho cuando:** sobre el ROV del caso motivador, el solver propone una corrección que el experto considera montable.
+## Incremento 2 — Escenarios y solver  🚧 implementado (21/12/2026; falta el cierre con el experto)
+- ✅ Derivar escenario y editarlo (ya estaba desde el incremento 1).
+- ✅ Comparador de 2 a 4 configuraciones: cifras clave con la diferencia respecto a la primera y tabla de componentes (igual, cambia, nuevo, falta) con los campos que cambian. Se abre marcando configuraciones en la página del ROV o con «Comparar con la de origen».
+- ✅ Solver de lastre, espuma y recolocaciones ([2.7](02-modelo-fisico.md#27-solver-de-lastre-y-espuma)): puntos de montaje y piezas movibles guardados por ROV, objetivo y criterio de preferencia, las N mejores propuestas verificadas con el motor y el botón «Crear escenario» (configuración derivada en borrador, con las piezas nuevas como «estimado» y la auditoría de lo aplicado).
+- Prueba con el 10inchRov provisional (popa caída 11,6° y escora 5,1°): con cuatro puntos de montaje supuestos, la mejor propuesta es 150 g de plomo abajo a proa y 250 g abajo a babor, que lo deja en +0,217 kg, 1,0° y 0,9°. Los puntos son inventados: hacen falta los reales (Q8).
+- **Hecho cuando:** sobre el ROV del caso motivador, el solver propone una corrección que el experto considera montable. Pendiente de Q7 y Q8.
 
 ## Incremento 3 — Ensayos e identificación inversa
 - Formularios guiados P1–P5; congelado automático de la configuración ensayada.

@@ -11,6 +11,16 @@ from hypothesis import strategies as st
 
 from helpers import make_component
 from rovlab.physics import Component, Environment, RovConfiguration, compute
+from rovlab.physics.ballast_solver import (
+    LEAD_DENSITY,
+    MountKind,
+    MountPoint,
+    Objective,
+    SolverInput,
+    apply_changes,
+    check,
+    solve,
+)
 from rovlab.physics.hydrostatics import COINCIDENT_CENTRES_M
 
 FRESH = Environment(water_density_kg_m3=1000.0)
@@ -110,3 +120,71 @@ def test_component_order_does_not_matter(config: RovConfiguration, rnd: random.R
     assert a.input_hash == b.input_hash
     assert b.cg_m == pytest.approx(a.cg_m, abs=1e-12)
     assert b.net_buoyancy_kg == pytest.approx(a.net_buoyancy_kg, abs=1e-12)
+
+
+# --- solver de lastre (spec §5.1) -----------------------------------------------------------
+
+
+@st.composite
+def solver_cases(draw: st.DrawFn) -> tuple[RovConfiguration, SolverInput]:
+    """Casco estable (CB sobre el CG) con algo de flotabilidad, y palancas al azar."""
+    hull = make_component(
+        "casco",
+        mass_kg=10.0,
+        volume_m3=draw(st.floats(min_value=0.0095, max_value=0.0115)),
+        cg=(0.0, 0.0, 0.0),
+        cb=(
+            draw(st.floats(min_value=-0.01, max_value=0.01)),
+            draw(st.floats(min_value=-0.005, max_value=0.005)),
+            draw(st.floats(min_value=0.02, max_value=0.08)),
+        ),
+    )
+    small = st.floats(min_value=-0.2, max_value=0.2)
+    n = draw(st.integers(min_value=1, max_value=3))
+    points = tuple(
+        MountPoint(
+            f"p{i}",
+            draw(st.sampled_from(list(MountKind))),
+            (draw(small), draw(small), draw(small)),
+            draw(st.sampled_from([0.5, 1.0])),
+            draw(st.sampled_from([0.05, 0.1])),
+            LEAD_DENSITY,
+        )
+        for i in range(n)
+    )
+    # Espuma: cantidades en m³ (máximo 2 L en pasos de 0,25 L) y densidad de espuma
+    points = tuple(
+        p
+        if p.kind is MountKind.BALLAST
+        else dataclasses.replace(p, max_amount=0.002, step=0.00025, density_kg_m3=300.0)
+        for p in points
+    )
+    objective = Objective(
+        draw(st.floats(min_value=-0.5, max_value=0.5)),
+        draw(st.floats(min_value=0.6, max_value=1.5)),
+        pitch_tolerance_deg=draw(st.floats(min_value=0.5, max_value=5)),
+        roll_tolerance_deg=draw(st.floats(min_value=0.5, max_value=5)),
+    )
+    return RovConfiguration((hull,)), SolverInput(points, (), objective, alternatives=5)
+
+
+@settings(max_examples=40, deadline=None)
+@given(solver_cases())
+def test_solver_alternatives_are_what_the_engine_says(
+    case: tuple[RovConfiguration, SolverInput],
+) -> None:
+    config, inp = case
+    result = solve(config, FRESH, inp)
+    for alt in result.alternatives:
+        applied = compute(apply_changes(config, alt.additions, alt.moves), FRESH)
+        # Lo que se muestra es exactamente lo que da el motor con los cambios aplicados…
+        assert applied.input_hash == alt.result.input_hash
+        # …y «cumple» significa que cumple las restricciones declaradas
+        assert alt.meets == (check(applied, inp.objective) == [])
+        for add in alt.additions:
+            steps = add.amount / add.point.step
+            assert abs(steps - round(steps)) < 1e-6  # múltiplo del incremento
+            assert 0 < add.amount <= add.point.max_amount + 1e-9
+    # Las que cumplen van primero
+    flags = [a.meets for a in result.alternatives]
+    assert flags == sorted(flags, reverse=True)

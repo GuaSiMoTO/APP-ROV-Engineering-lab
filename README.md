@@ -45,6 +45,11 @@ cd ..\backend
 - Junto al resultado se muestran las bandas ± 2σ (Monte Carlo) y qué dato conviene medir para reducir la incertidumbre. Si la banda de la flotabilidad incluye el cero, el resultado sale como «no concluyente».
 - Flujo: **ROV → configuración → tabla de componentes**. Los valores admiten unidad («250 g», «1,2 L», «-72 mm») y el resultado se recalcula al momento.
 - Importar y exportar en Excel (.xlsx) o CSV, con el mismo formato de columnas que la CLI y que `rovlab importar-step`. Hay historial de cambios por configuración, y las configuraciones se pueden congelar y derivar.
+- **Solver** (botón «Solver» de una configuración):
+  - Se indican los puntos donde se puede montar lastre o espuma (posición, máximo e incremento) y las piezas que se pueden mover. Se guardan por ROV.
+  - Se fija el objetivo: flotabilidad, cabeceo, escora y BG mínimo.
+  - Propone las mejores alternativas. Cada una se convierte con un clic en un escenario en borrador, sin tocar la configuración original.
+- **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
 - Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.
 

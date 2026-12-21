@@ -5,6 +5,7 @@ import {
   Breadcrumbs,
   Button,
   Card,
+  Checkbox,
   Group,
   Loader,
   Modal,
@@ -15,7 +16,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconPlus } from "@tabler/icons-react";
+import { IconArrowsDiff, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -31,6 +32,8 @@ export function RovPage() {
   const { canEdit } = useAuth();
   const rov = useQuery({ queryKey: ["rov", rovId], queryFn: () => api.rov(rovId) });
   const [opened, { open, close }] = useDisclosure(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const navigate = useNavigate();
 
   if (rov.isLoading) return <Loader />;
   if (rov.error) return <Alert color="red">{rov.error.message}</Alert>;
@@ -54,11 +57,21 @@ export function RovPage() {
           </Title>
           {data.rov_type && <Text c="dimmed">{data.rov_type}</Text>}
         </div>
-        {canEdit && (
-          <Button leftSection={<IconPlus size={16} />} onClick={open}>
-            Nueva configuración vacía
+        <Group gap="xs">
+          <Button
+            variant="default"
+            leftSection={<IconArrowsDiff size={16} />}
+            disabled={selected.length < 2}
+            onClick={() => navigate(`/comparar?ids=${selected.join(",")}`)}
+          >
+            Comparar{selected.length > 0 ? ` (${selected.length})` : ""}
           </Button>
-        )}
+          {canEdit && (
+            <Button leftSection={<IconPlus size={16} />} onClick={open}>
+              Nueva configuración vacía
+            </Button>
+          )}
+        </Group>
       </Group>
       {data.frame_origin_description && (
         <Text size="sm">
@@ -71,6 +84,7 @@ export function RovPage() {
         <Table highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
+              <Table.Th w={40} />
               <Table.Th>Configuración</Table.Th>
               <Table.Th>Estado</Table.Th>
               <Table.Th>Deriva de</Table.Th>
@@ -81,6 +95,17 @@ export function RovPage() {
           <Table.Tbody>
             {configs.map((c) => (
               <Table.Tr key={c.id}>
+                <Table.Td>
+                  <Checkbox
+                    aria-label={`Comparar ${c.name}`}
+                    checked={selected.includes(c.id)}
+                    disabled={!selected.includes(c.id) && selected.length >= 4}
+                    onChange={(e) => {
+                      const on = e.currentTarget.checked;
+                      setSelected((s) => (on ? [...s, c.id] : s.filter((x) => x !== c.id)));
+                    }}
+                  />
+                </Table.Td>
                 <Table.Td>
                   <Anchor component={Link} to={`/configurations/${c.id}`} fw={600}>
                     {c.name}
@@ -102,6 +127,11 @@ export function RovPage() {
           </Table.Tbody>
         </Table>
       </Card>
+      {configs.length > 1 && (
+        <Text size="xs" c="dimmed">
+          Marca de 2 a 4 configuraciones para compararlas; la primera que marques es la referencia.
+        </Text>
+      )}
       <NewConfigurationModal rovId={rovId} opened={opened} onClose={close} />
     </Stack>
   );

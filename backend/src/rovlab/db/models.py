@@ -58,6 +58,9 @@ class Rov(Base):
     rov_type: Mapped[str] = mapped_column(String(100), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     frame_origin_description: Mapped[str] = mapped_column(Text, default="")
+    solver_settings: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    """Puntos de montaje, componentes movibles y objetivo del solver (son del bastidor,
+    comunes a todas sus configuraciones). Formato: `api.scenarios.SolverSettings`."""
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 

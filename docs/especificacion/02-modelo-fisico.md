@@ -97,6 +97,30 @@ Se modelan como fuerzas puntuales con punto de aplicación: tether, peso colgado
 
 **Método:** optimización continua con restricciones (SciPy SLSQP), redondeo a los incrementos discretos y una nueva verificación de la solución redondeada. Si hay pocas opciones discretas, se enumeran todas. Devuelve las **N mejores alternativas**, ordenadas y con su resultado completo, para convertirlas en escenarios. Nunca modifica la configuración de origen.
 
+**Cómo está implementado** (`physics/ballast_solver.py`):
+- **Palancas:** cada punto de montaje es una variable (kg de lastre o m³ de espuma, en múltiplos de su incremento); cada pieza movible aporta una variable por eje con rango. Una propuesta toca como mucho `max_levers` palancas (3 por defecto).
+- **Evaluación rápida:** Σm, ΣV, Σm·r y ΣV·r son lineales en las variables, así que miles de combinaciones se evalúan a la vez con NumPy. Una prueba comprueba que coincide con `compute()`.
+- **Búsqueda:**
+  - Si las combinaciones con hasta `max_levers` palancas no pasan de 300 000, se prueban todas, lo que da el óptimo discreto exacto.
+  - Si pasan, para cada subconjunto de palancas se resuelve el problema continuo con SLSQP (restricciones de flotabilidad, |dx| ≤ tan(tol)·√(dy²+dz²), |dy| ≤ tan(tol)·dz y dz ≥ BG_min) y se prueban los valores discretos vecinos.
+- **Alternativas:** se guarda la mejor de cada conjunto de palancas, para que las propuestas sean distintas y no variaciones de la misma. Las que cumplen van primero, ordenadas por el criterio:
+  - «masa»: la menor masa añadida;
+  - «cambios»: el menor número de palancas tocadas;
+  - «combinado»: cada cambio cuenta como 0,5 kg.
+
+  Si ninguna cumple, se devuelven las menos incumplidoras, con lo que falla («cabeceo +1,03° (tolerancia ±1°)»).
+- **Verificación:** cada propuesta se aplica a una copia de la configuración y se recalcula con `compute()`. Lo que se muestra es ese resultado.
+- **Valores por defecto:**
+  - densidades: plomo 11 340 kg/m³ y espuma 288 kg/m³ (R-3318), editables por punto;
+  - incrementos: 50 g de plomo y 0,25 L de espuma;
+  - objetivo: flotabilidad entre +0,05 y +0,30 kg, ±1° de cabeceo y de escora.
+
+  Todo es provisional hasta Q7 y Q8.
+
+**Limitaciones:**
+- El solver busca el mínimo de masa o de cambios. No busca el margen: una propuesta puede quedar justo en la tolerancia. Si se quiere margen, basta con pedir una tolerancia más estrecha.
+- No tiene en cuenta la incertidumbre. Conviene mirar la banda ± 2σ del escenario creado.
+
 ## 2.8 Identificación inversa a partir de ensayos
 
 El objetivo es localizar el error del modelo con mediciones baratas:

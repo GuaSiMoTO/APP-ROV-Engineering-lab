@@ -6,9 +6,11 @@ import { Link, Route, Routes, useNavigate } from "react-router";
 import { api } from "./api/client";
 import { useAuth } from "./lib/auth";
 import { notifyOk } from "./lib/notify";
+import { ComparePage } from "./pages/ComparePage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
 import { RovPage } from "./pages/RovPage";
+import { SolverPage } from "./pages/SolverPage";
 import { PasswordModal, ROLE_LABEL, UsersPage } from "./pages/UsersPage";
 
 export function App() {
@@ -37,6 +39,8 @@ export function App() {
           <Route path="/" element={<RovListPage />} />
           <Route path="/rovs/:rovId" element={<RovPage />} />
           <Route path="/configurations/:configId" element={<ConfigurationPage />} />
+          <Route path="/configurations/:configId/solver" element={<SolverPage />} />
+          <Route path="/comparar" element={<ComparePage />} />
           <Route path="/usuarios" element={<UsersPage />} />
           <Route path="*" element={<Text>Página no encontrada.</Text>} />
         </Routes>

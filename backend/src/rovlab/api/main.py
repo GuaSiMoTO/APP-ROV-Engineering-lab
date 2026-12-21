@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
-from rovlab.api import admin, auth
+from rovlab.api import admin, auth, scenarios
 from rovlab.api.routes import public_router, router
 from rovlab.db.backup import DAILY, backup_database, last_backup, mirror, prune
 from rovlab.db.migrate import database_file
@@ -112,6 +112,7 @@ def create_app(
     app.include_router(public_router)
     app.include_router(auth.router)
     app.include_router(admin.router)
+    app.include_router(scenarios.router)  # antes: /configurations/compare frente a /{id}
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

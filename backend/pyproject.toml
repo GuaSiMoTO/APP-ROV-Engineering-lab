@@ -5,9 +5,10 @@ description = "ROV Engineering Lab: equilibrado hidrostático de ROV"
 readme = "README.md"
 requires-python = ">=3.12"
 # Sin dependencias en el incremento 0: el motor determinista es Python puro.
-# NumPy/SciPy entrarán con Monte Carlo y el solver (incrementos 1 y 2).
+# NumPy para Monte Carlo y SciPy (SLSQP) para el solver de lastre.
 dependencies = [
     "numpy>=2.1",
+    "scipy>=1.14",
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "sqlalchemy>=2.0.36",
@@ -21,8 +22,6 @@ dependencies = [
 # Importación de STEP (OpenCascade) y envolventes por voxelización.
 cad = [
     "cadquery-ocp>=7.9",
-    "numpy>=2.1",
-    "scipy>=1.14",
 ]
 
 [project.scripts]

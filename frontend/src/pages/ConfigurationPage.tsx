@@ -9,18 +9,17 @@ import {
   Loader,
   Menu,
   Modal,
-  NumberInput,
-  Select,
   Stack,
   Text,
   Textarea,
   TextInput,
   Title,
-  Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  IconArrowsDiff,
   IconCopy,
+  IconScale,
   IconDots,
   IconDownload,
   IconFileImport,
@@ -39,10 +38,8 @@ import {
   type ComponentPatch,
   type Configuration,
   type Contribution,
-  type EnvironmentPreset,
   type ExternalLoad,
   type ExternalLoadIn,
-  type WaterChoice,
 } from "../api/client";
 import { AuditDrawer } from "../components/AuditDrawer";
 import { ComponentGrid } from "../components/ComponentGrid";
@@ -55,6 +52,7 @@ import { UncertaintyCard } from "../components/UncertaintyCard";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
 import { useBgMin, useWater } from "../lib/water";
+import { WaterBar } from "../components/WaterBar";
 import { StatusBadge } from "./RovPage";
 
 const NEW_COMPONENT = {
@@ -259,6 +257,27 @@ export function ConfigurationPage() {
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
+          <Button
+            size="xs"
+            leftSection={<IconScale size={14} />}
+            variant="default"
+            disabled={data.components.length === 0}
+            component={Link}
+            to={`/configurations/${configId}/solver`}
+          >
+            Solver
+          </Button>
+          {data.parent_id && (
+            <Button
+              size="xs"
+              leftSection={<IconArrowsDiff size={14} />}
+              variant="default"
+              component={Link}
+              to={`/comparar?ids=${data.parent_id},${configId}`}
+            >
+              Comparar con la de origen
+            </Button>
+          )}
           {canEdit && (
             <Button size="xs" leftSection={<IconCopy size={14} />} variant="default" onClick={deriveHandlers.open}>
               Crear versión a partir de esta
@@ -392,66 +411,6 @@ export function ConfigurationPage() {
       <AuditDrawer configId={configId} opened={auditOpen} onClose={auditHandlers.close} />
       <DeriveModal config={data} opened={deriveOpen} onClose={deriveHandlers.close} />
     </Stack>
-  );
-}
-
-function WaterBar(props: {
-  environments: EnvironmentPreset[];
-  water: WaterChoice | null;
-  onWater: (w: WaterChoice) => void;
-  bgMin: number | null;
-  onBgMin: (v: number | null) => void;
-}) {
-  const custom = props.water !== null && "rho" in props.water;
-  const value =
-    props.water === null ? null : "environmentId" in props.water ? String(props.water.environmentId) : "custom";
-  return (
-    <Card withBorder p="xs">
-      <Group gap="md" align="flex-end">
-        <Select
-          size="xs"
-          label="Agua"
-          placeholder="Elige el agua"
-          w={300}
-          value={value}
-          onChange={(v) => {
-            if (v === "custom") props.onWater({ rho: 1000 });
-            else if (v) props.onWater({ environmentId: Number(v) });
-          }}
-          data={[
-            ...props.environments.map((e) => ({
-              value: String(e.id),
-              label: `${e.name} · ${e.water_density_kg_m3.toLocaleString("es-ES")} kg/m³`,
-            })),
-            { value: "custom", label: "Otra densidad…" },
-          ]}
-        />
-        {custom && (
-          <NumberInput
-            size="xs"
-            label="ρ [kg/m³]"
-            w={120}
-            decimalSeparator=","
-            min={900}
-            max={1100}
-            value={(props.water as { rho: number }).rho}
-            onChange={(v) => typeof v === "number" && v > 0 && props.onWater({ rho: v })}
-          />
-        )}
-        <Tooltip label="Si BG queda por debajo, el cálculo lo avisa" withArrow>
-          <NumberInput
-            size="xs"
-            label="BG mínimo [mm]"
-            w={130}
-            min={0}
-            decimalSeparator=","
-            placeholder="sin mínimo"
-            value={props.bgMin ?? ""}
-            onChange={(v) => props.onBgMin(typeof v === "number" ? v : null)}
-          />
-        </Tooltip>
-      </Group>
-    </Card>
   );
 }
 

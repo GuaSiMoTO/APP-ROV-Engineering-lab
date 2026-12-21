@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from rovlab.api.main import BackupSettings, create_app, run_daily_backup
 from rovlab.db.backup import DAILY, list_backups
+from rovlab.db.migrate import head_revision
 from rovlab.db.session import DB_FILENAME
 
 API = "/api/v1"
@@ -23,7 +24,7 @@ def test_backups_require_admin_and_configuration(tmp_path: Path) -> None:
     app = create_app(data_dir=tmp_path, serve_frontend=False)
     admin = _admin(app)
     status = admin.get(f"{API}/admin/backups").json()
-    assert status["automatic"] is False and status["schema_revision"] == "0001"
+    assert status["automatic"] is False and status["schema_revision"] == head_revision()
     assert admin.post(f"{API}/admin/backups").status_code == 409
 
     body = {"username": "lector", "password": "otra-contraseña", "role": "viewer"}

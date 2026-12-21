@@ -323,6 +323,337 @@
         }
       }
     },
+    "/api/v1/configurations/compare": {
+      "get": {
+        "summary": "Compare",
+        "description": "Compara de 2 a 4 configuraciones; la primera es la referencia.",
+        "operationId": "compare_api_v1_configurations_compare_get",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 4,
+              "title": "Ids"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rho"
+            }
+          },
+          {
+            "name": "g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "G"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rovs/{rov_id}/solver-settings": {
+      "get": {
+        "summary": "Get Solver Settings",
+        "operationId": "get_solver_settings_api_v1_rovs__rov_id__solver_settings_get",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolverSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Solver Settings",
+        "operationId": "put_solver_settings_api_v1_rovs__rov_id__solver_settings_put",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolverSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolverSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/ballast-solve": {
+      "post": {
+        "summary": "Ballast Solve",
+        "description": "Busca alternativas para llegar al objetivo. No guarda nada.",
+        "operationId": "ballast_solve_api_v1_configurations__config_id__ballast_solve_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rho"
+            }
+          },
+          {
+            "name": "g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "G"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolverSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/scenarios": {
+      "post": {
+        "summary": "Create Scenario",
+        "description": "Escenario nuevo (borrador derivado) con lastre o espuma añadidos y piezas movidas.",
+        "operationId": "create_scenario_api_v1_configurations__config_id__scenarios_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -1578,6 +1909,102 @@
   },
   "components": {
     "schemas": {
+      "AdditionIn": {
+        "properties": {
+          "point": {
+            "$ref": "#/components/schemas/MountPointIn"
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "point",
+          "amount"
+        ],
+        "title": "AdditionIn"
+      },
+      "AdditionOut": {
+        "properties": {
+          "point": {
+            "$ref": "#/components/schemas/MountPointIn"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "mass_kg": {
+            "type": "number",
+            "title": "Mass Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "point",
+          "amount",
+          "mass_kg",
+          "volume_m3"
+        ],
+        "title": "AdditionOut"
+      },
+      "AlternativeOut": {
+        "properties": {
+          "additions": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionOut"
+            },
+            "type": "array",
+            "title": "Additions"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveOut"
+            },
+            "type": "array",
+            "title": "Moves"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResultSummaryOut"
+          },
+          "meets": {
+            "type": "boolean",
+            "title": "Meets"
+          },
+          "violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "added_mass_kg": {
+            "type": "number",
+            "title": "Added Mass Kg"
+          },
+          "changes": {
+            "type": "integer",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "additions",
+          "moves",
+          "result",
+          "meets",
+          "violations",
+          "added_mass_kg",
+          "changes"
+        ],
+        "title": "AlternativeOut"
+      },
       "AttitudeOut": {
         "properties": {
           "bow_up_deg": {
@@ -1809,6 +2236,150 @@
           "file"
         ],
         "title": "Body_import_preview_api_v1_configurations__config_id__import_preview_post"
+      },
+      "CompareConfigOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "rov_code": {
+            "type": "string",
+            "title": "Rov Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rov_id",
+          "rov_code",
+          "status",
+          "result",
+          "error"
+        ],
+        "title": "CompareConfigOut"
+      },
+      "CompareOut": {
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/CompareConfigOut"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentDiffOut"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "compared_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Compared Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment",
+          "configurations",
+          "components",
+          "compared_fields"
+        ],
+        "title": "CompareOut"
+      },
+      "ComponentDiffOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "same",
+              "changed",
+              "added",
+              "removed"
+            ],
+            "title": "Status"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Fields"
+          },
+          "components": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComponentOut"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Components"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "status",
+          "changed_fields",
+          "components"
+        ],
+        "title": "ComponentDiffOut"
       },
       "ComponentFields": {
         "properties": {
@@ -3240,6 +3811,210 @@
         ],
         "title": "LoginIn"
       },
+      "Minimize": {
+        "type": "string",
+        "enum": [
+          "mass",
+          "changes",
+          "combined"
+        ],
+        "title": "Minimize"
+      },
+      "MountKind": {
+        "type": "string",
+        "enum": [
+          "ballast",
+          "foam"
+        ],
+        "title": "MountKind"
+      },
+      "MountPointIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MountKind"
+          },
+          "position_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Position M"
+          },
+          "max_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Amount",
+            "description": "kg de lastre o m³ de espuma"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "description": "kg o m³ por incremento"
+          },
+          "density_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density Kg M3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "position_m",
+          "max_amount",
+          "step"
+        ],
+        "title": "MountPointIn"
+      },
+      "MovableIn": {
+        "properties": {
+          "component_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Component Name"
+          },
+          "min_shift_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Min Shift M"
+          },
+          "max_shift_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Max Shift M"
+          },
+          "step_m": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Step M",
+            "default": 0.01
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_name",
+          "min_shift_m",
+          "max_shift_m"
+        ],
+        "title": "MovableIn"
+      },
+      "MoveIn": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "shift_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Shift M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "shift_m"
+        ],
+        "title": "MoveIn"
+      },
+      "MoveOut": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "component_name": {
+            "type": "string",
+            "title": "Component Name"
+          },
+          "shift_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Shift M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "component_name",
+          "shift_m"
+        ],
+        "title": "MoveOut"
+      },
       "NoticeOut": {
         "properties": {
           "code": {
@@ -3272,6 +4047,46 @@
           "message"
         ],
         "title": "NoticeOut"
+      },
+      "ObjectiveIn": {
+        "properties": {
+          "net_buoyancy_min_kg": {
+            "type": "number",
+            "title": "Net Buoyancy Min Kg",
+            "default": 0.05
+          },
+          "net_buoyancy_max_kg": {
+            "type": "number",
+            "title": "Net Buoyancy Max Kg",
+            "default": 0.3
+          },
+          "pitch_tolerance_deg": {
+            "type": "number",
+            "exclusiveMaximum": 45.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Pitch Tolerance Deg",
+            "default": 1.0
+          },
+          "roll_tolerance_deg": {
+            "type": "number",
+            "exclusiveMaximum": 45.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Roll Tolerance Deg",
+            "default": 1.0
+          },
+          "bg_min_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Bg Min M",
+            "default": 0.0
+          },
+          "minimize": {
+            "$ref": "#/components/schemas/Minimize",
+            "default": "combined"
+          }
+        },
+        "type": "object",
+        "title": "ObjectiveIn"
       },
       "PasswordChangeIn": {
         "properties": {
@@ -3480,6 +4295,137 @@
         ],
         "title": "ResultOut"
       },
+      "ResultSummaryOut": {
+        "properties": {
+          "total_mass_kg": {
+            "type": "number",
+            "title": "Total Mass Kg"
+          },
+          "displaced_volume_m3": {
+            "type": "number",
+            "title": "Displaced Volume M3"
+          },
+          "net_buoyancy_kg": {
+            "type": "number",
+            "title": "Net Buoyancy Kg"
+          },
+          "cg_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cg M"
+          },
+          "cb_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cb M"
+          },
+          "cb_minus_cg_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cb Minus Cg M"
+          },
+          "effective_offset_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Offset M"
+          },
+          "attitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttitudeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "righting_stiffness_nm_per_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Righting Stiffness Nm Per Rad"
+          },
+          "input_hash": {
+            "type": "string",
+            "title": "Input Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_mass_kg",
+          "displaced_volume_m3",
+          "net_buoyancy_kg",
+          "cg_m",
+          "cb_m",
+          "cb_minus_cg_m",
+          "effective_offset_m",
+          "attitude",
+          "righting_stiffness_nm_per_rad",
+          "input_hash"
+        ],
+        "title": "ResultSummaryOut",
+        "description": "Las cifras clave de un resultado (sin contribuciones)."
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -3649,6 +4595,40 @@
         "type": "object",
         "title": "RovPatch"
       },
+      "ScenarioIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "additions": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionIn"
+            },
+            "type": "array",
+            "title": "Additions"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveIn"
+            },
+            "type": "array",
+            "title": "Moves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioIn"
+      },
       "SensitivityOut": {
         "properties": {
           "component_id": {
@@ -3729,6 +4709,101 @@
           "critical"
         ],
         "title": "Severity"
+      },
+      "SolveOut": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "base": {
+            "$ref": "#/components/schemas/ResultSummaryOut"
+          },
+          "base_meets": {
+            "type": "boolean",
+            "title": "Base Meets"
+          },
+          "base_violations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Base Violations"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "exhaustive",
+              "optimization"
+            ],
+            "title": "Method"
+          },
+          "evaluated": {
+            "type": "integer",
+            "title": "Evaluated"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativeOut"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_version",
+          "environment",
+          "base",
+          "base_meets",
+          "base_violations",
+          "method",
+          "evaluated",
+          "alternatives"
+        ],
+        "title": "SolveOut"
+      },
+      "SolverSettings": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MountPointIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Points"
+          },
+          "movables": {
+            "items": {
+              "$ref": "#/components/schemas/MovableIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Movables"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn"
+          },
+          "alternatives": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Alternatives",
+            "default": 5
+          },
+          "max_levers": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Max Levers",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "title": "SolverSettings"
       },
       "Source": {
         "type": "string",

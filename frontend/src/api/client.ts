@@ -30,6 +30,17 @@ export type Sensitivity = S["SensitivityOut"];
 export type User = S["UserOut"];
 export type Role = S["Role"];
 export type AuthStatus = S["AuthStatus"];
+export type SolverSettings = S["SolverSettings"];
+export type MountPoint = S["MountPointIn"];
+export type Movable = S["MovableIn"];
+export type Objective = S["ObjectiveIn"];
+export type Minimize = S["Minimize"];
+export type SolveResult = S["SolveOut"];
+export type Alternative = S["AlternativeOut"];
+export type ResultSummary = S["ResultSummaryOut"];
+export type ScenarioIn = S["ScenarioIn"];
+export type Comparison = S["CompareOut"];
+export type ComponentDiff = S["ComponentDiffOut"];
 export type Vec3 = [number, number, number];
 
 /** Evento que se lanza cuando la API responde 401 (sesión caducada o cerrada). */
@@ -177,6 +188,24 @@ export const api = {
   exportUrl: (configId: number, format: "csv" | "xlsx") =>
     `/api/v1/configurations/${configId}/export.${format}`,
   templateUrl: (format: "csv" | "xlsx") => `/api/v1/template.${format}`,
+
+  compare: (ids: number[], water: WaterChoice) => {
+    const params = new URLSearchParams(ids.map((id) => ["ids", String(id)]));
+    for (const [k, v] of Object.entries(waterParams(water))) params.append(k, String(v));
+    return request<Comparison>("GET", `/configurations/compare?${params}`);
+  },
+  solverSettings: (rovId: number) =>
+    request<SolverSettings>("GET", `/rovs/${rovId}/solver-settings`),
+  saveSolverSettings: (rovId: number, body: SolverSettings) =>
+    request<SolverSettings>("PUT", `/rovs/${rovId}/solver-settings`, body),
+  solve: (configId: number, body: SolverSettings, water: WaterChoice) =>
+    request<SolveResult>(
+      "POST",
+      `/configurations/${configId}/ballast-solve${query(waterParams(water))}`,
+      body,
+    ),
+  createScenario: (configId: number, body: ScenarioIn) =>
+    request<Configuration>("POST", `/configurations/${configId}/scenarios`, body),
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),
