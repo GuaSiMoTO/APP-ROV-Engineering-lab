@@ -144,3 +144,49 @@ def test_configuration_report_includes_surface_and_reproduces(client: TestClient
     assert any("superficie" in h for h in report["content"]["hypotheses"])
     v = client.post(f"{API}/reports/{report['id']}/verify").json()
     assert v["identical"] and v["content_intact"], v
+
+
+# --- visor 3D (incremento 7) ------------------------------------------------------------------
+
+
+def _glb(client: TestClient, config_id: int, query: str = "") -> dict[str, Any]:
+    import gzip
+
+    from rovlab.cad.gltf import read_glb
+
+    r = client.get(f"{API}/configurations/{config_id}/model.glb{query}")
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "model/gltf-binary"
+    data = r.content
+    if data[:2] == b"\x1f\x8b":  # por si el cliente no descomprime
+        data = gzip.decompress(data)
+    return read_glb(data)[0]
+
+
+def test_model_glb_places_shapes_at_their_cb(client: TestClient) -> None:
+    _, config_id = _rov(client)
+    # Sin formas: un cubo semitransparente por componente instalado con volumen.
+    doc = _glb(client, config_id)
+    components = client.get(f"{API}/configurations/{config_id}").json()["components"]
+    shown = [c for c in components if c["installed"] and c["volume_m3"] > 0]
+    nodes = doc["nodes"][1:]
+    assert [n["extras"]["component_id"] for n in nodes] == [c["id"] for c in shown]
+    assert not any(n["extras"]["has_shape"] for n in nodes)
+    assert all(m.get("alphaMode") == "BLEND" for m in doc["materials"])
+    assert doc["scenes"][0]["extras"]["configuration_id"] == config_id
+
+    assert _upload(client, config_id, _shapes_file(client, config_id)).status_code == 200
+    doc = _glb(client, config_id, "?resolution_mm=10")
+    assert all(n["extras"]["has_shape"] for n in doc["nodes"][1:])
+    # La caja de cada forma queda centrada en el CB del componente.
+    for node, comp in zip(doc["nodes"][1:], shown, strict=True):
+        primitive = doc["meshes"][node["mesh"]]["primitives"][0]
+        acc = doc["accessors"][primitive["attributes"]["POSITION"]]
+        centre = [(lo + hi) / 2 for lo, hi in zip(acc["min"], acc["max"], strict=True)]
+        cb = comp["cb_m"] or comp["cg_m"]
+        assert centre == pytest.approx(cb, abs=0.006), comp["name"]
+    r = client.get(f"{API}/configurations/{config_id}/model.glb?download=true")
+    assert r.headers["content-disposition"].startswith("attachment;")
+    assert "F1_base.glb" in r.headers["content-disposition"]
+    too_fine = client.get(f"{API}/configurations/{config_id}/model.glb?resolution_mm=1")
+    assert too_fine.status_code == 422

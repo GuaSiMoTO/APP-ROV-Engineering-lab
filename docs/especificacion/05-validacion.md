@@ -44,6 +44,7 @@ Cada configuración real que se valide con un ensayo pasa a ser una *fixture* de
   - un ensayo congela automáticamente la configuración;
   - el `content_hash` es estable.
 - Importadores: ficheros de ejemplo (correctos, con unidades raras o incompletos) y su vista previa de avisos.
+- Visor 3D (`test_mesh.py`): la malla de una caja es cerrada, mira hacia fuera (volumen con signo igual al de la caja), tiene la superficie exacta y cumple V − A + C = 2; las cavidades siguen huecas; el `.glb` es válido y cada forma queda centrada en el CB de su componente.
 - Frontend: tests de componentes críticos (conversión de unidades en celdas). Las pruebas e2e con Playwright se dejan para más adelante.
 
 ## 5.3 Protocolos de ensayo (acordar con el experto)

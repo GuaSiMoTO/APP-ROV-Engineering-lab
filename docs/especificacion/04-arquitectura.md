@@ -30,7 +30,7 @@ No hay colas, workers, Redis, Docker ni servicios externos. Los cálculos se hac
 | UI | Mantine (componentes) + AG Grid Community (tabla editable) | Edición tipo hoja de cálculo. |
 | Datos en frontend | TanStack Query + tipos generados desde OpenAPI (`openapi-typescript`) | Un único contrato: `rovlab openapi -o frontend/openapi.json` y `npm run gen-api`. |
 | Gráficas | Plotly.js | Curva M(α), comparativas, dispersión de Monte Carlo. |
-| Vistas del ROV | **SVG propio 2D (perfil, planta y alzado)** | CG, CB, componentes y vectores. Mucho más barato que 3D y suficiente para equilibrar. |
+| Vistas del ROV | **SVG propio 2D (perfil, planta y alzado)** y visor 3D con Three.js | El 2D basta para equilibrar y siempre está. El 3D (incremento 7) se abre a petición y se descarga aparte. |
 | Informes | HTML + CSS de impresión, "Guardar como PDF" desde el navegador | Evita dependencias nativas (WeasyPrint necesita GTK en Windows). |
 | Autenticación | Cuentas locales, contraseña con argon2, cookie de sesión | Roles: `admin`, `editor`, `viewer`. |
 
@@ -97,6 +97,7 @@ GET             /api/v1/catalog · PUT/DELETE /catalog/{id}        catálogo de 
 POST            /api/v1/catalog/from-component              guardar en el catálogo un componente
 POST            /api/v1/configurations/{id}/components/from-catalog | from-material | copy
                                                             añadir desde el catálogo, un material u otra configuración
+GET             /api/v1/configurations/{id}/model.glb       el ROV en glTF binario (Y arriba, m): un nodo por componente con su id; ?download=true
 GET             /api/v1/water-density                       densidad TEOS-10 (salinidad, temperatura, profundidad)
 POST/DELETE     /api/v1/configurations/{id}/shapes          importar el .rovformas (multipart) o quitar las formas (borrador)
 GET             /api/v1/configurations/{id}/surface         flotación en superficie (calado, trimado, escora, GM, siluetas)
@@ -119,6 +120,6 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 ## 4.6 Evolución prevista
 
 - **Geometría (incremento 5, hecho):** el STEP se lee con `cadquery-ocp` (OpenCascade, wheels para Windows) y las formas se guardan por celdas, sin `trimesh` ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
-- **3D (incremento 7):** Three.js / React Three Fiber con glTF de mallas simplificadas, que habrá que generar aparte de las celdas.
+- **3D (incremento 7, hecho):** Three.js con React Three Fiber 9 y drei. El servidor genera un glTF binario a partir de las celdas (`cad/mesh.py`, `cad/gltf.py`, sin dependencias nuevas). Lo descarga el visor, que va en un paquete aparte: three.js solo se descarga al abrirlo.
 - **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. En ese momento sí harían falta una cola de tareas y procesos aislados.
 - **Más usuarios o concurrencia:** se cambia SQLite por PostgreSQL usando el mismo ORM y una migración de datos.

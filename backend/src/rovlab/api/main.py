@@ -17,7 +17,17 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
-from rovlab.api import admin, auth, field_tests, history, library, reports, scenarios, surface
+from rovlab.api import (
+    admin,
+    auth,
+    field_tests,
+    history,
+    library,
+    reports,
+    scenarios,
+    surface,
+    viewer,
+)
 from rovlab.api.routes import public_router, router
 from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentStore, sync_attachments
 from rovlab.db.backup import DAILY, backup_database, last_backup, mirror, prune
@@ -131,6 +141,7 @@ def create_app(
     app.include_router(history.router)
     app.include_router(surface.router)
     app.include_router(library.router)
+    app.include_router(viewer.router)
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

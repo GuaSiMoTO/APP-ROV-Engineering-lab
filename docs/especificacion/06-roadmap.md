@@ -71,8 +71,15 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ **Densidad del agua con TEOS-10** (§2.10): en la web y en `rovlab agua`.
 - Los informes guardados antes de un cambio de esquema siguen comprobándose idénticos: los campos nuevos sin valor no cuentan como diferencia.
 
-## Incremento 7 — Visor 3D
-- Three.js con glTF, selección de componentes, CG y CB en 3D.
+## Incremento 7 — Visor 3D  ✅ implementado (22/12/2026)
+- ✅ Tarjeta «Vista 3D» en la configuración (se abre con «Ver en 3D»; three.js se descarga solo entonces):
+  - el ROV con la forma de cada componente, sacada de las celdas del STEP (bloques de 8 mm) y colocada en su CB, como en la flotación en superficie; los componentes sin forma salen como cubos semitransparentes de su volumen;
+  - CG, CB y la línea que los une, y los ejes del ROV;
+  - posturas: nivelado, sumergido en reposo (la actitud del motor) y flotando (con la superficie del agua);
+  - colores por tipo o por efecto (azul empuja, rojo pesa);
+  - al pulsar una pieza se selecciona en la tabla y en las vistas 2D, y al revés.
+- ✅ Descarga del modelo en `.glb` (glTF 2.0) para abrirlo en otro visor, con el id y los datos de cada componente en `extras`.
+- Sin dependencias nuevas en el servidor: la malla y el glTF se generan con NumPy ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
 
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:

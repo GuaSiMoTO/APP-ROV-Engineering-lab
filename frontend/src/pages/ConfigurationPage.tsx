@@ -57,6 +57,7 @@ import { RovViews } from "../components/RovViews";
 import { SurfaceCard } from "../components/SurfaceCard";
 import { TrimTable } from "../components/TrimTable";
 import { UncertaintyCard } from "../components/UncertaintyCard";
+import { Viewer3DCard } from "../components/Viewer3DCard";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
 import { useBgMin, useDepth, useWater, waterName } from "../lib/water";
@@ -422,6 +423,13 @@ export function ConfigurationPage() {
               components={data.components}
               contributions={contributions}
               result={result.data ?? null}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+            <Viewer3DCard
+              config={data}
+              result={result.data ?? null}
+              water={water}
               selectedId={selectedId}
               onSelect={setSelectedId}
             />

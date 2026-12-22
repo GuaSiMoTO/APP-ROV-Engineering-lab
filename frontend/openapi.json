@@ -2439,6 +2439,64 @@
         }
       }
     },
+    "/api/v1/configurations/{config_id}/model.glb": {
+      "get": {
+        "summary": "Configuration Model",
+        "description": "El ROV en glTF binario (Y arriba, metros): un nodo por componente con su id en\n`extras`. Los componentes sin forma salen como cubos semitransparentes.",
+        "operationId": "configuration_model_api_v1_configurations__config_id__model_glb_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "resolution_mm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 50,
+              "minimum": 2,
+              "default": 8.0,
+              "title": "Resolution Mm"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "model/gltf-binary": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",

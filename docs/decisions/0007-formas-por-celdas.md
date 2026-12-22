@@ -26,5 +26,5 @@ Al medir el 10inchRov:
 - El cálculo tarda menos de 1 s y se hace bajo demanda, en su propia tarjeta. No frena el cálculo principal, que se repite con cada edición.
 - La resolución está limitada por la celda. Las piezas más finas que la celda pierden detalle, pero la escala al volumen del componente lo compensa en el balance.
 - Las piezas no rotan: si se mueve un componente, su forma se traslada con su CB, pero no gira.
-- Para el 3D del incremento 7 habrá que generar mallas aparte (por ejemplo, simplificadas). Las celdas no sirven para eso.
+- Para el 3D del incremento 7 se pensó en generar mallas aparte. Al final se dibujan las propias celdas: agrupadas en bloques de 8 mm, se dibujan las caras entre un bloque ocupado y uno vacío, con los vértices compartidos. El 10inchRov sale con 124 000 triángulos y 2,2 MB (0,7 MB comprimido), con aspecto de bloques pero fiel a la forma y sin volver a leer el STEP.
 - `trimesh` no hace falta.

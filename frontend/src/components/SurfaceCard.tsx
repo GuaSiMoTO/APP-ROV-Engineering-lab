@@ -21,6 +21,21 @@ import { fmt } from "../lib/units";
 import { Notices, heelText, pitchText } from "./ResultsPanel";
 
 /** Flotación en superficie de una configuración: importar formas y ver el equilibrio. */
+/** Flotación en superficie de una configuración (la comparten la tarjeta y el visor 3D). */
+export function useSurface(config: Configuration, water: WaterChoice | null) {
+  const withVolume = config.components.filter((c) => c.installed && c.volume_m3 > 0);
+  const shaped = withVolume.filter((c) => c.shape_sha256);
+  const shapesKey = shaped.map((c) => `${c.id}:${c.shape_sha256}`).join(",");
+  const surface = useQuery({
+    queryKey: ["surface", config.id, water, config.content_hash, shapesKey],
+    queryFn: () => api.surface(config.id, water!),
+    enabled: water !== null && shaped.length > 0,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  return { surface, withVolume, shaped, shapesKey };
+}
+
 export function SurfaceCard(props: {
   config: Configuration;
   water: WaterChoice | null;
@@ -29,17 +44,7 @@ export function SurfaceCard(props: {
   onChanged: () => void;
 }) {
   const { config, water } = props;
-  const withVolume = config.components.filter((c) => c.installed && c.volume_m3 > 0);
-  const shaped = withVolume.filter((c) => c.shape_sha256);
-  const shapesKey = shaped.map((c) => `${c.id}:${c.shape_sha256}`).join(",");
-
-  const surface = useQuery({
-    queryKey: ["surface", config.id, water, config.content_hash, shapesKey],
-    queryFn: () => api.surface(config.id, water!),
-    enabled: water !== null && shaped.length > 0,
-    placeholderData: keepPreviousData,
-    retry: false,
-  });
+  const { surface, shaped } = useSurface(config, water);
 
   const importShapes = useMutation({
     mutationFn: (file: File) => api.importShapes(config.id, file),

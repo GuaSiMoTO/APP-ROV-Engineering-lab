@@ -813,6 +813,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurations/{config_id}/model.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuration Model
+         * @description El ROV en glTF binario (Y arriba, metros): un nodo por componente con su id en
+         *     `extras`. Los componentes sin forma salen como cubos semitransparentes.
+         */
+        get: operations["configuration_model_api_v1_configurations__config_id__model_glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -5231,6 +5252,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaterDensityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuration_model_api_v1_configurations__config_id__model_glb_get: {
+        parameters: {
+            query?: {
+                resolution_mm?: number;
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "model/gltf-binary": unknown;
                 };
             };
             /** @description Validation Error */
