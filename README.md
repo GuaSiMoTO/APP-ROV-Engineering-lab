@@ -56,7 +56,12 @@ cd ..\backend
 - **Informes** (botón «Informe» de una configuración, de un ensayo o del comparador): guardan una copia de todas sus entradas y resultados, se imprimen o se guardan en PDF desde el navegador, y «Comprobar que se reproduce» los recalcula con el motor actual. Generar uno congela las configuraciones que usa. Los ensayos admiten fotos, vídeos y documentos, que entran en las copias de seguridad.
 - **Profundidad** (barra del agua): calcula con las espumas comprimidas según su curva de compresión (columna «Compresión» de la tabla, clic para editarla). Cada ROV puede tener su profundidad de trabajo, que se elige con un botón. El botón «TEOS-10» calcula la densidad del agua a partir de salinidad y temperatura.
 - **Biblioteca** (enlace de la cabecera): materiales con su densidad y curva, y catálogo de componentes comunes a todos los ROV. Un componente se guarda en el catálogo con el icono de su fila. En un borrador, «Añadir desde la biblioteca» lo añade desde el catálogo, desde un material y un volumen, o copiándolo de otra configuración.
-- **Vista 3D** (tarjeta de la configuración, botón «Ver en 3D»): el ROV con la forma de sus componentes, CG y CB, en las posturas nivelado, sumergido en reposo y flotando. Se colorea por tipo o por efecto, y al pulsar una pieza se selecciona en la tabla. Sin `.rovformas`, los componentes salen como cubos de su volumen. El botón «.glb» descarga el modelo para otros visores.
+- **Vista 3D** (tarjeta de la configuración, botón «Ver en 3D»):
+  - el ROV con la malla del CAD de sus componentes (con un `.rovformas` generado desde el incremento 9; con uno anterior, en bloques de celdas, y sin `.rovformas`, como cubos de su volumen);
+  - CG y CB, con las flechas del empuje y del peso y el par que hace girar al ROV;
+  - posturas nivelado, sumergido en reposo y flotando, y colores por tipo o por efecto;
+  - al pulsar una pieza se selecciona en la tabla;
+  - el botón «.glb» descarga el modelo para otros visores.
 - **Flotando en superficie** (tarjeta de la configuración): con las formas importadas del `.rovformas`, calcula el trimado y la escora flotando, lo que sobresale del agua, el GM transversal y longitudinal y qué componentes quedan fuera, con las siluetas y la línea de agua. Sale también en el informe de configuración.
 - **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
@@ -117,7 +122,7 @@ cd backend
 
 La primera lectura de un STEP grande tarda unos 2 minutos. Después se usa una caché en `%LOCALAPPDATA%\rovlab\cache`. En las carcasas estancas usa `volumen = envolvente`: empujan por todo el volumen que encierran, no solo por el de su material ([ADR 0004](docs/decisions/0004-importar-step-directamente.md)). Hay un ejemplo real de reglas en [`data/10inchRov/`](data/10inchRov/).
 
-Junto al CSV se escribe `componentes.rovformas`, con la forma de cada componente en celdas de 4 mm (`--celda-mm`; `--sin-formas` para no generarlo). Sirve para la flotación en superficie: impórtalo en la web, en la tarjeta «Flotando en superficie» de un borrador, después de importar el CSV ([ADR 0007](docs/decisions/0007-formas-por-celdas.md)).
+Junto al CSV se escribe `componentes.rovformas`, con la forma de cada componente en celdas de 4 mm (`--celda-mm`; `--sin-formas` para no generarlo) y su malla del CAD para el visor 3D (`--malla-mm`, 1 por defecto; `--sin-mallas` para omitirla). Sirve para la flotación en superficie y para el 3D: impórtalo en la web, en la tarjeta «Flotando en superficie» de un borrador, después de importar el CSV ([ADR 0007](docs/decisions/0007-formas-por-celdas.md)).
 
 Convenciones del CSV:
 - Ejes **X proa, Y babor, Z arriba** ([ADR 0003](docs/decisions/0003-sistema-de-coordenadas.md)).

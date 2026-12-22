@@ -422,6 +422,9 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
         write_text_for_excel,
     )
 
+    if not 0.05 <= args.malla_mm <= 20:
+        print("--malla-mm debe estar entre 0,05 y 20 mm", file=sys.stderr)
+        return EXIT_INPUT_ERROR
     try:
         axes = parse_axes(args.ejes)
     except AxesError as exc:
@@ -487,13 +490,22 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
                     axes=axes,
                     origin_cad_m=origin,  # type: ignore[arg-type]
                 )
-                entries.append(ShapeEntry(c.name, shape))
+                mesh = None
+                if not args.sin_mallas:
+                    mesh = session.display_mesh(
+                        c.cad_id,
+                        axes=axes,
+                        origin_cad_m=origin,  # type: ignore[arg-type]
+                        grid_mm=args.malla_mm,
+                    )
+                entries.append(ShapeEntry(c.name, shape, mesh))
                 ratio = shape.volume_m3 / c.volume_m3 if c.volume_m3 > 0 else 1.0
                 flag = "" if abs(ratio - 1) <= 0.1 else "  ← difiere del volumen del CSV"
                 note = f"; {broken} columnas sin cerrar descartadas" if broken else ""
+                tris = f"  {mesh.triangle_count:>7} triángulos" if mesh is not None else ""
                 print(
                     f"  {c.name[:name_w].ljust(name_w)}  {len(shape.weights_m3):>7} celdas  "
-                    f"{num(shape.volume_m3 * 1000, 3):>8} L{note}{flag}"
+                    f"{num(shape.volume_m3 * 1000, 3):>8} L{tris}{note}{flag}"
                 )
         except (StepError, VoxelError, InputError, OSError) as exc:
             print(f"No se pueden generar las formas: {exc}", file=sys.stderr)
@@ -508,6 +520,7 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
                 "axes": axes.spec,
                 "origin_m": list(origin),
                 "cell_mm": args.celda_mm,
+                "mesh_grid_mm": None if args.sin_mallas else args.malla_mm,
             },
         )
 
@@ -843,6 +856,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     step_import.add_argument(
         "--sin-formas", action="store_true", help="no generar el fichero de formas"
+    )
+    step_import.add_argument(
+        "--malla-mm",
+        type=_decimal,
+        default=1.0,
+        help="detalle de la malla del CAD para el visor 3D: junta los vértices a menos de "
+        "esta distancia (1)",
+    )
+    step_import.add_argument(
+        "--sin-mallas",
+        action="store_true",
+        help="no guardar la malla del CAD en el fichero de formas (el 3D se verá con celdas)",
     )
     step_import.add_argument("--sin-cache", action="store_true", help="no usar la caché")
     step_import.set_defaults(handler=_cmd_step_import)

@@ -110,6 +110,14 @@ def unreferenced(session: Session, sha256s: set[str]) -> set[str]:
         select(CatalogItem.shape_sha256).where(CatalogItem.shape_sha256.in_(sha256s))
     )
     used.update(sha for sha in catalog if sha is not None)
+    meshes = session.scalars(
+        select(ComponentRow.mesh_sha256).where(ComponentRow.mesh_sha256.in_(sha256s))
+    )
+    used.update(sha for sha in meshes if sha is not None)
+    catalog_meshes = session.scalars(
+        select(CatalogItem.mesh_sha256).where(CatalogItem.mesh_sha256.in_(sha256s))
+    )
+    used.update(sha for sha in catalog_meshes if sha is not None)
     for refs in session.scalars(select(Report.attachment_sha256s)):
         used.update(refs.get("sha256", []))
     return sha256s - used

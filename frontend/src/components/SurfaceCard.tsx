@@ -20,7 +20,6 @@ import { notifyError, notifyOk } from "../lib/notify";
 import { fmt } from "../lib/units";
 import { Notices, heelText, pitchText } from "./ResultsPanel";
 
-/** Flotación en superficie de una configuración: importar formas y ver el equilibrio. */
 /** Flotación en superficie de una configuración (la comparten la tarjeta y el visor 3D). */
 export function useSurface(config: Configuration, water: WaterChoice | null) {
   const withVolume = config.components.filter((c) => c.installed && c.volume_m3 > 0);
@@ -50,6 +49,11 @@ export function SurfaceCard(props: {
     mutationFn: (file: File) => api.importShapes(config.id, file),
     onSuccess: (r) => {
       const parts = [`Formas de ${r.matched.length} componentes importadas.`];
+      parts.push(
+        r.meshes
+          ? `${r.meshes} con la malla del CAD para la vista 3D.`
+          : "Sin malla del CAD: la vista 3D usará las celdas (genera el fichero de nuevo con importar-step para verla).",
+      );
       if (r.missing.length) parts.push(`Sin forma: ${r.missing.join(", ")}.`);
       if (r.unmatched.length) parts.push(`No corresponden a ningún componente: ${r.unmatched.join(", ")}.`);
       notifyOk(parts.join(" "));

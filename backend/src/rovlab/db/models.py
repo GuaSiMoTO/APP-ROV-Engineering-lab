@@ -139,6 +139,8 @@ class ComponentRow(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     # Forma para la flotación en superficie: fichero por contenido en DATOS/attachments.
     shape_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    # Malla del CAD para el visor 3D (incremento 9), también por contenido en attachments.
+    mesh_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
     # Curva de compresión [[profundidad m, fracción de volumen], ...] (incremento 6).
     compression: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
 
@@ -186,6 +188,7 @@ class CatalogItem(Base):
     cb_offset_z_m: Mapped[float | None] = mapped_column(default=None)
     compression: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
     shape_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    mesh_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
     notes: Mapped[str] = mapped_column(Text, default="")
     created_by: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)

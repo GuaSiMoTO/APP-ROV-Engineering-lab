@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 
 from rovlab.cad.frames import AxesMap
+from rovlab.cad.mesh import DEFAULT_CAD_GRID_M, Mesh, cad_mesh, mesh_from_bytes, mesh_to_bytes
 from rovlab.cad.model import (
     EXTRACTOR_VERSION,
     CadComponent,
@@ -52,6 +53,11 @@ class StepError(RuntimeError):
 
 ENVELOPE_VERSION = "2"  # cambia si cambia el cálculo de envolventes o de contención
 SHAPE_VERSION = "1"  # cambia si cambia el cálculo de las formas
+MESH_VERSION = "1"  # cambia si cambia la malla del visor
+# Mallado para el visor: 1 mm de flecha y 0,5 rad entre normales (los cilindros pequeños,
+# como tornillos, salen con pocos lados; con 0,2 rad el 10inchRov pasaba de 2,6 M triángulos).
+DISPLAY_DEFLECTION_MM = 1.0
+DISPLAY_ANGLE_RAD = 0.5
 CONTAINED_FRACTION = 0.9
 
 
@@ -267,6 +273,58 @@ class StepSession:
                 pass
         return shape, broken
 
+    def display_mesh(
+        self,
+        component_id: str,
+        *,
+        axes: AxesMap,
+        origin_cad_m: Vec3,
+        grid_mm: float = DEFAULT_CAD_GRID_M / MM,
+    ) -> Mesh:
+        """Malla de todas las piezas del componente para el visor 3D, en el marco del ROV (m),
+        simplificada a `grid_mm` y con normales suavizadas por cara del CAD."""
+        key = (
+            "mesh",
+            MESH_VERSION,
+            component_id,
+            f"{grid_mm:g}",
+            axes.spec,
+            ",".join(f"{v:.9g}" for v in origin_cad_m),
+        )
+        cache = self._cache_file(*key).with_suffix(".malla")
+        if self.use_cache and cache.is_file():
+            try:
+                return mesh_from_bytes(cache.read_bytes())
+            except (OSError, ValueError):
+                pass
+        if self._shapes is None:
+            self._read()
+        assert self._shapes is not None
+        t0 = time.perf_counter()
+        triangles, faces = _face_triangles(
+            self._shapes[component_id],
+            deflection=DISPLAY_DEFLECTION_MM,
+            angle=DISPLAY_ANGLE_RAD,
+            remesh=True,
+        )
+        points = triangles.reshape(-1, 3) * MM - np.asarray(origin_cad_m)
+        rov = np.empty_like(points)
+        for row, (col, sign) in enumerate(axes.rows):
+            rov[:, row] = sign * points[:, col]
+        # Los cambios de ejes son rotaciones: la orientación de los triángulos se conserva.
+        mesh = cad_mesh(rov.reshape(-1, 3, 3), faces, grid_mm * MM)
+        self.progress(
+            f"  malla de '{component_id}': {mesh.triangle_count} triángulos "
+            f"({time.perf_counter() - t0:.1f} s)"
+        )
+        if self.use_cache:
+            try:
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_bytes(mesh_to_bytes(mesh))
+            except OSError:
+                pass
+        return mesh
+
     # --- lectura con OpenCascade ------------------------------------------------------
 
     def _read(self) -> None:
@@ -372,16 +430,30 @@ class StepSession:
 
 
 def _triangulate(shapes: list[Any], deflection: float) -> np.ndarray:
+    return _face_triangles(shapes, deflection=deflection, angle=0.2)[0]
+
+
+def _face_triangles(
+    shapes: list[Any], *, deflection: float, angle: float, remesh: bool = False
+) -> tuple[np.ndarray, np.ndarray]:
+    """Triángulos (n, 3, 3) en mm, con la normal hacia fuera, y la cara del CAD de cada uno.
+
+    Con `remesh` se descarta antes el mallado que tuviera la pieza (OpenCascade no lo hace
+    más grueso por sí solo)."""
     from OCP.BRep import BRep_Tool
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRepTools import BRepTools
     from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
     from OCP.TopExp import TopExp_Explorer
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS
 
     chunks: list[np.ndarray] = []
+    face_ids: list[np.ndarray] = []
     for shape in shapes:
-        BRepMesh_IncrementalMesh(shape, deflection, False, 0.2, True)
+        if remesh:
+            BRepTools.Clean_s(shape)
+        BRepMesh_IncrementalMesh(shape, deflection, False, angle, True)
         explorer = TopExp_Explorer(shape, TopAbs_FACE)
         while explorer.More():
             face = TopoDS.Face(explorer.Current())
@@ -401,7 +473,8 @@ def _triangulate(shapes: list[Any], deflection: float) -> np.ndarray:
                 if (face.Orientation() == TopAbs_REVERSED) != trsf.IsNegative():
                     idx = idx[:, ::-1]
                 chunks.append(nodes[idx - 1])
+                face_ids.append(np.full(len(idx), len(face_ids), dtype=np.int64))
             explorer.Next()
     if not chunks:
         raise StepError("El componente no tiene caras que triangular")
-    return np.concatenate(chunks)
+    return np.concatenate(chunks), np.concatenate(face_ids)

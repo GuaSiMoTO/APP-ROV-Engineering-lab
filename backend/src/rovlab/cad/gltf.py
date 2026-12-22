@@ -84,6 +84,18 @@ def glb_bytes(nodes: Sequence[MeshNode], *, extras: dict[str, Any] | None = None
             }
         )
         indices = len(accessors) - 1
+        attributes: dict[str, int] = {"POSITION": position}
+        if mesh.normals is not None:
+            nor = np.ascontiguousarray(mesh.normals, dtype="<f4")
+            accessors.append(
+                {
+                    "bufferView": add_view(nor.tobytes(), ARRAY_BUFFER),
+                    "componentType": FLOAT,
+                    "count": len(nor),
+                    "type": "VEC3",
+                }
+            )
+            attributes["NORMAL"] = len(accessors) - 1
         materials.append(
             {
                 "name": node.name,
@@ -100,7 +112,7 @@ def glb_bytes(nodes: Sequence[MeshNode], *, extras: dict[str, Any] | None = None
                 "name": node.name,
                 "primitives": [
                     {
-                        "attributes": {"POSITION": position},
+                        "attributes": attributes,
                         "indices": indices,
                         "material": len(materials) - 1,
                     }

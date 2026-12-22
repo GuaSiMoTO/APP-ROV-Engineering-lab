@@ -1,10 +1,11 @@
-import { Alert, Button, Card, Group, Loader, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
+import { Alert, Button, Card, Checkbox, Group, Loader, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import { IconCube, IconDownload } from "@tabler/icons-react";
 import { Component as ReactComponent, lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 
 import type { Configuration, Result, WaterChoice } from "../api/client";
 import type { ColorMode, Posture } from "./RovViewer3D";
+import { fmt } from "../lib/units";
 import { useSurface } from "./SurfaceCard";
 
 // three.js solo se descarga al abrir el visor.
@@ -33,6 +34,17 @@ function shortHash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
+/** Qué hace girar al ROV nivelado: el par del empuje (en el CB) respecto al CG. */
+function torqueText(cg: number[], cb: number[], buoyancyN: number): string {
+  // τ = (CB − CG) × (0, 0, B): cabeceo alrededor de Y (babor), escora alrededor de X (proa).
+  const pitch = -((cb[0] ?? 0) - (cg[0] ?? 0)) * buoyancyN; // > 0: la proa baja
+  const heel = ((cb[1] ?? 0) - (cg[1] ?? 0)) * buoyancyN; // > 0: escora a estribor
+  const parts: string[] = [];
+  if (Math.abs(pitch) >= 0.005) parts.push(`${pitch < 0 ? "levanta la proa" : "baja la proa"} ${fmt(Math.abs(pitch), 2)} N·m`);
+  if (Math.abs(heel) >= 0.005) parts.push(`escora a ${heel > 0 ? "estribor" : "babor"} ${fmt(Math.abs(heel), 2)} N·m`);
+  return parts.length ? `Par: ${parts.join(" · ")}` : "CG y CB en la misma vertical: no gira";
+}
+
 function vertical(bowUpDeg: number, heelStbDeg: number): [number, number, number] {
   const t = (bowUpDeg * Math.PI) / 180;
   const f = (heelStbDeg * Math.PI) / 180;
@@ -51,6 +63,7 @@ export function Viewer3DCard(props: {
   const [open, setOpen] = useLocalStorage<boolean>({ key: "rovlab.show3d", defaultValue: false });
   const [posture, setPosture] = useState<Posture>("level");
   const [colorMode, setColorMode] = useState<ColorMode>("type");
+  const [showForces, setShowForces] = useLocalStorage<boolean>({ key: "rovlab.show3dForces", defaultValue: true });
   const [hovered, setHovered] = useState<{ id: number; name: string } | null>(null);
   const { surface, shaped, withVolume, shapesKey } = useSurface(config, open ? props.water : null);
 
@@ -76,6 +89,19 @@ export function Viewer3DCard(props: {
     offset = floating.waterplane_offset_m;
   }
   const effectivePosture: Posture = n ? posture : "level";
+  const meshes = config.components.filter((c) => c.installed && c.volume_m3 > 0 && c.mesh_sha256).length;
+
+  // Flotando, el CB de la parte sumergida está en la vertical del CG (equilibrio): a la
+  // diferencia de profundidades entre ambos, a lo largo de la vertical.
+  let floatingCb: [number, number, number] | null = null;
+  if (floating?.cg_world_m && floating.cb_world_m && result?.cg_m && n) {
+    const t = floating.cb_world_m[2] - floating.cg_world_m[2];
+    floatingCb = [result.cg_m[0] + t * n[0], result.cg_m[1] + t * n[1], result.cg_m[2] + t * n[2]];
+  }
+  const forces =
+    showForces && result
+      ? { buoyancyN: result.buoyancy_n, weightN: result.weight_n, floatingCb }
+      : null;
 
   return (
     <Card withBorder p="sm">
@@ -86,7 +112,9 @@ export function Viewer3DCard(props: {
           </Text>
           {open && (
             <Text size="xs" c="dimmed">
-              {shaped.length} de {withVolume.length} componentes con forma
+              {meshes > 0
+                ? `${meshes} de ${withVolume.length} con la malla del CAD`
+                : `${shaped.length} de ${withVolume.length} componentes con forma`}
               {shaped.length < withVolume.length ? " · los demás, cubos de su volumen" : ""}
             </Text>
           )}
@@ -112,6 +140,12 @@ export function Viewer3DCard(props: {
                   { value: "type", label: "Tipo" },
                   { value: "effect", label: "Flota / pesa" },
                 ]}
+              />
+              <Checkbox
+                size="xs"
+                label="Fuerzas"
+                checked={showForces}
+                onChange={(e) => setShowForces(e.currentTarget.checked)}
               />
               <Tooltip label="Descargar el modelo (.glb) para abrirlo en otro visor" withArrow>
                 <Button
@@ -160,6 +194,7 @@ export function Viewer3DCard(props: {
                   cg={(result?.cg_m as [number, number, number] | undefined) ?? null}
                   cb={(result?.cb_m as [number, number, number] | undefined) ?? null}
                   effect={effect}
+                  forces={forces}
                   selectedId={props.selectedId}
                   hoveredId={hovered?.id ?? null}
                   onSelect={props.onSelect}
@@ -167,6 +202,24 @@ export function Viewer3DCard(props: {
                 />
               </Suspense>
             </ViewerBoundary>
+            {forces && effectivePosture === "level" && result?.cg_m && result.cb_m && (
+              <Text
+                size="xs"
+                fw={600}
+                c="grape.8"
+                style={{
+                  position: "absolute",
+                  bottom: 8,
+                  left: 10,
+                  background: "rgba(255,255,255,0.85)",
+                  padding: "2px 6px",
+                  borderRadius: 4,
+                  pointerEvents: "none",
+                }}
+              >
+                {torqueText(result.cg_m, result.cb_m, result.buoyancy_n)}
+              </Text>
+            )}
             {hovered && (
               <Text
                 size="xs"
@@ -187,8 +240,12 @@ export function Viewer3DCard(props: {
           </div>
           <Text size="xs" c="dimmed">
             Arrastra para girar, rueda para acercar y botón derecho para desplazar. Clic en una pieza
-            para seleccionarla en la tabla. Las formas salen de las celdas del STEP (bloques de 8
-            mm), colocadas en el CB de cada componente.
+            para seleccionarla en la tabla.{" "}
+            {meshes > 0
+              ? "Las piezas son la malla del CAD, colocadas en el CB de cada componente."
+              : "Las formas salen de las celdas del STEP (bloques de 8 mm), colocadas en el CB de cada componente; con un .rovformas nuevo se ve la malla del CAD."}
+            {showForces &&
+              " Flechas: el empuje (azul) actúa en el CB y el peso (rojo) en el CG; si no están en la misma vertical forman un par que gira el ROV hasta alinearlos."}
             {colorMode === "effect" && " Azul: empuja hacia arriba; rojo: pesa (más intenso, más efecto)."}
             {effectivePosture === "floating" && " Flotando: el plano azul es la superficie del agua."}
           </Text>

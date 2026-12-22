@@ -1,11 +1,13 @@
-// Visor 3D (incremento 7). Se carga aparte (React.lazy): three.js no entra en la página
-// principal. El modelo viene del servidor en glTF (un nodo por componente, con su id).
+// Visor 3D (incrementos 7 y 9). Se carga aparte (React.lazy): three.js no entra en la
+// página principal. El modelo viene del servidor en glTF (un nodo por componente, con su id):
+// con la malla del CAD si se importó con las formas, si no con sus celdas o como un cubo.
 import { Html, Line, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 import type { DisplacementType } from "../api/client";
+import { fmt } from "../lib/units";
 
 export type Posture = "level" | "rest" | "floating";
 export type ColorMode = "type" | "effect";
@@ -22,6 +24,9 @@ export interface ViewerProps {
   cb: [number, number, number] | null;
   /** Flotabilidad neta de cada componente (kg), para colorear por efecto. */
   effect: Map<number, number>;
+  /** Empuje y peso (N) para las flechas; null para no dibujarlas. Flotando, el empuje es el
+   * de la parte sumergida (igual al peso) y actúa en `floatingCb`. */
+  forces: { buoyancyN: number; weightN: number; floatingCb: Vec | null } | null;
   selectedId: number | null;
   hoveredId: number | null;
   onSelect: (id: number | null) => void;
@@ -38,15 +43,46 @@ const TYPE_COLOR: Record<DisplacementType, string> = {
   trapped_air: "#8cd9f2",
 };
 
+type Vec = [number, number, number];
+
 type Part = {
   id: number;
   name: string;
   type: DisplacementType;
   hasShape: boolean;
+  /** Malla del CAD (con normales): se dibuja lisa; las de celdas, con caras planas. */
+  hasMesh: boolean;
   geometry: THREE.BufferGeometry;
 };
 
 const UP = new THREE.Vector3(0, 0, 1);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const BUOYANCY_COLOR = "#1c7ed6";
+const WEIGHT_COLOR = "#e03131";
+const KG_PER_N = 1 / 9.80665;
+
+/** Flecha de una fuerza: nace en `origin` y apunta en `dir` (marco del ROV), siempre visible
+ * a través de las piezas. */
+function Arrow(props: { origin: Vec; dir: THREE.Vector3; length: number; color: string; label: string }) {
+  const head = props.length * 0.28;
+  const shaft = props.length - head;
+  const radius = props.length * 0.03;
+  const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(Y_AXIS, props.dir.clone().normalize()), [props.dir]);
+  return (
+    <group position={props.origin} quaternion={q}>
+      <mesh position={[0, shaft / 2, 0]} renderOrder={20}>
+        <cylinderGeometry args={[radius, radius, shaft, 16]} />
+        <meshBasicMaterial color={props.color} depthTest={false} transparent opacity={0.9} />
+      </mesh>
+      <mesh position={[0, shaft + head / 2, 0]} renderOrder={20}>
+        <coneGeometry args={[radius * 2.6, head, 20]} />
+        <meshBasicMaterial color={props.color} depthTest={false} transparent opacity={0.9} />
+      </mesh>
+      <Label position={[0, props.length, 0]} text={props.label} color={props.color} beside />
+    </group>
+  );
+}
+
 
 function effectColor(value: number | undefined, max: number): string {
   if (value === undefined) return "#bbbbbb";
@@ -76,11 +112,13 @@ function Frame(props: { center: THREE.Vector3; size: number }) {
   return null;
 }
 
-function Label(props: { position: [number, number, number]; text: string; color: string }) {
+function Label(props: { position: [number, number, number]; text: string; color: string; beside?: boolean }) {
   return (
-    <Html position={props.position} center style={{ pointerEvents: "none" }}>
+    <Html position={props.position} center={!props.beside} style={{ pointerEvents: "none" }}>
       <span
         style={{
+          display: "inline-block",
+          transform: props.beside ? "translate(10px, -50%)" : undefined,
           font: "600 11px system-ui, sans-serif",
           color: props.color,
           background: "rgba(255,255,255,0.8)",
@@ -106,6 +144,7 @@ function Scene(props: ViewerProps) {
         name?: string;
         displacement_type?: DisplacementType;
         has_shape?: boolean;
+        has_mesh?: boolean;
       };
       if (mesh.isMesh && data.component_id !== undefined) {
         out.push({
@@ -113,6 +152,7 @@ function Scene(props: ViewerProps) {
           name: data.name ?? o.name,
           type: data.displacement_type ?? "solid",
           hasShape: data.has_shape ?? false,
+          hasMesh: data.has_mesh ?? false,
           geometry: mesh.geometry,
         });
       }
@@ -154,6 +194,30 @@ function Scene(props: ViewerProps) {
   const axis = bounds.size * 0.18;
   const floating = props.posture === "floating";
 
+  // Flechas: la vertical del mundo expresada en el marco del ROV (nivelado, el eje Z).
+  const arrows = useMemo(() => {
+    const f = props.forces;
+    if (!f || !props.cg) return null;
+    const up =
+      props.posture !== "level" && props.vertical
+        ? new THREE.Vector3(...props.vertical).normalize()
+        : new THREE.Vector3(0, 0, 1);
+    const buoyancy = floating ? f.weightN : f.buoyancyN;
+    const at = floating ? f.floatingCb : props.cb;
+    if (!at) return null;
+    const longest = bounds.size * 0.17;
+    const scale = longest / Math.max(buoyancy, f.weightN, 1e-9);
+    return {
+      up,
+      down: up.clone().negate(),
+      at,
+      buoyancyLength: buoyancy * scale,
+      weightLength: f.weightN * scale,
+      buoyancyLabel: `${floating ? "Empuje (sumergido)" : "Empuje"} ${fmt(buoyancy, 1)} N · ${fmt(buoyancy * KG_PER_N, 2)} kg`,
+      weightLabel: `Peso ${fmt(f.weightN, 1)} N · ${fmt(f.weightN * KG_PER_N, 2)} kg`,
+    };
+  }, [props.forces, props.cg, props.cb, props.vertical, props.posture, floating, bounds.size]);
+
   return (
     <>
       <Frame center={bounds.center} size={bounds.size} />
@@ -183,14 +247,15 @@ function Scene(props: ViewerProps) {
                   >
                     <meshStandardMaterial
                       color={color}
-                      flatShading
+                      flatShading={!p.hasMesh}
                       transparent={!p.hasShape || (props.selectedId !== null && !selected)}
                       opacity={!p.hasShape ? 0.45 : props.selectedId !== null && !selected ? 0.55 : 1}
                       depthWrite={p.hasShape && (props.selectedId === null || selected)}
                       emissive={selected ? "#ff8a00" : hovered ? "#555555" : "#000000"}
                       emissiveIntensity={selected ? 0.55 : hovered ? 0.35 : 0}
-                      roughness={0.85}
-                      metalness={0}
+                      roughness={p.hasMesh ? 0.55 : 0.85}
+                      metalness={p.hasMesh ? 0.05 : 0}
+                      side={p.hasMesh ? THREE.DoubleSide : THREE.FrontSide}
                     />
                   </mesh>
                 );
@@ -211,6 +276,24 @@ function Scene(props: ViewerProps) {
                   <meshBasicMaterial color="#1c7ed6" depthTest={false} />
                   <Label position={[0, 0, marker * 2.6]} text="CB" color="#1c7ed6" />
                 </mesh>
+              )}
+              {arrows && (
+                <>
+                  <Arrow
+                    origin={arrows.at}
+                    dir={arrows.up}
+                    length={arrows.buoyancyLength}
+                    color={BUOYANCY_COLOR}
+                    label={arrows.buoyancyLabel}
+                  />
+                  <Arrow
+                    origin={props.cg!}
+                    dir={arrows.down}
+                    length={arrows.weightLength}
+                    color={WEIGHT_COLOR}
+                    label={arrows.weightLabel}
+                  />
+                </>
               )}
               {/* Ejes del ROV en su origen */}
               <Line points={[[0, 0, 0], [axis, 0, 0]]} color="#e03131" lineWidth={2} />

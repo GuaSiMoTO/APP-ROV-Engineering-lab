@@ -274,7 +274,7 @@ def catalog_from_component(
         compression=comp.compression,  # pyright: ignore[reportArgumentType]
         notes=comp.notes,
     )
-    row = CatalogItem(created_by=user, shape_sha256=comp.shape_sha256)
+    row = CatalogItem(created_by=user, shape_sha256=comp.shape_sha256, mesh_sha256=comp.mesh_sha256)
     values = _apply_catalog(row, item)
     session.add(row)
     _flush(session)
@@ -355,6 +355,7 @@ def component_from_catalog(
         "position_sigma_m": None,
         "compression": item.compression,
         "shape_sha256": item.shape_sha256,
+        "mesh_sha256": item.mesh_sha256,
         "notes": item.notes,
     }
     row = _add_component(
@@ -432,7 +433,8 @@ def copy_components(
         for key in ("id", "sort_order"):
             values.pop(key)
         values = schemas.ComponentFields(**values).model_dump(mode="json") | {
-            "shape_sha256": src.shape_sha256
+            "shape_sha256": src.shape_sha256,
+            "mesh_sha256": src.mesh_sha256,
         }
         how = {"copied_from": {"configuration_id": src.configuration_id, "component_id": src.id}}
         row = _add_component(session, user, config.id, values, how)

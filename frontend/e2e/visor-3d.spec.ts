@@ -21,6 +21,9 @@ test("vista 3D: posturas, colores y selección sincronizada con la tabla", async
   await expect(canvas).toBeVisible({ timeout: 60_000 });
   await expect(card.getByText(/0 de \d+ componentes con forma/)).toBeVisible();
   await expect(card.getByText("No se ha podido mostrar")).toHaveCount(0);
+  // Flechas de empuje y peso, y el par que hace girar al ROV nivelado (popa caída).
+  await expect(card.getByLabel("Fuerzas")).toBeChecked();
+  await expect(card.getByText(/Par: levanta la proa/)).toBeVisible();
 
   // Sin formas importadas no hay flotación en superficie: «Flotando» queda desactivado.
   await expect(card.getByRole("radio", { name: "Flotando" })).toBeDisabled();

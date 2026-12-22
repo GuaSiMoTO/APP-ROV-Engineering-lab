@@ -190,3 +190,73 @@ def test_model_glb_places_shapes_at_their_cb(client: TestClient) -> None:
     assert "F1_base.glb" in r.headers["content-disposition"]
     too_fine = client.get(f"{API}/configurations/{config_id}/model.glb?resolution_mm=1")
     assert too_fine.status_code == 422
+
+
+# --- malla del CAD en el visor (incremento 9) ---------------------------------------------------
+
+
+def _cad_box_mesh(side: float, centre: tuple[float, float, float]) -> Any:
+    """Caja cerrada como malla del CAD, con su centro en `centre` (marco del ROV)."""
+    from rovlab.cad.mesh import cad_mesh
+
+    corners = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], dtype=float)
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    tris = [corners[[q[0], q[1], q[2]]] for q in quads] + [
+        corners[[q[0], q[2], q[3]]] for q in quads
+    ]
+    faces = [i for i in range(6)] * 2
+    pts = (np.array(tris) - 0.5) * side + np.asarray(centre)
+    return cad_mesh(pts, np.array(faces), grid_m=0.001)
+
+
+def test_cad_meshes_are_imported_shown_and_kept(client: TestClient) -> None:
+    _, config_id = _rov(client)
+    components = client.get(f"{API}/configurations/{config_id}").json()["components"]
+    shown = [c for c in components if c["installed"] and c["volume_m3"] > 0]
+    entries = []
+    for c in components:
+        if c["volume_m3"] <= 0:
+            continue
+        side = max(c["volume_m3"], 1e-6) ** (1 / 3) + 0.01
+        # La malla, en el CAD, 1 m más allá: el visor la lleva al CB igual que la forma.
+        entries.append(ShapeEntry(c["name"], _cube(side), _cad_box_mesh(side, (1.0, 0.0, 0.0))))
+    r = _upload(client, config_id, shapes_file_bytes(entries, {"step": "prueba.step"}))
+    assert r.status_code == 200, r.text
+    assert r.json()["meshes"] == len(entries)
+    by_name = {e.name: e for e in entries}
+
+    doc = _glb(client, config_id)
+    nodes = doc["nodes"][1:]
+    assert all(n["extras"]["has_mesh"] for n in nodes)
+    for node, comp in zip(nodes, shown, strict=True):
+        primitive = doc["meshes"][node["mesh"]]["primitives"][0]
+        assert "NORMAL" in primitive["attributes"]
+        acc = doc["accessors"][primitive["attributes"]["POSITION"]]
+        centre = [(lo + hi) / 2 for lo, hi in zip(acc["min"], acc["max"], strict=True)]
+        # El centroide de la forma (el cubo de celdas, centrado en 0) va al CB; la malla
+        # conserva su posición relativa a la forma: 1 m a proa del CB.
+        cb = comp["cb_m"] or comp["cg_m"]
+        shape_centre = by_name[comp["name"]].shape.centroid_m
+        expected = [cb[i] + (1.0 if i == 0 else 0.0) - shape_centre[i] for i in range(3)]
+        assert centre == pytest.approx(expected, abs=1e-5), comp["name"]
+
+    meshes = {
+        c["name"]: c["mesh_sha256"]
+        for c in client.get(f"{API}/configurations/{config_id}").json()["components"]
+    }
+    assert all(meshes[c["name"]] for c in shown)
+    _import_csv(client, config_id)  # reemplaza los componentes: conservan la malla por nombre
+    again = client.get(f"{API}/configurations/{config_id}").json()["components"]
+    assert {c["name"]: c["mesh_sha256"] for c in again} == meshes
+    child = client.post(f"{API}/configurations/{config_id}/derive", json={"name": "v2"}).json()
+    assert {c["name"]: c["mesh_sha256"] for c in child["components"]} == meshes
+
+    # Un fichero de formas sin mallas las quita (no corresponderían a las formas nuevas).
+    assert _upload(client, child["id"], _shapes_file(client, child["id"])).status_code == 200
+    child_now = client.get(f"{API}/configurations/{child['id']}").json()["components"]
+    assert not any(c["mesh_sha256"] for c in child_now)
+    assert client.delete(f"{API}/configurations/{config_id}/shapes").status_code == 204
+    assert not any(
+        c["mesh_sha256"]
+        for c in client.get(f"{API}/configurations/{config_id}").json()["components"]
+    )

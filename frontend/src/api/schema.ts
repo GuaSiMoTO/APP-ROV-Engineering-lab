@@ -823,7 +823,8 @@ export interface paths {
         /**
          * Configuration Model
          * @description El ROV en glTF binario (Y arriba, metros): un nodo por componente con su id en
-         *     `extras`. Los componentes sin forma salen como cubos semitransparentes.
+         *     `extras`. Con la malla del CAD si se importó; si no, con las celdas de la forma
+         *     (`resolution_mm`), y los componentes sin forma como cubos semitransparentes.
          */
         get: operations["configuration_model_api_v1_configurations__config_id__model_glb_get"];
         put?: never;
@@ -1874,6 +1875,8 @@ export interface components {
             sort_order: number;
             /** Shape Sha256 */
             shape_sha256?: string | null;
+            /** Mesh Sha256 */
+            mesh_sha256?: string | null;
         };
         /**
          * ComponentPatch
@@ -2943,6 +2946,11 @@ export interface components {
             unmatched: string[];
             /** Missing */
             missing: string[];
+            /**
+             * Meshes
+             * @default 0
+             */
+            meshes: number;
             /** Source */
             source: {
                 [key: string]: unknown;

@@ -29,6 +29,7 @@ from rovlab.api.routes import (
     _environment,  # pyright: ignore[reportPrivateUsage]
     _get_config,  # pyright: ignore[reportPrivateUsage]
 )
+from rovlab.cad.mesh import mesh_to_bytes
 from rovlab.db.attachments import AttachmentStore, is_sha256
 from rovlab.importers.shapes_file import read_shapes_file
 from rovlab.physics import ENGINE_VERSION, Environment, InputError, RovConfiguration, Vec3
@@ -101,6 +102,8 @@ class ShapesImportOut(BaseModel):
     """Formas del fichero sin componente con ese nombre."""
     missing: list[str]
     """Componentes con volumen que se han quedado sin forma."""
+    meshes: int = 0
+    """Componentes que han recibido también la malla del CAD para el visor 3D."""
     source: dict[str, Any]
 
 
@@ -256,12 +259,18 @@ async def import_shapes(
         entries, source = read_shapes_file(raw)
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc
-    by_name = {e.name: e.shape for e in entries}
+    by_name = {e.name: e for e in entries}
     matched: list[str] = []
+    meshes = 0
     for row in config.components:
-        shape = by_name.get(row.name)
-        if shape is not None:
-            row.shape_sha256 = store.put_bytes(shape_to_bytes(shape)).sha256
+        entry = by_name.get(row.name)
+        if entry is not None:
+            row.shape_sha256 = store.put_bytes(shape_to_bytes(entry.shape)).sha256
+            # Un fichero sin mallas quita las que hubiera: no corresponderían a estas formas.
+            row.mesh_sha256 = (
+                None if entry.mesh is None else store.put_bytes(mesh_to_bytes(entry.mesh)).sha256
+            )
+            meshes += entry.mesh is not None
             matched.append(row.name)
     if not matched:
         raise HTTPException(
@@ -280,11 +289,18 @@ async def import_shapes(
         "configuration",
         config.id,
         "shapes",
-        {"filename": file.filename, "matched": len(matched), "step": source.get("step")},
+        {
+            "filename": file.filename,
+            "matched": len(matched),
+            "meshes": meshes,
+            "step": source.get("step"),
+        },
         config.id,
     )
     _commit(session)
-    return ShapesImportOut(matched=matched, unmatched=unmatched, missing=missing, source=source)
+    return ShapesImportOut(
+        matched=matched, unmatched=unmatched, missing=missing, meshes=meshes, source=source
+    )
 
 
 @router.delete("/configurations/{config_id}/shapes", status_code=204)
@@ -296,5 +312,6 @@ def delete_shapes(config_id: int, session: SessionDep, user: UserDep) -> None:
         if row.shape_sha256 is not None:
             row.shape_sha256 = None
             count += 1
+        row.mesh_sha256 = None
     _audit(session, user, "configuration", config.id, "shapes_removed", {"count": count}, config.id)
     _commit(session)

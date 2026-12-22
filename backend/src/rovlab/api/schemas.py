@@ -149,6 +149,8 @@ class ComponentOut(ComponentFields):
     sort_order: int
     shape_sha256: str | None = None
     """Forma para la flotación en superficie (se importa del .rovformas de importar-step)."""
+    mesh_sha256: str | None = None
+    """Malla del CAD para el visor 3D (viene en el mismo .rovformas, si se generó con ella)."""
 
 
 class ExternalLoadFields(BaseModel):

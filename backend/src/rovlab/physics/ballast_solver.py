@@ -436,7 +436,8 @@ def _optimize(model: _Model, pool: _Pool, max_levers: int) -> None:
             def objective(y: Float, idx: list[int] = idx) -> float:
                 x = full(y, idx)
                 added = float(np.abs(x[0, model.point_vars]) @ model.a_mass[model.point_vars])
-                moved = float(np.sum(x[0, ~model.point_vars] ** 2))
+                shifts: Float = x[0, ~model.point_vars]
+                moved = float(shifts @ shifts)
                 return added + 10.0 * moved
 
             def constraints(y: Float, idx: list[int] = idx) -> Float:

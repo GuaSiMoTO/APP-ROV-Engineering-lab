@@ -85,3 +85,69 @@ def test_glb_is_valid_and_names_the_components() -> None:
     assert pos["count"] == len(a.positions)
     assert pos["min"] == pytest.approx(a.positions.min(axis=0).tolist())
     assert CHUNK_BIN == 0x004E4942
+
+
+# --- malla del CAD (incremento 9) -------------------------------------------------------------
+
+
+def _cad_box(side: float, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Caja triangulada como la daría OpenCascade: cada cara del CAD con su propia rejilla
+    n×n de vértices (repetidos entre caras), normales hacia fuera."""
+    tris: list[np.ndarray] = []
+    faces: list[int] = []
+    t = np.linspace(-side / 2, side / 2, n + 1)
+    face = 0
+    for axis in range(3):
+        u, v = (axis + 1) % 3, (axis + 2) % 3
+        for sign in (1, -1):
+            for i in range(n):
+                for j in range(n):
+                    quad = []
+                    for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                        p = np.zeros(3)
+                        p[axis] = sign * side / 2
+                        p[u], p[v] = t[a], t[b]
+                        quad.append(p)
+                    q = quad if sign > 0 else quad[::-1]
+                    tris += [np.array([q[0], q[1], q[2]]), np.array([q[0], q[2], q[3]])]
+                    faces += [face, face]
+            face += 1
+    return np.array(tris), np.array(faces)
+
+
+def test_cad_mesh_keeps_sharp_edges_and_simplifies_inside_each_face() -> None:
+    from rovlab.cad.mesh import cad_mesh, mesh_from_bytes, mesh_to_bytes
+
+    tris, faces = _cad_box(0.1, 10)  # 1200 triángulos, rejilla de 1 cm
+    fine = cad_mesh(tris, faces, grid_m=0.001)
+    assert fine.triangle_count == 1200
+    # Los vértices se comparten dentro de cada cara pero no entre caras: 6 · 11².
+    assert len(fine.positions) == 6 * 11 * 11
+    assert fine.area_m2() == pytest.approx(0.06, rel=1e-6)
+    assert _signed_volume(fine.positions, fine.indices) == pytest.approx(1e-3, rel=1e-6)
+    # Normales de cara plana, sin redondear las aristas: cada una es un eje.
+    assert fine.normals is not None
+    assert np.allclose(np.abs(fine.normals).max(axis=1), 1.0, atol=1e-6)
+
+    coarse = cad_mesh(tris, faces, grid_m=0.03)  # junta vértices: menos triángulos
+    assert 0 < coarse.triangle_count < fine.triangle_count
+    lo, hi = coarse.positions.min(axis=0), coarse.positions.max(axis=0)
+    assert np.allclose(lo, -0.05, atol=1e-6) and np.allclose(hi, 0.05, atol=1e-6)
+
+    back = mesh_from_bytes(mesh_to_bytes(fine))
+    assert np.array_equal(back.positions, fine.positions)
+    assert np.array_equal(back.indices, fine.indices)
+    assert back.normals is not None and np.allclose(back.normals, fine.normals)
+    with pytest.raises(ValueError):
+        mesh_from_bytes(mesh_to_bytes(fine)[:-4])
+
+
+def test_glb_carries_normals_of_cad_meshes() -> None:
+    from rovlab.cad.mesh import cad_mesh
+
+    tris, faces = _cad_box(0.1, 2)
+    doc, binary = read_glb(glb_bytes([MeshNode("caja", cad_mesh(tris, faces))]))
+    attributes = doc["meshes"][0]["primitives"][0]["attributes"]
+    assert set(attributes) == {"POSITION", "NORMAL"}
+    assert doc["accessors"][attributes["NORMAL"]]["count"] == 6 * 3 * 3
+    assert len(binary) == doc["buffers"][0]["byteLength"]

@@ -17,6 +17,7 @@ frontend/dist/
 
 # Datos de ejecución (nunca en el repo)
 rovlab-data/
+rovlab-prueba/
 *.db
 *.db-wal
 *.db-shm

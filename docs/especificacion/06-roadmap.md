@@ -86,6 +86,17 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ [Guía de prueba](../guia-de-prueba.md): recorrido a mano de unos 20 minutos, con los valores que se deben ver en cada paso.
 - Hallazgo al montarlas: con WebGL por software (necesario para el 3D sin tarjeta gráfica), Chrome dibuja toda la página con la CPU y satura el equipo. Por eso esa opción solo se activa en la prueba del visor 3D. No afecta al uso normal.
 
+## Incremento 9 — El 3D como el CAD y las fuerzas  ✅ implementado (22/12/2026)
+- ✅ Malla real del CAD en el visor 3D, en lugar de los bloques de celdas:
+  - `rovlab importar-step` la guarda en el `.rovformas` (`--malla-mm`, `--sin-mallas`);
+  - la web la recibe al importar las formas, y se conserva al derivar, al reimportar el CSV y en el catálogo (`mesh_sha256`, migración 0007);
+  - el visor la dibuja lisa, con aristas vivas y normales en el `.glb`.
+- ✅ Flechas de fuerza (casilla «Fuerzas»):
+  - el empuje sale del CB y el peso del CG, en la vertical real de cada postura, con su valor en N y en kg;
+  - flotando, el empuje es el de la parte sumergida, que es igual al peso;
+  - nivelado, se muestra el par que hace girar al ROV (cabeceo y escora en N·m).
+- Pendiente para el siguiente: el mapa de calor por pieza del momento que inclina el ROV, la línea de flotación sobre el casco y la animación de nivelado a la postura real y del lastre del solver.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).

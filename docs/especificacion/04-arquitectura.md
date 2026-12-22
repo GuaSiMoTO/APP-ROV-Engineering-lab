@@ -120,6 +120,6 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 ## 4.6 Evolución prevista
 
 - **Geometría (incremento 5, hecho):** el STEP se lee con `cadquery-ocp` (OpenCascade, wheels para Windows) y las formas se guardan por celdas, sin `trimesh` ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
-- **3D (incremento 7, hecho):** Three.js con React Three Fiber 9 y drei. El servidor genera un glTF binario a partir de las celdas (`cad/mesh.py`, `cad/gltf.py`, sin dependencias nuevas). Lo descarga el visor, que va en un paquete aparte: three.js solo se descarga al abrirlo.
+- **3D (incrementos 7 y 9, hecho):** Three.js con React Three Fiber 9 y drei. El servidor genera un glTF binario (`cad/mesh.py`, `cad/gltf.py`, sin dependencias nuevas). Usa la malla del CAD de cada componente si se importó con las formas; si no, las celdas en bloques de 8 mm, y si no hay formas, un cubo por componente. Lo descarga el visor, que va en un paquete aparte: three.js solo se descarga al abrirlo. El visor dibuja además el empuje en el CB y el peso en el CG, con el par que resulta.
 - **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. En ese momento sí harían falta una cola de tareas y procesos aislados.
 - **Más usuarios o concurrencia:** se cambia SQLite por PostgreSQL usando el mismo ORM y una migración de datos.

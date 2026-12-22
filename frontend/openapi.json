@@ -2442,7 +2442,7 @@
     "/api/v1/configurations/{config_id}/model.glb": {
       "get": {
         "summary": "Configuration Model",
-        "description": "El ROV en glTF binario (Y arriba, metros): un nodo por componente con su id en\n`extras`. Los componentes sin forma salen como cubos semitransparentes.",
+        "description": "El ROV en glTF binario (Y arriba, metros): un nodo por componente con su id en\n`extras`. Con la malla del CAD si se importó; si no, con las celdas de la forma\n(`resolution_mm`), y los componentes sin forma como cubos semitransparentes.",
         "operationId": "configuration_model_api_v1_configurations__config_id__model_glb_get",
         "parameters": [
           {
@@ -5633,6 +5633,17 @@
               }
             ],
             "title": "Shape Sha256"
+          },
+          "mesh_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mesh Sha256"
           }
         },
         "type": "object",
@@ -8747,6 +8758,11 @@
             },
             "type": "array",
             "title": "Missing"
+          },
+          "meshes": {
+            "type": "integer",
+            "title": "Meshes",
+            "default": 0
           },
           "source": {
             "additionalProperties": true,
