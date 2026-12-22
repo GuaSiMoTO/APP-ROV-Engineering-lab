@@ -32,10 +32,10 @@ Abre <http://127.0.0.1:8081>. Para terminar, pulsa Ctrl+C en la consola y borra 
 | 5 | Cambia el agua a **Agua de mar**. | La neta pasa a **+1,040 kg**: el agua salada empuja más. La actitud y el BG no cambian, porque no dependen de la densidad. |
 | 6 | Vuelve al agua dulce. Haz doble clic en la masa de `POD_PMMA_Assem` (3,407), escribe `3907 g` y pulsa Intro. | La celda queda en 3,907 y la neta baja exactamente **0,5 kg**, a +0,081 kg. La aplicación entiende las unidades al escribir. |
 | 7 | Pulsa una burbuja en las vistas 2D (perfil, planta o alzado). | Se selecciona la misma fila en la tabla. |
-| 8 | En «Vista 3D», pulsa «Ver en 3D». | El ROV en 3D, con cubos del volumen de cada componente porque aún no hay formas (con el STEP, apartado 3, se ve el CAD). Flecha azul: el empuje en el CB; roja: el peso en el CG. Abajo, el par que hace girar al ROV. Prueba «Sumergido en reposo» (se inclina 11,6° de proa, hasta que las flechas quedan alineadas) y «Flota / pesa» (azul empuja, rojo pesa). Al pulsar una pieza se selecciona en la tabla. |
+| 8 | En «Vista 3D», pulsa «Ver en 3D». | El ROV en 3D, con cubos del volumen de cada componente porque aún no hay formas (con el STEP, apartado 3, se ve el CAD). Flecha azul: el empuje en el CB; roja: el peso en el CG. Abajo, el par que hace girar al ROV. Prueba «Sumergido en reposo» (gira despacio hasta 11,6° de proa, hasta que las flechas quedan alineadas) y «Flota / pesa» (azul empuja, rojo pesa). «Cabeceo» es el mapa de calor: el POD, en azul intenso, levanta la proa y la batería, en rojo, la baja (arriba a la derecha, el máximo: 3,82 N·m por pieza). Al pulsar una pieza se selecciona en la tabla. |
 | 9 | Tarjeta «Qué medir para reducir la incertidumbre». | Las bandas ±2σ y qué componentes conviene pesar primero (los marcados «Estimado» en naranja). |
 | 10 | «Crear versión a partir de esta», con el nombre `Prueba lastre`. | Una configuración nueva en borrador. Quita la marca de «instalado» de una luz y pulsa «Comparar con la de origen»: verás la diferencia en cada cifra. |
-| 11 | «Solver» → «Añadir punto», en x = 380, y = 0, z = −100 mm, y luego «Buscar alternativas». | Propuestas de lastre con el resultado que dejaría cada una. «Crear escenario» la convierte en una configuración nueva. |
+| 11 | «Solver» → «Añadir punto», en x = 380, y = 0, z = −100 mm, y luego «Buscar alternativas». | Propuestas de lastre con el resultado que dejaría cada una. «Ver en 3D» la anima: el ROV inclinado como está, aparece el cubo de plomo y se endereza. «Crear escenario» la convierte en una configuración nueva. |
 | 12 | Vuelve a «Base» → «Informe» → «Generar». | Avisa de que congelará la configuración. Se abre el informe imprimible. Pulsa «Comprobar que se reproduce»: «da exactamente los mismos números». |
 | 13 | «Registrar ensayo» → «Crear ensayo» → «Añadir medición» → «Pesada en aire» con 16,9 kg. | «Modelo frente a medido»: el modelo da 17,016 kg ± 1,236 kg y la medida 16,900 kg. «El modelo coincide con el ensayo dentro de la incertidumbre». |
 | 14 | «Biblioteca». | Los ocho materiales iniciales (PLA, R-3318, aluminio, etc.). Desde la tabla, el icono del marcador guarda un componente en el catálogo. |
@@ -55,7 +55,7 @@ cd backend
 Además del CSV, genera `10inchRov.rovformas`. Importa el CSV en una configuración nueva y, después, en la tarjeta «Flotando en superficie», pulsa «Importar formas (.rovformas)».
 
 - **Flotando en superficie:** calado, trimado, escora y lo poco que asoma del agua (en el 10inchRov, la cubierta).
-- **Vista 3D:** con la malla real del CAD (lisa, como en SolidWorks), las flechas del empuje y del peso, y la postura «Flotando», con el plano del agua. Nivelado, abajo a la izquierda, dice qué par hace girar al ROV, por ejemplo «levanta la proa 0,56 N·m». Es la popa caída explicada con fuerzas.
+- **Vista 3D:** con la malla real del CAD (lisa, como en SolidWorks), las flechas del empuje y del peso, y la postura «Flotando», con el plano del agua y la parte sumergida del casco teñida de azul (la línea de flotación). Nivelado, abajo a la izquierda, dice qué par hace girar al ROV, por ejemplo «levanta la proa 0,56 N·m». Es la popa caída explicada con fuerzas.
 
 ## 4. Pruebas automáticas
 

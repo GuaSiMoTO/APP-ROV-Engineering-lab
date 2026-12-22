@@ -95,7 +95,18 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
   - el empuje sale del CB y el peso del CG, en la vertical real de cada postura, con su valor en N y en kg;
   - flotando, el empuje es el de la parte sumergida, que es igual al peso;
   - nivelado, se muestra el par que hace girar al ROV (cabeceo y escora en N·m).
-- Pendiente para el siguiente: el mapa de calor por pieza del momento que inclina el ROV, la línea de flotación sobre el casco y la animación de nivelado a la postura real y del lastre del solver.
+- Lo pendiente de la opción A pasa al incremento 10.
+
+## Incremento 10 — Mapa de calor y animaciones  ✅ implementado (22/12/2026)
+Solo en la web, sin cambios en el servidor ni en la base de datos.
+- ✅ Mapa de calor por pieza (colores «Cabeceo» y «Escora» del visor):
+  - cada pieza se colorea con su momento respecto al CG (`pitch_moment_nm` y `heel_moment_nm` del resultado, lo mismo que «Qué mueve el trimado»);
+  - azul levanta la proa o escora a estribor, rojo lo contrario, con una escala de raíz para que los efectos pequeños se distingan;
+  - leyenda con el máximo por pieza, también en «Flota / pesa».
+- ✅ Línea de flotación: flotando, cada pieza se dibuja dos veces con planos de corte en la superficie, y la parte sumergida se tiñe de azul.
+- ✅ Animaciones: al cambiar de postura, el ROV gira (interpolación esférica del cuaternión), sube o baja hasta la superficie, y el CG, el CB, su unión y las flechas se deslizan a su sitio nuevo; las flechas siguen siempre la vertical del mundo.
+- ✅ «Ver en 3D» en cada propuesta del solver: el ROV como está, sumergido en reposo; aparecen el plomo o la espuma, se deslizan las piezas que se mueven, se desplazan el CG y el CB, y se endereza a la actitud que deja la propuesta. El casco se ve translúcido para ver lo que se añade; «Ahora», «Con la propuesta» y «Reproducir».
+- ✅ Pruebas de extremo a extremo del mapa de calor y de la animación del solver.
 
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:

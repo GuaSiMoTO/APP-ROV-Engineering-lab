@@ -59,9 +59,11 @@ cd ..\backend
 - **Vista 3D** (tarjeta de la configuración, botón «Ver en 3D»):
   - el ROV con la malla del CAD de sus componentes (con un `.rovformas` generado desde el incremento 9; con uno anterior, en bloques de celdas, y sin `.rovformas`, como cubos de su volumen);
   - CG y CB, con las flechas del empuje y del peso y el par que hace girar al ROV;
-  - posturas nivelado, sumergido en reposo y flotando, y colores por tipo o por efecto;
+  - posturas nivelado, sumergido en reposo y flotando, con la transición animada; flotando, la parte sumergida del casco se ve teñida de azul;
+  - colores por tipo, por efecto (flota o pesa) y mapas de calor de cuánto cabecea o escora cada pieza al ROV, con su leyenda;
   - al pulsar una pieza se selecciona en la tabla;
   - el botón «.glb» descarga el modelo para otros visores.
+- **Solver en 3D:** el botón «Ver en 3D» de cada propuesta anima el ROV de cómo está a cómo queda con el lastre o la espuma.
 - **Flotando en superficie** (tarjeta de la configuración): con las formas importadas del `.rovformas`, calcula el trimado y la escora flotando, lo que sobresale del agua, el GM transversal y longitudinal y qué componentes quedan fuera, con las siluetas y la línea de agua. Sale también en el informe de configuración.
 - **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.

@@ -1,38 +1,13 @@
-import { Alert, Button, Card, Checkbox, Group, Loader, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
+import { Button, Card, Checkbox, Group, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import { IconCube, IconDownload } from "@tabler/icons-react";
-import { Component as ReactComponent, lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState } from "react";
 
 import type { Configuration, Result, WaterChoice } from "../api/client";
 import type { ColorMode, Posture } from "./RovViewer3D";
 import { fmt } from "../lib/units";
 import { useSurface } from "./SurfaceCard";
-
-// three.js solo se descarga al abrir el visor.
-const RovViewer3D = lazy(() => import("./RovViewer3D"));
-
-class ViewerBoundary extends ReactComponent<{ children: ReactNode; resetKey: string }, { error: string | null }> {
-  state = { error: null as string | null };
-  static getDerivedStateFromError(e: unknown) {
-    return { error: e instanceof Error ? e.message : String(e) };
-  }
-  componentDidUpdate(prev: { resetKey: string }) {
-    if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null });
-  }
-  render() {
-    if (this.state.error) {
-      return <Alert color="red">No se ha podido mostrar el modelo 3D: {this.state.error}</Alert>;
-    }
-    return this.props.children;
-  }
-}
-
-/** Huella corta para que el navegador pida el modelo de nuevo cuando cambia. */
-function shortHash(text: string): string {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
+import { modelUrl, RovViewer3D, verticalOf, ViewerBoundary, ViewerLoading, type Vec } from "./viewer3d";
 
 /** Qué hace girar al ROV nivelado: el par del empuje (en el CB) respecto al CG. */
 function torqueText(cg: number[], cb: number[], buoyancyN: number): string {
@@ -45,10 +20,45 @@ function torqueText(cg: number[], cb: number[], buoyancyN: number): string {
   return parts.length ? `Par: ${parts.join(" · ")}` : "CG y CB en la misma vertical: no gira";
 }
 
-function vertical(bowUpDeg: number, heelStbDeg: number): [number, number, number] {
-  const t = (bowUpDeg * Math.PI) / 180;
-  const f = (heelStbDeg * Math.PI) / 180;
-  return [Math.sin(t), Math.cos(t) * Math.sin(f), Math.cos(t) * Math.cos(f)];
+/** Leyenda de los mapas de color: qué significa cada extremo y el valor máximo. */
+const LEGEND: Record<Exclude<ColorMode, "type">, { plus: string; minus: string; unit: string }> = {
+  effect: { plus: "empuja hacia arriba", minus: "pesa", unit: "kg" },
+  pitch: { plus: "levanta la proa", minus: "baja la proa", unit: "N·m" },
+  heel: { plus: "escora a estribor", minus: "escora a babor", unit: "N·m" },
+};
+
+function Legend(props: { mode: Exclude<ColorMode, "type">; max: number }) {
+  const l = LEGEND[props.mode];
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 8,
+        right: 10,
+        background: "rgba(255,255,255,0.88)",
+        padding: "4px 8px",
+        borderRadius: 4,
+        pointerEvents: "none",
+        font: "11px system-ui, sans-serif",
+      }}
+    >
+      <div
+        style={{
+          height: 8,
+          width: 180,
+          borderRadius: 2,
+          background: "linear-gradient(90deg, #e03131, #e9ecef, #1c7ed6)",
+        }}
+      />
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+        <span style={{ color: "#c92a2a" }}>{l.minus}</span>
+        <span style={{ color: "#1864ab" }}>{l.plus}</span>
+      </div>
+      <div style={{ color: "#868e96", textAlign: "center" }}>
+        máx. {fmt(props.max, props.mode === "effect" ? 3 : 2)} {l.unit} por pieza
+      </div>
+    </div>
+  );
 }
 
 /** Vista 3D de la configuración: formas del STEP (o cubos), CG, CB y postura. */
@@ -65,27 +75,32 @@ export function Viewer3DCard(props: {
   const [colorMode, setColorMode] = useState<ColorMode>("type");
   const [showForces, setShowForces] = useLocalStorage<boolean>({ key: "rovlab.show3dForces", defaultValue: true });
   const [hovered, setHovered] = useState<{ id: number; name: string } | null>(null);
-  const { surface, shaped, withVolume, shapesKey } = useSurface(config, open ? props.water : null);
+  const { surface, shaped, withVolume } = useSurface(config, open ? props.water : null);
 
-  const version = shortHash(`${config.content_hash ?? ""}|${shapesKey}`);
-  const url = `/api/v1/configurations/${config.id}/model.glb?v=${version}`;
-  const effect = useMemo(
-    () =>
-      new Map(
-        (result?.contributions ?? [])
-          .filter((c) => c.component_id !== null && c.component_id !== undefined)
-          .map((c) => [c.component_id!, c.net_buoyancy_kg]),
-      ),
-    [result],
-  );
+  const url = modelUrl(config);
+  const { effect, moments } = useMemo(() => {
+    const rows = (result?.contributions ?? []).filter((c) => c.component_id !== null && c.component_id !== undefined);
+    return {
+      effect: new Map(rows.map((c) => [c.component_id!, c.net_buoyancy_kg])),
+      moments: new Map(rows.map((c) => [c.component_id!, { pitch: c.pitch_moment_nm, heel: c.heel_moment_nm }])),
+    };
+  }, [result]);
+  const scaleMax = useMemo(() => {
+    if (colorMode === "type") return 0;
+    const values =
+      colorMode === "effect"
+        ? [...effect.values()]
+        : [...moments.values()].map((m) => (colorMode === "pitch" ? m.pitch : m.heel));
+    return Math.max(0, ...values.map(Math.abs));
+  }, [colorMode, effect, moments]);
 
   const att = result?.attitude ?? null;
   const floating = surface.data?.floats ? surface.data : null;
-  let n: [number, number, number] | null = null;
+  let n: Vec | null = null;
   let offset: number | null = null;
-  if (posture === "rest" && att) n = vertical(att.bow_up_deg, att.heel_starboard_deg);
+  if (posture === "rest" && att) n = verticalOf(att.bow_up_deg, att.heel_starboard_deg);
   if (posture === "floating" && floating) {
-    n = floating.waterplane_normal as [number, number, number];
+    n = floating.waterplane_normal as Vec;
     offset = floating.waterplane_offset_m;
   }
   const effectivePosture: Posture = n ? posture : "level";
@@ -93,7 +108,7 @@ export function Viewer3DCard(props: {
 
   // Flotando, el CB de la parte sumergida está en la vertical del CG (equilibrio): a la
   // diferencia de profundidades entre ambos, a lo largo de la vertical.
-  let floatingCb: [number, number, number] | null = null;
+  let floatingCb: Vec | null = null;
   if (floating?.cg_world_m && floating.cb_world_m && result?.cg_m && n) {
     const t = floating.cb_world_m[2] - floating.cg_world_m[2];
     floatingCb = [result.cg_m[0] + t * n[0], result.cg_m[1] + t * n[1], result.cg_m[2] + t * n[2]];
@@ -139,6 +154,8 @@ export function Viewer3DCard(props: {
                 data={[
                   { value: "type", label: "Tipo" },
                   { value: "effect", label: "Flota / pesa" },
+                  { value: "pitch", label: "Cabeceo" },
+                  { value: "heel", label: "Escora" },
                 ]}
               />
               <Checkbox
@@ -174,16 +191,7 @@ export function Viewer3DCard(props: {
         <Stack gap={4}>
           <div style={{ position: "relative" }}>
             <ViewerBoundary resetKey={url}>
-              <Suspense
-                fallback={
-                  <Group h={460} justify="center">
-                    <Loader size="sm" />
-                    <Text size="sm" c="dimmed">
-                      Cargando el modelo…
-                    </Text>
-                  </Group>
-                }
-              >
+              <Suspense fallback={<ViewerLoading height={460} />}>
                 <RovViewer3D
                   height={460}
                   url={url}
@@ -191,9 +199,10 @@ export function Viewer3DCard(props: {
                   colorMode={colorMode}
                   vertical={n}
                   waterOffset={offset}
-                  cg={(result?.cg_m as [number, number, number] | undefined) ?? null}
-                  cb={(result?.cb_m as [number, number, number] | undefined) ?? null}
+                  cg={(result?.cg_m as Vec | undefined) ?? null}
+                  cb={(result?.cb_m as Vec | undefined) ?? null}
                   effect={effect}
+                  moments={moments}
                   forces={forces}
                   selectedId={props.selectedId}
                   hoveredId={hovered?.id ?? null}
@@ -220,6 +229,7 @@ export function Viewer3DCard(props: {
                 {torqueText(result.cg_m, result.cb_m, result.buoyancy_n)}
               </Text>
             )}
+            {colorMode !== "type" && <Legend mode={colorMode} max={scaleMax} />}
             {hovered && (
               <Text
                 size="xs"
@@ -247,7 +257,10 @@ export function Viewer3DCard(props: {
             {showForces &&
               " Flechas: el empuje (azul) actúa en el CB y el peso (rojo) en el CG; si no están en la misma vertical forman un par que gira el ROV hasta alinearlos."}
             {colorMode === "effect" && " Azul: empuja hacia arriba; rojo: pesa (más intenso, más efecto)."}
-            {effectivePosture === "floating" && " Flotando: el plano azul es la superficie del agua."}
+            {(colorMode === "pitch" || colorMode === "heel") &&
+              ` Mapa de calor: cuánto ${colorMode === "pitch" ? "cabecea" : "escora"} al ROV cada pieza, por su empuje y su peso respecto al CG (lo mismo que «Qué mueve el trimado»). Las piezas de un color se compensan con las del otro: lo que queda es lo que lo inclina.`}
+            {effectivePosture === "floating" &&
+              " Flotando: el plano azul es la superficie del agua y la parte sumergida del casco se ve teñida de azul."}
           </Text>
         </Stack>
       )}

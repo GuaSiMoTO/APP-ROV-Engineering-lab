@@ -24,7 +24,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconDeviceFloppy, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
+import { IconCube, IconDeviceFloppy, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -41,6 +41,7 @@ import {
   type SolverSettings,
   type Vec3,
 } from "../api/client";
+import { ProposalViewerModal } from "../components/ProposalViewer";
 import { heelText, pitchText } from "../components/ResultsPanel";
 import { Num } from "../components/Num";
 import { WaterBar } from "../components/WaterBar";
@@ -659,6 +660,7 @@ function SolveResults(props: {
 }) {
   const { result } = props;
   const [creating, setCreating] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [created, setCreated] = useState<Record<number, Configuration>>({});
   const meeting = result.alternatives.filter((a) => a.meets).length;
   return (
@@ -713,6 +715,9 @@ function SolveResults(props: {
             </Text>
           )}
           <Group justify="flex-end" mt={6} gap="xs">
+            <Button size="xs" variant="default" leftSection={<IconCube size={14} />} onClick={() => setViewing(i)}>
+              Ver en 3D
+            </Button>
             {created[i] ? (
               <>
                 <Anchor component={Link} size="sm" to={`/configurations/${created[i].id}`}>
@@ -736,6 +741,15 @@ function SolveResults(props: {
           </Group>
         </Card>
       ))}
+      <ProposalViewerModal
+        opened={viewing !== null}
+        onClose={() => setViewing(null)}
+        config={props.config}
+        base={result.base}
+        alternative={viewing === null ? null : (result.alternatives[viewing] ?? null)}
+        index={viewing ?? 0}
+        gravity={result.environment.gravity_m_s2}
+      />
       <ScenarioModal
         config={props.config}
         alternative={creating === null ? null : (result.alternatives[creating] ?? null)}
