@@ -217,3 +217,55 @@ class UserSession(Base):
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="sessions")
+
+
+class TestSession(Base):
+    """Un ensayo de una configuración (que queda congelada). Spec §2.8 y §5.3."""
+
+    __tablename__ = "test_session"
+    __test__ = False  # que pytest no la tome por una clase de pruebas
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    configuration_id: Mapped[int] = mapped_column(
+        ForeignKey("configuration.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    performed_at: Mapped[datetime]
+    operator: Mapped[str] = mapped_column(String(100), default="")
+    location: Mapped[str] = mapped_column(String(200), default="")
+    water_density_kg_m3: Mapped[float]
+    water_density_sigma_kg_m3: Mapped[float | None] = mapped_column(default=None)
+    water_temperature_c: Mapped[float | None] = mapped_column(default=None)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    """Huella de la configuración ensayada (debe seguir igual: está congelada)."""
+    created_by: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    configuration: Mapped[Configuration] = relationship()
+    measurements: Mapped[list[MeasurementRow]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="(MeasurementRow.sort_order, MeasurementRow.id)",
+    )
+
+
+class MeasurementRow(Base):
+    """Una medición de un ensayo. `data` depende de `kind` (ver `api.tests.MeasurementData`)."""
+
+    __tablename__ = "measurement"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("test_session.id", ondelete="CASCADE"), index=True
+    )
+    sort_order: Mapped[int] = mapped_column(default=0)
+    kind: Mapped[str] = mapped_column(String(20))
+    data: Mapped[dict[str, Any]]
+    instrument: Mapped[str] = mapped_column(String(200), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    session: Mapped[TestSession] = relationship(back_populates="measurements")

@@ -137,6 +137,36 @@ Combinando los ensayos se obtienen m, V, CG_x, CG_y, d_x, d_y, d_z medidos y, po
 
 Las mediciones con sumidero o cabo de sujeción se corrigen restando la contribución de ese elemento (masa y volumen conocidos).
 
+### Implementación (incremento 3, `physics/identification.py`)
+
+**Observaciones.** Cada medición se convierte en una o varias observaciones con su σ:
+
+| Medición | Observación | σ |
+|---|---|---|
+| P1 en aire | masa | la de la báscula |
+| P1 en apoyos | masa = ΣFₖ; CG_x, CG_y = ΣFₖ·xₖ / ΣFₖ | propagada de las básculas y de las posiciones de los apoyos |
+| P2 sumergida | flotabilidad neta = m_sumidero − ρ·V_sumidero − lectura | célula y sumidero en cuadratura |
+| P1 + P2 | volumen = (m + flotabilidad neta) / ρ (solo se muestra; no entra en el ajuste, porque repetiría datos) | propagada |
+| P3 actitud | cabeceo y escora, media de las lecturas | σ² = σ_instrumento² + s²/n |
+| P4 inclinación | pendiente de tan θ frente a δx por mínimos cuadrados; BG = −δm / (M·pendiente) | de la recta |
+
+Los pesos añadidos para el ensayo (P3, P4) forman parte del estado que se compara: el modelo predice la actitud *con* ellos.
+
+**Parámetros.** Por cada componente instalado: masa total, volumen total y desplazamiento en x, y, z (mueve a la vez su CG y su CB). Su σ a priori es la de Monte Carlo ([2.9](#29-incertidumbre-y-sensibilidad)): la propia del dato o la de la fuente. Los componentes con σ nula (medidos con precisión) apenas se mueven.
+
+**Ajuste.** Se busca la corrección más probable (máximo a posteriori, gaussiano): minimizar Σ(residuo/σ)² de las observaciones más Σ(corrección/σ_previa)² de los parámetros. Se trabaja con u = corrección/σ_previa. El jacobiano se calcula por diferencias finitas sobre el modelo vectorizado y se itera Gauss-Newton en forma dual, u = Jᵀ(JJᵀ + I)⁻¹(r + Ju), que es barata porque hay pocas observaciones y muchos parámetros. La varianza a posteriori de cada parámetro es 1 − diag(Jᵀ(JJᵀ + I)⁻¹J), en unidades de la previa: indica cuánto ha enseñado el ensayo sobre ese dato.
+
+**Qué se muestra.**
+- Por observación: medido ± σ, modelo ± σ (lineal, con la σ de los parámetros), diferencia, z = diferencia / σ combinada (significativa si |z| > 2) y lo que predice el modelo con las correcciones.
+- Las correcciones, ordenadas por |corrección/σ_previa| (las de menos de 0,1σ no se muestran). Por defecto se aplican las de 1σ o más. Si la corrección de masa es grande, se resume como «+0,4 kg centrados en x ≈ −40 mm».
+- Si ninguna diferencia es significativa pero se sale de la tolerancia, el diagnóstico lo dice: con esa incertidumbre del modelo no se puede localizar el error, y hay que medir primero los componentes que más pesan en ella.
+
+**Limitaciones.**
+- El ajuste reparte la corrección entre los parámetros que la explican igual de bien (por ejemplo, dos piezas próximas). Es una pista de qué revisar, no una medición de cada pieza.
+- P4 usa la masa del modelo (más la masa del ensayo y los pesos añadidos) para pasar de la pendiente a BG, aunque haya P1. El error es pequeño (BG es proporcional a 1/M) y el ajuste compara BG con el modelo de forma coherente, porque predice la misma pendiente.
+- CG_z no se mide directamente. Solo P4 lo separa del CB.
+- Supone linealidad cerca del modelo; con discrepancias muy grandes conviene corregir a mano lo evidente y repetir.
+
 ## 2.9 Incertidumbre y sensibilidad
 
 - Cada masa, volumen y posición puede llevar una σ. Si no se indica, se usa una **σ por defecto según la fuente**: medido con báscula < CAD < fabricante < estimado. Las tablas por defecto son configurables.

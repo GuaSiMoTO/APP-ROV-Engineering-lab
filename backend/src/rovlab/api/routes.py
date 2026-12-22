@@ -328,21 +328,23 @@ def freeze_configuration(
     config_id: int, session: SessionDep, user: UserDep
 ) -> schemas.ConfigurationOut:
     config = _editable(session, config_id)
+    freeze(session, config, user)
+    _commit(session)
+    return _config_out(config)
+
+
+def freeze(session: Session, config: Configuration, user: str, reason: str = "") -> None:
+    """Congela la configuración (sin commit). No hace nada si ya lo está."""
+    if config.status == ConfigurationStatus.FROZEN:
+        return
     if not config.components:
         raise HTTPException(409, "No se puede congelar una configuración sin componentes")
     config.status = ConfigurationStatus.FROZEN
     config.frozen_at = datetime.now(UTC)
-    _audit(
-        session,
-        user,
-        "configuration",
-        config.id,
-        "freeze",
-        {"content_hash": configuration_content_hash(config)},
-        config.id,
-    )
-    _commit(session)
-    return _config_out(config)
+    diff: dict[str, Any] = {"content_hash": configuration_content_hash(config)}
+    if reason:
+        diff["reason"] = reason
+    _audit(session, user, "configuration", config.id, "freeze", diff, config.id)
 
 
 @router.get("/configurations/{config_id}/audit", response_model=list[schemas.AuditEventOut])

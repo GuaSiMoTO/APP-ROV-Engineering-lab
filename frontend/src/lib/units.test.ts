@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fmt, ParseError, parseNumber, parseQuantity, toDisplay } from "./units";
+import { fmt, ParseError, parseNumber, parseQuantity, parseTyped, toDisplay } from "./units";
 
 describe("parseNumber", () => {
   it.each([
@@ -51,5 +51,24 @@ describe("formato", () => {
   it("convierte de SI a la unidad mostrada", () => {
     expect(toDisplay(0.0012, "volume")).toBeCloseTo(1.2);
     expect(toDisplay(0.34, "length")).toBeCloseTo(340);
+  });
+});
+
+describe("parseTyped (lo que entrega NumberInput mientras se escribe)", () => {
+  it.each([
+    [5, 5],
+    ["0,25", 0.25],
+    ["5,0", 5],
+    ["-0,1", -0.1],
+  ])("«%s» → %d", (text, expected) => {
+    expect(parseTyped(text)).toBeCloseTo(expected);
+  });
+  it("vacío es null", () => {
+    expect(parseTyped("")).toBeNull();
+  });
+  it.each(["-", ",", "5,", "abc"])("«%s» todavía no es un número", (text) => {
+    const n = parseTyped(text);
+    if (text === "5,") expect(n).toBe(5); // «5,» ya vale 5; la coma se conserva en el texto
+    else expect(Number.isNaN(n)).toBe(true);
   });
 });

@@ -42,6 +42,7 @@ import {
   type Vec3,
 } from "../api/client";
 import { heelText, pitchText } from "../components/ResultsPanel";
+import { Num } from "../components/Num";
 import { WaterBar } from "../components/WaterBar";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
@@ -79,38 +80,6 @@ function complete(s: SolverSettings): Settings {
     alternatives: s.alternatives,
     max_levers: s.max_levers,
   };
-}
-
-/** Campo numérico que muestra en una unidad (mm, L…) y guarda en SI. */
-function Num(props: {
-  value: number | null | undefined;
-  factor: number;
-  onChange: (si: number | null) => void;
-  label?: string;
-  w?: number;
-  decimals?: number;
-  min?: number;
-  placeholder?: string;
-  disabled?: boolean;
-}) {
-  const shown =
-    props.value === null || props.value === undefined
-      ? ""
-      : Number((props.value * props.factor).toFixed(props.decimals ?? 3));
-  return (
-    <NumberInput
-      size="xs"
-      label={props.label}
-      w={props.w ?? 80}
-      value={shown}
-      decimalSeparator=","
-      min={props.min}
-      placeholder={props.placeholder}
-      disabled={props.disabled}
-      hideControls
-      onChange={(v) => props.onChange(typeof v === "number" ? v / props.factor : null)}
-    />
-  );
 }
 
 function newPoint(n: number): MountPoint {

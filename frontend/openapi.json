@@ -654,6 +654,469 @@
         }
       }
     },
+    "/api/v1/rovs/{rov_id}/test-sessions": {
+      "get": {
+        "summary": "Rov Test Sessions",
+        "operationId": "rov_test_sessions_api_v1_rovs__rov_id__test_sessions_get",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RovTestsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/test-sessions": {
+      "post": {
+        "summary": "Create Test Session",
+        "description": "Nuevo ensayo. La configuración ensayada queda congelada (spec §2.8 y §3).",
+        "operationId": "create_test_session_api_v1_configurations__config_id__test_sessions_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSessionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}": {
+      "get": {
+        "summary": "Get Test Session",
+        "operationId": "get_test_session_api_v1_test_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update Test Session",
+        "operationId": "update_test_session_api_v1_test_sessions__session_id__patch",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSessionPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Test Session",
+        "description": "Borra el ensayo y sus mediciones. La configuración sigue congelada.",
+        "operationId": "delete_test_session_api_v1_test_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}/measurements": {
+      "post": {
+        "summary": "Add Measurement",
+        "operationId": "add_measurement_api_v1_test_sessions__session_id__measurements_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}/measurements/{measurement_id}": {
+      "patch": {
+        "summary": "Update Measurement",
+        "operationId": "update_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__patch",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "measurement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Measurement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Measurement",
+        "operationId": "delete_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "measurement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Measurement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}/analysis": {
+      "get": {
+        "summary": "Analysis",
+        "operationId": "analysis_api_v1_test_sessions__session_id__analysis_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "tol_net_kg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.2,
+              "title": "Tol Net Kg"
+            }
+          },
+          {
+            "name": "tol_pitch_deg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1.0,
+              "title": "Tol Pitch Deg"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}/corrected-configuration": {
+      "post": {
+        "summary": "Corrected Configuration",
+        "description": "Versión en borrador con las correcciones de la identificación (marcadas como estimadas).",
+        "operationId": "corrected_configuration_api_v1_test_sessions__session_id__corrected_configuration_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -1909,6 +2372,50 @@
   },
   "components": {
     "schemas": {
+      "AddedItemIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name",
+            "default": "peso"
+          },
+          "mass_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mass Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Volume M3",
+            "default": 0.0
+          },
+          "position_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Position M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mass_kg",
+          "position_m"
+        ],
+        "title": "AddedItemIn"
+      },
       "AdditionIn": {
         "properties": {
           "point": {
@@ -1953,6 +2460,113 @@
           "volume_m3"
         ],
         "title": "AdditionOut"
+      },
+      "AdjustmentKey": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "mass",
+              "volume",
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Variable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "variable"
+        ],
+        "title": "AdjustmentKey"
+      },
+      "AdjustmentOut": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "component_name": {
+            "type": "string",
+            "title": "Component Name"
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "mass",
+              "volume",
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Variable"
+          },
+          "nominal": {
+            "type": "number",
+            "title": "Nominal"
+          },
+          "shift": {
+            "type": "number",
+            "title": "Shift"
+          },
+          "prior_sigma": {
+            "type": "number",
+            "title": "Prior Sigma"
+          },
+          "posterior_sigma": {
+            "type": "number",
+            "title": "Posterior Sigma"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "component_name",
+          "variable",
+          "nominal",
+          "shift",
+          "prior_sigma",
+          "posterior_sigma",
+          "score"
+        ],
+        "title": "AdjustmentOut"
+      },
+      "AirWeightData": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "air_weight",
+            "title": "Kind",
+            "default": "air_weight"
+          },
+          "mass_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Mass Kg"
+          },
+          "sigma_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sigma Kg",
+            "default": 0.01
+          }
+        },
+        "type": "object",
+        "required": [
+          "mass_kg"
+        ],
+        "title": "AirWeightData",
+        "description": "P1: pesada en aire del ROV completo."
       },
       "AlternativeOut": {
         "properties": {
@@ -2005,6 +2619,118 @@
         ],
         "title": "AlternativeOut"
       },
+      "AnalysisOut": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonOut"
+            },
+            "type": "array",
+            "title": "Comparisons"
+          },
+          "adjustments": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentOut"
+            },
+            "type": "array",
+            "title": "Adjustments"
+          },
+          "mass_shift": {
+            "$ref": "#/components/schemas/ShiftOut"
+          },
+          "volume_shift": {
+            "$ref": "#/components/schemas/ShiftOut"
+          },
+          "chi2_before": {
+            "type": "number",
+            "title": "Chi2 Before"
+          },
+          "chi2_after": {
+            "type": "number",
+            "title": "Chi2 After"
+          },
+          "explained": {
+            "type": "boolean",
+            "title": "Explained"
+          },
+          "observations_used": {
+            "type": "integer",
+            "title": "Observations Used"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationOut"
+          },
+          "diagnosis": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diagnosis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_version",
+          "environment",
+          "comparisons",
+          "adjustments",
+          "mass_shift",
+          "volume_shift",
+          "chi2_before",
+          "chi2_after",
+          "explained",
+          "observations_used",
+          "validation",
+          "diagnosis"
+        ],
+        "title": "AnalysisOut"
+      },
+      "AttitudeData": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "attitude",
+            "title": "Kind",
+            "default": "attitude"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/AttitudeReadingIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Readings"
+          },
+          "sigma_deg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sigma Deg",
+            "default": 0.5
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/AddedItemIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "readings"
+        ],
+        "title": "AttitudeData",
+        "description": "P3: actitud en reposo, sumergido (lecturas repetidas)."
+      },
       "AttitudeOut": {
         "properties": {
           "bow_up_deg": {
@@ -2022,6 +2748,28 @@
           "heel_starboard_deg"
         ],
         "title": "AttitudeOut"
+      },
+      "AttitudeReadingIn": {
+        "properties": {
+          "pitch_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Pitch Deg"
+          },
+          "roll_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Roll Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pitch_deg",
+          "roll_deg"
+        ],
+        "title": "AttitudeReadingIn"
       },
       "AuditEventOut": {
         "properties": {
@@ -2328,6 +3076,83 @@
           "compared_fields"
         ],
         "title": "CompareOut"
+      },
+      "ComparisonOut": {
+        "properties": {
+          "quantity": {
+            "$ref": "#/components/schemas/Quantity"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "measurement_id": {
+            "type": "integer",
+            "title": "Measurement Id"
+          },
+          "measured": {
+            "type": "number",
+            "title": "Measured"
+          },
+          "measured_sigma": {
+            "type": "number",
+            "title": "Measured Sigma"
+          },
+          "model": {
+            "type": "number",
+            "title": "Model"
+          },
+          "model_sigma": {
+            "type": "number",
+            "title": "Model Sigma"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          },
+          "z": {
+            "type": "number",
+            "title": "Z"
+          },
+          "significant": {
+            "type": "boolean",
+            "title": "Significant"
+          },
+          "adjusted_model": {
+            "type": "number",
+            "title": "Adjusted Model"
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived"
+          },
+          "with_added_items": {
+            "type": "boolean",
+            "title": "With Added Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity",
+          "label",
+          "unit",
+          "measurement_id",
+          "measured",
+          "measured_sigma",
+          "model",
+          "model_sigma",
+          "difference",
+          "z",
+          "significant",
+          "adjusted_model",
+          "derived",
+          "with_added_items"
+        ],
+        "title": "ComparisonOut"
       },
       "ComponentDiffOut": {
         "properties": {
@@ -3417,6 +4242,35 @@
         ],
         "title": "ContributionOut"
       },
+      "CorrectedIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "adjustments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AdjustmentKey"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjustments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CorrectedIn"
+      },
       "DeriveIn": {
         "properties": {
           "name": {
@@ -3789,6 +4643,101 @@
         ],
         "title": "ImportPreviewOut"
       },
+      "IncliningData": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "inclining",
+            "title": "Kind",
+            "default": "inclining"
+          },
+          "mass_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Mass Kg"
+          },
+          "position_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Position M"
+          },
+          "volume_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Volume M3",
+            "default": 0.0
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/IncliningReadingIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 2,
+            "title": "Readings"
+          },
+          "sigma_deg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sigma Deg",
+            "default": 0.2
+          },
+          "shift_sigma_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Shift Sigma M",
+            "default": 0.002
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/AddedItemIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mass_kg",
+          "position_m",
+          "readings"
+        ],
+        "title": "IncliningData",
+        "description": "P4: inclinación con una masa conocida que se desplaza en X."
+      },
+      "IncliningReadingIn": {
+        "properties": {
+          "shift_m": {
+            "type": "number",
+            "title": "Shift M"
+          },
+          "pitch_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Pitch Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shift_m",
+          "pitch_deg"
+        ],
+        "title": "IncliningReadingIn"
+      },
       "LoginIn": {
         "properties": {
           "username": {
@@ -3810,6 +4759,192 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "MeasurementIn": {
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AirWeightData"
+              },
+              {
+                "$ref": "#/components/schemas/SupportsData"
+              },
+              {
+                "$ref": "#/components/schemas/SubmergedData"
+              },
+              {
+                "$ref": "#/components/schemas/AttitudeData"
+              },
+              {
+                "$ref": "#/components/schemas/IncliningData"
+              }
+            ],
+            "title": "Data",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "air_weight": "#/components/schemas/AirWeightData",
+                "attitude": "#/components/schemas/AttitudeData",
+                "inclining": "#/components/schemas/IncliningData",
+                "submerged": "#/components/schemas/SubmergedData",
+                "supports": "#/components/schemas/SupportsData"
+              }
+            }
+          },
+          "instrument": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Instrument",
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "MeasurementIn"
+      },
+      "MeasurementOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AirWeightData"
+              },
+              {
+                "$ref": "#/components/schemas/SupportsData"
+              },
+              {
+                "$ref": "#/components/schemas/SubmergedData"
+              },
+              {
+                "$ref": "#/components/schemas/AttitudeData"
+              },
+              {
+                "$ref": "#/components/schemas/IncliningData"
+              }
+            ],
+            "title": "Data",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "air_weight": "#/components/schemas/AirWeightData",
+                "attitude": "#/components/schemas/AttitudeData",
+                "inclining": "#/components/schemas/IncliningData",
+                "submerged": "#/components/schemas/SubmergedData",
+                "supports": "#/components/schemas/SupportsData"
+              }
+            }
+          },
+          "instrument": {
+            "type": "string",
+            "title": "Instrument"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "data",
+          "instrument",
+          "notes",
+          "created_by",
+          "created_at"
+        ],
+        "title": "MeasurementOut"
+      },
+      "MeasurementPatch": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AirWeightData"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SupportsData"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SubmergedData"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AttitudeData"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IncliningData"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "air_weight": "#/components/schemas/AirWeightData",
+                    "attitude": "#/components/schemas/AttitudeData",
+                    "inclining": "#/components/schemas/IncliningData",
+                    "submerged": "#/components/schemas/SubmergedData",
+                    "supports": "#/components/schemas/SupportsData"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "instrument": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "MeasurementPatch"
       },
       "Minimize": {
         "type": "string",
@@ -4106,6 +5241,20 @@
           "new_password"
         ],
         "title": "PasswordChangeIn"
+      },
+      "Quantity": {
+        "type": "string",
+        "enum": [
+          "mass",
+          "cg_x",
+          "cg_y",
+          "net_buoyancy",
+          "pitch",
+          "roll",
+          "bg",
+          "volume"
+        ],
+        "title": "Quantity"
       },
       "ResultOut": {
         "properties": {
@@ -4595,6 +5744,32 @@
         "type": "object",
         "title": "RovPatch"
       },
+      "RovTestsOut": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/TestSessionSummary"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "validated": {
+            "type": "boolean",
+            "title": "Validated"
+          },
+          "validated_configurations": {
+            "type": "integer",
+            "title": "Validated Configurations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions",
+          "validated",
+          "validated_configurations"
+        ],
+        "title": "RovTestsOut"
+      },
       "ScenarioIn": {
         "properties": {
           "name": {
@@ -4710,6 +5885,41 @@
         ],
         "title": "Severity"
       },
+      "ShiftOut": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "x_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X M"
+          },
+          "moment_x": {
+            "type": "number",
+            "title": "Moment X"
+          },
+          "centre_shift_x_m": {
+            "type": "number",
+            "title": "Centre Shift X M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "x_m",
+          "moment_x",
+          "centre_shift_x_m"
+        ],
+        "title": "ShiftOut"
+      },
       "SolveOut": {
         "properties": {
           "engine_version": {
@@ -4817,6 +6027,481 @@
         ],
         "title": "Source",
         "description": "Procedencia de un dato."
+      },
+      "SubmergedData": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "submerged",
+            "title": "Kind",
+            "default": "submerged"
+          },
+          "reading_kg": {
+            "type": "number",
+            "title": "Reading Kg"
+          },
+          "sigma_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sigma Kg",
+            "default": 0.005
+          },
+          "sinker_mass_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sinker Mass Kg",
+            "default": 0.0
+          },
+          "sinker_volume_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sinker Volume M3",
+            "default": 0.0
+          },
+          "sinker_sigma_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sinker Sigma Kg",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading_kg"
+        ],
+        "title": "SubmergedData",
+        "description": "P2: pesada sumergida con célula de carga (positiva si tira hacia abajo)."
+      },
+      "SupportIn": {
+        "properties": {
+          "reading_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Reading Kg"
+          },
+          "x_m": {
+            "type": "number",
+            "title": "X M"
+          },
+          "y_m": {
+            "type": "number",
+            "title": "Y M",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading_kg",
+          "x_m"
+        ],
+        "title": "SupportIn"
+      },
+      "SupportsData": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "supports",
+            "title": "Kind",
+            "default": "supports"
+          },
+          "supports": {
+            "items": {
+              "$ref": "#/components/schemas/SupportIn"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Supports"
+          },
+          "sigma_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sigma Kg",
+            "default": 0.01
+          },
+          "position_sigma_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Position Sigma M",
+            "default": 0.002
+          }
+        },
+        "type": "object",
+        "required": [
+          "supports"
+        ],
+        "title": "SupportsData",
+        "description": "P1: pesada sobre 2–6 apoyos en posiciones conocidas."
+      },
+      "TestSessionIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "operator": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Operator",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Location",
+            "default": ""
+          },
+          "water_density_kg_m3": {
+            "type": "number",
+            "exclusiveMaximum": 1100.0,
+            "exclusiveMinimum": 900.0,
+            "title": "Water Density Kg M3"
+          },
+          "water_density_sigma_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Density Sigma Kg M3"
+          },
+          "water_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Temperature C"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "performed_at",
+          "water_density_kg_m3"
+        ],
+        "title": "TestSessionIn"
+      },
+      "TestSessionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "operator": {
+            "type": "string",
+            "title": "Operator"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "configuration_id": {
+            "type": "integer",
+            "title": "Configuration Id"
+          },
+          "configuration_name": {
+            "type": "string",
+            "title": "Configuration Name"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "rov_code": {
+            "type": "string",
+            "title": "Rov Code"
+          },
+          "measurement_count": {
+            "type": "integer",
+            "title": "Measurement Count"
+          },
+          "within_tolerance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Tolerance"
+          },
+          "water_density_kg_m3": {
+            "type": "number",
+            "title": "Water Density Kg M3"
+          },
+          "water_density_sigma_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Density Sigma Kg M3"
+          },
+          "water_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Temperature C"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementOut"
+            },
+            "type": "array",
+            "title": "Measurements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "performed_at",
+          "operator",
+          "location",
+          "configuration_id",
+          "configuration_name",
+          "rov_id",
+          "rov_code",
+          "measurement_count",
+          "within_tolerance",
+          "water_density_kg_m3",
+          "water_density_sigma_kg_m3",
+          "water_temperature_c",
+          "notes",
+          "content_hash",
+          "created_by",
+          "created_at",
+          "measurements"
+        ],
+        "title": "TestSessionOut"
+      },
+      "TestSessionPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "performed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performed At"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "water_density_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1100.0,
+                "exclusiveMinimum": 900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Density Kg M3"
+          },
+          "water_density_sigma_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Density Sigma Kg M3"
+          },
+          "water_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Temperature C"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "TestSessionPatch"
+      },
+      "TestSessionSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "operator": {
+            "type": "string",
+            "title": "Operator"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "configuration_id": {
+            "type": "integer",
+            "title": "Configuration Id"
+          },
+          "configuration_name": {
+            "type": "string",
+            "title": "Configuration Name"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "rov_code": {
+            "type": "string",
+            "title": "Rov Code"
+          },
+          "measurement_count": {
+            "type": "integer",
+            "title": "Measurement Count"
+          },
+          "within_tolerance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Tolerance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "performed_at",
+          "operator",
+          "location",
+          "configuration_id",
+          "configuration_name",
+          "rov_id",
+          "rov_code",
+          "measurement_count",
+          "within_tolerance"
+        ],
+        "title": "TestSessionSummary"
       },
       "UncertaintyOut": {
         "properties": {
@@ -5163,6 +6848,60 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValidationOut": {
+        "properties": {
+          "net_buoyancy_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Buoyancy Ok"
+          },
+          "pitch_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch Ok"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          },
+          "tolerance_net_buoyancy_kg": {
+            "type": "number",
+            "title": "Tolerance Net Buoyancy Kg"
+          },
+          "tolerance_pitch_deg": {
+            "type": "number",
+            "title": "Tolerance Pitch Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_buoyancy_ok",
+          "pitch_ok",
+          "within",
+          "tolerance_net_buoyancy_kg",
+          "tolerance_pitch_deg"
+        ],
+        "title": "ValidationOut"
       }
     }
   }

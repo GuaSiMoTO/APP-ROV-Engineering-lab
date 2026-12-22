@@ -19,8 +19,8 @@ Environment (preajustes de agua)       User, AuditEvent, Attachment
 | `Component` | Ver 3.2 |
 | `ExternalLoad` | `configuration_id`, `name`, `force_z_n`, `point_xyz_m`, `source` |
 | `Environment` | `name`, `water_density_kg_m3`, `temperature_c?`, `salinity?`, `gravity_m_s2`, `source` |
-| `TestSession` | `configuration_id` (**congelada**), `environment`, `date`, `operator`, `location`, `notes` |
-| `Measurement` | `test_session_id`, `kind` (ver 2.8), `value`, `unit`, `sigma`, `instrument`, `setup` (JSON: apoyos, sumidero, δm, δx…), `attachments` |
+| `TestSession` | `configuration_id` (**congelada**), `name`, `performed_at`, `operator`, `location`, agua del ensayo (`water_density_kg_m3`, σ, `water_temperature_c`), `notes`, `content_hash` de la configuración al ensayarla |
+| `Measurement` | `session_id`, `sort_order`, `kind` (`air_weight`, `supports`, `submerged`, `attitude`, `inclining`; ver 2.8), `data` (JSON con las lecturas y sus σ, distinto por `kind`), `instrument`, `notes`. Adjuntos: pendiente (incremento 4) |
 | `Attachment` | `sha256`, `filename`, `mime`, `size`, `uploaded_by/at` (almacenamiento por contenido) |
 | `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `action`, `diff` |
 

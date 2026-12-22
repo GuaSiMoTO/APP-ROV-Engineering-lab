@@ -11,6 +11,7 @@ import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
 import { RovPage } from "./pages/RovPage";
 import { SolverPage } from "./pages/SolverPage";
+import { TestSessionPage } from "./pages/TestSessionPage";
 import { PasswordModal, ROLE_LABEL, UsersPage } from "./pages/UsersPage";
 
 export function App() {
@@ -41,6 +42,7 @@ export function App() {
           <Route path="/configurations/:configId" element={<ConfigurationPage />} />
           <Route path="/configurations/:configId/solver" element={<SolverPage />} />
           <Route path="/comparar" element={<ComparePage />} />
+          <Route path="/ensayos/:sessionId" element={<TestSessionPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
           <Route path="*" element={<Text>Página no encontrada.</Text>} />
         </Routes>

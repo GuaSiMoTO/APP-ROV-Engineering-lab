@@ -16,7 +16,7 @@
 | REF-08 | d_z ≤ 0 | Error crítico de inestabilidad |
 | REF-09 | Masa aparente: m = 2 kg, m_ap = 0,5 kg, ρ = 1000 | V = 1,5 L |
 | REF-10 | Pesada en 2 apoyos: 60 % del peso en x = 0,4 y 40 % en x = −0,2 | CG_x = 0,16 m |
-| REF-11 | Inclinación: δm·δx conocidos, θ medido | d_z coincide con el valor analítico |
+| REF-11 | Inclinación: δm·δx conocidos, θ medido | d_z coincide con el valor analítico (implementada en `test_identification.py`) |
 | REF-12 | Solver sobre un caso con solución analítica única | Encuentra esa solución dentro del incremento discreto |
 | REF-13 | Componente `flooded` | Solo cuenta el volumen del material |
 | REF-14 | Volumen introducido en mm³ en un campo de m³ | Aviso de unidad sospechosa |
@@ -57,4 +57,4 @@ Cada protocolo es un formulario guiado en la sección Ensayos.
 
 ## 5.4 Criterio de "modelo validado" para un ROV
 
-Las tolerancias las fija el experto, por ejemplo: |Δm_eq| < 0,2 kg y |Δpitch| < 1°. El modelo se considera validado si se cumplen en al menos dos ensayos con configuraciones distintas (por ejemplo, antes y después de un cambio de lastre). A partir de ahí, la herramienta puede predecir cambios con confianza, y esa confianza se indica en la interfaz.
+Las tolerancias las fija el experto, por ejemplo: |Δm_eq| < 0,2 kg y |Δpitch| < 1° (son los valores por defecto de la página de ensayo, que se pueden cambiar). El modelo se considera validado si se cumplen en al menos dos ensayos con configuraciones distintas (por ejemplo, antes y después de un cambio de lastre). A partir de ahí, la herramienta puede predecir cambios con confianza, y esa confianza se indica en la interfaz.

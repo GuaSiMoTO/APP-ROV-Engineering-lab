@@ -22,6 +22,7 @@ import {
   IconScale,
   IconDots,
   IconDownload,
+  IconFlask,
   IconFileImport,
   IconHistory,
   IconLock,
@@ -54,6 +55,7 @@ import { notifyError, notifyOk } from "../lib/notify";
 import { useBgMin, useWater } from "../lib/water";
 import { WaterBar } from "../components/WaterBar";
 import { StatusBadge } from "./RovPage";
+import { SessionModal } from "./TestSessionPage";
 
 const NEW_COMPONENT = {
   name: "Nuevo componente",
@@ -81,6 +83,7 @@ export function ConfigurationPage() {
   const [importOpen, importHandlers] = useDisclosure(false);
   const [auditOpen, auditHandlers] = useDisclosure(false);
   const [deriveOpen, deriveHandlers] = useDisclosure(false);
+  const [testOpen, testHandlers] = useDisclosure(false);
 
   const configKey = ["configuration", configId] as const;
   const config = useQuery({ queryKey: configKey, queryFn: () => api.configuration(configId) });
@@ -267,6 +270,17 @@ export function ConfigurationPage() {
           >
             Solver
           </Button>
+          {canEdit && (
+            <Button
+              size="xs"
+              leftSection={<IconFlask size={14} />}
+              variant="default"
+              disabled={data.components.length === 0}
+              onClick={testHandlers.open}
+            >
+              Registrar ensayo
+            </Button>
+          )}
           {data.parent_id && (
             <Button
               size="xs"
@@ -410,6 +424,25 @@ export function ConfigurationPage() {
       />
       <AuditDrawer configId={configId} opened={auditOpen} onClose={auditHandlers.close} />
       <DeriveModal config={data} opened={deriveOpen} onClose={deriveHandlers.close} />
+      <SessionModal
+        opened={testOpen}
+        onClose={testHandlers.close}
+        title="Registrar ensayo"
+        submitLabel="Crear ensayo"
+        warning={
+          data.status === "draft"
+            ? "La configuración se congelará: lo ensayado no puede cambiar. Para probar cambios después, crea una versión a partir de ella."
+            : undefined
+        }
+        onSubmit={(body) =>
+          api.createTestSession(configId, body).then((s) => {
+            testHandlers.close();
+            refresh();
+            void queryClient.invalidateQueries({ queryKey: ["rov-tests"] });
+            navigate(`/ensayos/${s.id}`);
+          })
+        }
+      />
     </Stack>
   );
 }

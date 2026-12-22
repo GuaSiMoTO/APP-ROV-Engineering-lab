@@ -41,6 +41,17 @@ export type ResultSummary = S["ResultSummaryOut"];
 export type ScenarioIn = S["ScenarioIn"];
 export type Comparison = S["CompareOut"];
 export type ComponentDiff = S["ComponentDiffOut"];
+export type TestSession = S["TestSessionOut"];
+export type TestSessionIn = S["TestSessionIn"];
+export type TestSessionSummary = S["TestSessionSummary"];
+export type RovTests = S["RovTestsOut"];
+export type Measurement = S["MeasurementOut"];
+export type MeasurementData = Measurement["data"];
+export type MeasurementKind = MeasurementData["kind"];
+export type Analysis = S["AnalysisOut"];
+export type AnalysisComparison = S["ComparisonOut"];
+export type AnalysisAdjustment = S["AdjustmentOut"];
+export type AddedItem = S["AddedItemIn"];
 export type Vec3 = [number, number, number];
 
 /** Evento que se lanza cuando la API responde 401 (sesión caducada o cerrada). */
@@ -206,6 +217,32 @@ export const api = {
     ),
   createScenario: (configId: number, body: ScenarioIn) =>
     request<Configuration>("POST", `/configurations/${configId}/scenarios`, body),
+
+  rovTests: (rovId: number) => request<RovTests>("GET", `/rovs/${rovId}/test-sessions`),
+  createTestSession: (configId: number, body: TestSessionIn) =>
+    request<TestSession>("POST", `/configurations/${configId}/test-sessions`, body),
+  testSession: (id: number) => request<TestSession>("GET", `/test-sessions/${id}`),
+  updateTestSession: (id: number, body: Partial<TestSessionIn>) =>
+    request<TestSession>("PATCH", `/test-sessions/${id}`, body),
+  deleteTestSession: (id: number) => request<void>("DELETE", `/test-sessions/${id}`),
+  addMeasurement: (sessionId: number, body: { data: MeasurementData; instrument?: string; notes?: string }) =>
+    request<Measurement>("POST", `/test-sessions/${sessionId}/measurements`, body),
+  updateMeasurement: (
+    sessionId: number,
+    id: number,
+    body: { data?: MeasurementData; instrument?: string; notes?: string },
+  ) => request<Measurement>("PATCH", `/test-sessions/${sessionId}/measurements/${id}`, body),
+  deleteMeasurement: (sessionId: number, id: number) =>
+    request<void>("DELETE", `/test-sessions/${sessionId}/measurements/${id}`),
+  analysis: (sessionId: number, tolNetKg: number, tolPitchDeg: number) =>
+    request<Analysis>(
+      "GET",
+      `/test-sessions/${sessionId}/analysis${query({ tol_net_kg: tolNetKg, tol_pitch_deg: tolPitchDeg })}`,
+    ),
+  correctedConfiguration: (
+    sessionId: number,
+    body: { name: string; adjustments?: { component_id: number; variable: AnalysisAdjustment["variable"] }[] },
+  ) => request<Configuration>("POST", `/test-sessions/${sessionId}/corrected-configuration`, body),
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),

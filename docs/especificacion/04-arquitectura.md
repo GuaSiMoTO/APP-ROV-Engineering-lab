@@ -80,7 +80,12 @@ GET/PUT         /api/v1/rovs/{id}/solver-settings           puntos de montaje, m
 POST            /api/v1/configurations/{id}/ballast-solve   → N alternativas (no guarda nada)
 POST            /api/v1/configurations/{id}/scenarios       → escenario (draft hijo) con los cambios de una alternativa
 POST/GET        /api/v1/configurations/{id}/import  |  /export?format=xlsx|csv
-GET/POST        /api/v1/test-sessions  (+ /measurements, /identification)
+GET             /api/v1/rovs/{id}/test-sessions             ensayos del ROV y si el modelo está validado (5.4)
+POST            /api/v1/configurations/{id}/test-sessions   → ensayo (congela la configuración)
+GET/PATCH/DELETE /api/v1/test-sessions/{id}
+POST/PATCH/DELETE /api/v1/test-sessions/{id}/measurements[/{mid}]   P1–P4 (unión por `kind`)
+GET             /api/v1/test-sessions/{id}/analysis?tol_net_kg&tol_pitch_deg   modelo frente a medido y correcciones (2.8)
+POST            /api/v1/test-sessions/{id}/corrected-configuration   → borrador hijo con las correcciones elegidas
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 ```

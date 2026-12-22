@@ -105,3 +105,12 @@ export function fmtQ(
   if (valueSi === null || valueSi === undefined) return "—";
   return fmt(toDisplay(valueSi, quantity), decimals, opts);
 }
+
+/** «0,25» o «0.25» → 0.25; null si está vacío; NaN si todavía no es un número («-», «5,»…). */
+export function parseTyped(v: string | number): number | null {
+  if (typeof v === "number") return v;
+  const t = v.trim();
+  if (t === "") return null;
+  if (!/^[-+]?\d*[.,]?\d*$/.test(t) || /^[-+]?[.,]?$/.test(t)) return Number.NaN;
+  return Number(t.replace(",", "."));
+}

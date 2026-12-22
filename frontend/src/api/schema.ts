@@ -257,6 +257,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rovs/{rov_id}/test-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rov Test Sessions */
+        get: operations["rov_test_sessions_api_v1_rovs__rov_id__test_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/test-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Test Session
+         * @description Nuevo ensayo. La configuración ensayada queda congelada (spec §2.8 y §3).
+         */
+        post: operations["create_test_session_api_v1_configurations__config_id__test_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Test Session */
+        get: operations["get_test_session_api_v1_test_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Test Session
+         * @description Borra el ensayo y sus mediciones. La configuración sigue congelada.
+         */
+        delete: operations["delete_test_session_api_v1_test_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Test Session */
+        patch: operations["update_test_session_api_v1_test_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Measurement */
+        post: operations["add_measurement_api_v1_test_sessions__session_id__measurements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}/measurements/{measurement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Measurement */
+        delete: operations["delete_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Measurement */
+        patch: operations["update_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analysis */
+        get: operations["analysis_api_v1_test_sessions__session_id__analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}/corrected-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corrected Configuration
+         * @description Versión en borrador con las correcciones de la identificación (marcadas como estimadas).
+         */
+        post: operations["corrected_configuration_api_v1_test_sessions__session_id__corrected_configuration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -614,6 +745,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddedItemIn */
+        AddedItemIn: {
+            /**
+             * Name
+             * @default peso
+             */
+            name: string;
+            /** Mass Kg */
+            mass_kg: number;
+            /**
+             * Volume M3
+             * @default 0
+             */
+            volume_m3: number;
+            /** Position M */
+            position_m: [
+                number,
+                number,
+                number
+            ];
+        };
         /** AdditionIn */
         AdditionIn: {
             point: components["schemas"]["MountPointIn"];
@@ -629,6 +781,56 @@ export interface components {
             mass_kg: number;
             /** Volume M3 */
             volume_m3: number;
+        };
+        /** AdjustmentKey */
+        AdjustmentKey: {
+            /** Component Id */
+            component_id: number;
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "mass" | "volume" | "x" | "y" | "z";
+        };
+        /** AdjustmentOut */
+        AdjustmentOut: {
+            /** Component Id */
+            component_id: number;
+            /** Component Name */
+            component_name: string;
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "mass" | "volume" | "x" | "y" | "z";
+            /** Nominal */
+            nominal: number;
+            /** Shift */
+            shift: number;
+            /** Prior Sigma */
+            prior_sigma: number;
+            /** Posterior Sigma */
+            posterior_sigma: number;
+            /** Score */
+            score: number;
+        };
+        /**
+         * AirWeightData
+         * @description P1: pesada en aire del ROV completo.
+         */
+        AirWeightData: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "air_weight";
+            /** Mass Kg */
+            mass_kg: number;
+            /**
+             * Sigma Kg
+             * @default 0.01
+             */
+            sigma_kg: number;
         };
         /** AlternativeOut */
         AlternativeOut: {
@@ -646,12 +848,62 @@ export interface components {
             /** Changes */
             changes: number;
         };
+        /** AnalysisOut */
+        AnalysisOut: {
+            /** Engine Version */
+            engine_version: string;
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Comparisons */
+            comparisons: components["schemas"]["ComparisonOut"][];
+            /** Adjustments */
+            adjustments: components["schemas"]["AdjustmentOut"][];
+            mass_shift: components["schemas"]["ShiftOut"];
+            volume_shift: components["schemas"]["ShiftOut"];
+            /** Chi2 Before */
+            chi2_before: number;
+            /** Chi2 After */
+            chi2_after: number;
+            /** Explained */
+            explained: boolean;
+            /** Observations Used */
+            observations_used: number;
+            validation: components["schemas"]["ValidationOut"];
+            /** Diagnosis */
+            diagnosis: string[];
+        };
+        /**
+         * AttitudeData
+         * @description P3: actitud en reposo, sumergido (lecturas repetidas).
+         */
+        AttitudeData: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "attitude";
+            /** Readings */
+            readings: components["schemas"]["AttitudeReadingIn"][];
+            /**
+             * Sigma Deg
+             * @default 0.5
+             */
+            sigma_deg: number;
+            /** Added */
+            added?: components["schemas"]["AddedItemIn"][];
+        };
         /** AttitudeOut */
         AttitudeOut: {
             /** Bow Up Deg */
             bow_up_deg: number;
             /** Heel Starboard Deg */
             heel_starboard_deg: number;
+        };
+        /** AttitudeReadingIn */
+        AttitudeReadingIn: {
+            /** Pitch Deg */
+            pitch_deg: number;
+            /** Roll Deg */
+            roll_deg: number;
         };
         /** AuditEventOut */
         AuditEventOut: {
@@ -763,6 +1015,36 @@ export interface components {
             components: components["schemas"]["ComponentDiffOut"][];
             /** Compared Fields */
             compared_fields: string[];
+        };
+        /** ComparisonOut */
+        ComparisonOut: {
+            quantity: components["schemas"]["Quantity"];
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Measurement Id */
+            measurement_id: number;
+            /** Measured */
+            measured: number;
+            /** Measured Sigma */
+            measured_sigma: number;
+            /** Model */
+            model: number;
+            /** Model Sigma */
+            model_sigma: number;
+            /** Difference */
+            difference: number;
+            /** Z */
+            z: number;
+            /** Significant */
+            significant: boolean;
+            /** Adjusted Model */
+            adjusted_model: number;
+            /** Derived */
+            derived: boolean;
+            /** With Added Items */
+            with_added_items: boolean;
         };
         /** ComponentDiffOut */
         ComponentDiffOut: {
@@ -1119,6 +1401,13 @@ export interface components {
             /** Heel Moment Nm */
             heel_moment_nm: number;
         };
+        /** CorrectedIn */
+        CorrectedIn: {
+            /** Name */
+            name: string;
+            /** Adjustments */
+            adjustments?: components["schemas"]["AdjustmentKey"][] | null;
+        };
         /** DeriveIn */
         DeriveIn: {
             /** Name */
@@ -1241,12 +1530,101 @@ export interface components {
             external_loads: components["schemas"]["ExternalLoadFields"][];
             result: components["schemas"]["ResultOut"] | null;
         };
+        /**
+         * IncliningData
+         * @description P4: inclinación con una masa conocida que se desplaza en X.
+         */
+        IncliningData: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "inclining";
+            /** Mass Kg */
+            mass_kg: number;
+            /** Position M */
+            position_m: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Volume M3
+             * @default 0
+             */
+            volume_m3: number;
+            /** Readings */
+            readings: components["schemas"]["IncliningReadingIn"][];
+            /**
+             * Sigma Deg
+             * @default 0.2
+             */
+            sigma_deg: number;
+            /**
+             * Shift Sigma M
+             * @default 0.002
+             */
+            shift_sigma_m: number;
+            /** Added */
+            added?: components["schemas"]["AddedItemIn"][];
+        };
+        /** IncliningReadingIn */
+        IncliningReadingIn: {
+            /** Shift M */
+            shift_m: number;
+            /** Pitch Deg */
+            pitch_deg: number;
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
             username: string;
             /** Password */
             password: string;
+        };
+        /** MeasurementIn */
+        MeasurementIn: {
+            /** Data */
+            data: components["schemas"]["AirWeightData"] | components["schemas"]["SupportsData"] | components["schemas"]["SubmergedData"] | components["schemas"]["AttitudeData"] | components["schemas"]["IncliningData"];
+            /**
+             * Instrument
+             * @default
+             */
+            instrument: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** MeasurementOut */
+        MeasurementOut: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Data */
+            data: components["schemas"]["AirWeightData"] | components["schemas"]["SupportsData"] | components["schemas"]["SubmergedData"] | components["schemas"]["AttitudeData"] | components["schemas"]["IncliningData"];
+            /** Instrument */
+            instrument: string;
+            /** Notes */
+            notes: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MeasurementPatch */
+        MeasurementPatch: {
+            /** Data */
+            data?: (components["schemas"]["AirWeightData"] | components["schemas"]["SupportsData"] | components["schemas"]["SubmergedData"] | components["schemas"]["AttitudeData"] | components["schemas"]["IncliningData"]) | null;
+            /** Instrument */
+            instrument?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * Minimize
@@ -1375,6 +1753,11 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * Quantity
+         * @enum {string}
+         */
+        Quantity: "mass" | "cg_x" | "cg_y" | "net_buoyancy" | "pitch" | "roll" | "bg" | "volume";
         /** ResultOut */
         ResultOut: {
             /** Engine Version */
@@ -1543,6 +1926,15 @@ export interface components {
             /** Frame Origin Description */
             frame_origin_description?: string | null;
         };
+        /** RovTestsOut */
+        RovTestsOut: {
+            /** Sessions */
+            sessions: components["schemas"]["TestSessionSummary"][];
+            /** Validated */
+            validated: boolean;
+            /** Validated Configurations */
+            validated_configurations: number;
+        };
         /** ScenarioIn */
         ScenarioIn: {
             /** Name */
@@ -1590,6 +1982,17 @@ export interface components {
          * @enum {string}
          */
         Severity: "info" | "warning" | "critical";
+        /** ShiftOut */
+        ShiftOut: {
+            /** Total */
+            total: number;
+            /** X M */
+            x_m: number | null;
+            /** Moment X */
+            moment_x: number;
+            /** Centre Shift X M */
+            centre_shift_x_m: number;
+        };
         /** SolveOut */
         SolveOut: {
             /** Engine Version */
@@ -1634,6 +2037,199 @@ export interface components {
          * @enum {string}
          */
         Source: "measured" | "cad" | "solidworks" | "openscad" | "manufacturer" | "estimated";
+        /**
+         * SubmergedData
+         * @description P2: pesada sumergida con célula de carga (positiva si tira hacia abajo).
+         */
+        SubmergedData: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "submerged";
+            /** Reading Kg */
+            reading_kg: number;
+            /**
+             * Sigma Kg
+             * @default 0.005
+             */
+            sigma_kg: number;
+            /**
+             * Sinker Mass Kg
+             * @default 0
+             */
+            sinker_mass_kg: number;
+            /**
+             * Sinker Volume M3
+             * @default 0
+             */
+            sinker_volume_m3: number;
+            /**
+             * Sinker Sigma Kg
+             * @default 0
+             */
+            sinker_sigma_kg: number;
+        };
+        /** SupportIn */
+        SupportIn: {
+            /** Reading Kg */
+            reading_kg: number;
+            /** X M */
+            x_m: number;
+            /**
+             * Y M
+             * @default 0
+             */
+            y_m: number;
+        };
+        /**
+         * SupportsData
+         * @description P1: pesada sobre 2–6 apoyos en posiciones conocidas.
+         */
+        SupportsData: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "supports";
+            /** Supports */
+            supports: components["schemas"]["SupportIn"][];
+            /**
+             * Sigma Kg
+             * @default 0.01
+             */
+            sigma_kg: number;
+            /**
+             * Position Sigma M
+             * @default 0.002
+             */
+            position_sigma_m: number;
+        };
+        /** TestSessionIn */
+        TestSessionIn: {
+            /** Name */
+            name: string;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /**
+             * Operator
+             * @default
+             */
+            operator: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Water Density Kg M3 */
+            water_density_kg_m3: number;
+            /** Water Density Sigma Kg M3 */
+            water_density_sigma_kg_m3?: number | null;
+            /** Water Temperature C */
+            water_temperature_c?: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** TestSessionOut */
+        TestSessionOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /** Operator */
+            operator: string;
+            /** Location */
+            location: string;
+            /** Configuration Id */
+            configuration_id: number;
+            /** Configuration Name */
+            configuration_name: string;
+            /** Rov Id */
+            rov_id: number;
+            /** Rov Code */
+            rov_code: string;
+            /** Measurement Count */
+            measurement_count: number;
+            /** Within Tolerance */
+            within_tolerance: boolean | null;
+            /** Water Density Kg M3 */
+            water_density_kg_m3: number;
+            /** Water Density Sigma Kg M3 */
+            water_density_sigma_kg_m3: number | null;
+            /** Water Temperature C */
+            water_temperature_c: number | null;
+            /** Notes */
+            notes: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Measurements */
+            measurements: components["schemas"]["MeasurementOut"][];
+        };
+        /** TestSessionPatch */
+        TestSessionPatch: {
+            /** Name */
+            name?: string | null;
+            /** Performed At */
+            performed_at?: string | null;
+            /** Operator */
+            operator?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Water Density Kg M3 */
+            water_density_kg_m3?: number | null;
+            /** Water Density Sigma Kg M3 */
+            water_density_sigma_kg_m3?: number | null;
+            /** Water Temperature C */
+            water_temperature_c?: number | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** TestSessionSummary */
+        TestSessionSummary: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /** Operator */
+            operator: string;
+            /** Location */
+            location: string;
+            /** Configuration Id */
+            configuration_id: number;
+            /** Configuration Name */
+            configuration_name: string;
+            /** Rov Id */
+            rov_id: number;
+            /** Rov Code */
+            rov_code: string;
+            /** Measurement Count */
+            measurement_count: number;
+            /** Within Tolerance */
+            within_tolerance: boolean | null;
+        };
         /** UncertaintyOut */
         UncertaintyOut: {
             /** Samples */
@@ -1743,6 +2339,19 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValidationOut */
+        ValidationOut: {
+            /** Net Buoyancy Ok */
+            net_buoyancy_ok: boolean | null;
+            /** Pitch Ok */
+            pitch_ok: boolean | null;
+            /** Within */
+            within: boolean | null;
+            /** Tolerance Net Buoyancy Kg */
+            tolerance_net_buoyancy_kg: number;
+            /** Tolerance Pitch Deg */
+            tolerance_pitch_deg: number;
         };
     };
     responses: never;
@@ -2209,6 +2818,337 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rov_test_sessions_api_v1_rovs__rov_id__test_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RovTestsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_test_session_api_v1_configurations__config_id__test_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_session_api_v1_test_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_test_session_api_v1_test_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_test_session_api_v1_test_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSessionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_measurement_api_v1_test_sessions__session_id__measurements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasurementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasurementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+                measurement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_measurement_api_v1_test_sessions__session_id__measurements__measurement_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+                measurement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasurementPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasurementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analysis_api_v1_test_sessions__session_id__analysis_get: {
+        parameters: {
+            query?: {
+                tol_net_kg?: number;
+                tol_pitch_deg?: number;
+            };
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrected_configuration_api_v1_test_sessions__session_id__corrected_configuration_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectedIn"];
             };
         };
         responses: {

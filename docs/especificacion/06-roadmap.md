@@ -37,9 +37,14 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - Prueba con el 10inchRov provisional (popa caída 11,6° y escora 5,1°): con cuatro puntos de montaje supuestos, la mejor propuesta es 150 g de plomo abajo a proa y 250 g abajo a babor, que lo deja en +0,217 kg, 1,0° y 0,9°. Los puntos son inventados: hacen falta los reales (Q8).
 - **Hecho cuando:** sobre el ROV del caso motivador, el solver propone una corrección que el experto considera montable. Pendiente de Q7 y Q8.
 
-## Incremento 3 — Ensayos e identificación inversa
-- Formularios guiados P1–P5; congelado automático de la configuración ensayada.
-- Tabla modelo frente a medido con significancia; CB medido; diagnóstico de dónde está la discrepancia.
+## Incremento 3 — Ensayos e identificación inversa  🚧 implementado (21/12/2026; falta un ensayo real)
+- ✅ Ensayos por configuración («Registrar ensayo»), que la congelan automáticamente; agua del ensayo (ρ y temperatura), operador y lugar.
+- ✅ Formularios guiados P1 (pesada en aire y en 2–6 apoyos), P2 (sumergida, con sumidero), P3 (actitud, con varias lecturas y los pesos añadidos para el ensayo) y P4 (inclinación con masa conocida). P5 es «Crear versión corregida» o «Crear versión a partir de esta» más un ensayo nuevo sobre ella.
+- ✅ Tabla modelo frente a medido con la σ de cada lado, la diferencia en σ y la marca de significativa (> 2σ); volumen derivado de P1 y P2.
+- ✅ Diagnóstico ([2.8](02-modelo-fisico.md#28-identificación-inversa-a-partir-de-ensayos)): las correcciones más probables de masa, volumen y posición de cada componente, y una «versión corregida» en borrador con las que se marquen.
+- ✅ Validación del modelo según [5.4](05-validacion.md#54-criterio-de-modelo-validado-para-un-rov): dentro o fuera de tolerancia por ensayo y «Modelo validado» en la página del ROV con dos configuraciones distintas dentro de tolerancia.
+- No hecho: el CB no se muestra como una cifra «medida» aparte (queda dentro del ajuste, porque sin P4 no se puede separar de CG_z); adjuntar fotos y vídeo (pasa al incremento 4, con los informes).
+- Con el 10inchRov provisional el diagnóstico dice, con razón, que no se puede localizar nada: la incertidumbre del modelo (cabeceo ± 70° a 2σ) es mayor que cualquier discrepancia. Primero hay que medir las masas reales.
 - **Hecho cuando:** tras un ensayo real, la herramienta localiza la discrepancia y la corrección aplicada lleva el ROV a la tolerancia (criterio de [5.4](05-validacion.md)).
 
 ## Incremento 4 — Informes e historial

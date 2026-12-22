@@ -49,6 +49,10 @@ cd ..\backend
   - Se indican los puntos donde se puede montar lastre o espuma (posición, máximo e incremento) y las piezas que se pueden mover. Se guardan por ROV.
   - Se fija el objetivo: flotabilidad, cabeceo, escora y BG mínimo.
   - Propone las mejores alternativas. Cada una se convierte con un clic en un escenario en borrador, sin tocar la configuración original.
+- **Ensayos** (botón «Registrar ensayo» de una configuración, que la congela):
+  - Se añaden las mediciones con formularios guiados: P1 pesada en aire o en apoyos, P2 pesada sumergida, P3 actitud en reposo y P4 inclinación con masa conocida.
+  - Se ve el modelo frente a lo medido, qué diferencias son significativas y qué datos de los componentes las explican mejor. Con «Crear versión corregida» se aplican en un borrador nuevo.
+  - En la página del ROV aparece «Modelo validado» cuando dos configuraciones distintas quedan dentro de tolerancia.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
 - Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.

@@ -22,6 +22,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { api } from "../api/client";
+import { ValidationBadge } from "./TestSessionPage";
 import { notifyError } from "../lib/notify";
 import { useAuth } from "../lib/auth";
 
@@ -86,10 +87,10 @@ export function RovPage() {
             <Table.Tr>
               <Table.Th w={40} />
               <Table.Th>Configuración</Table.Th>
-              <Table.Th>Estado</Table.Th>
+              <Table.Th w={120}>Estado</Table.Th>
               <Table.Th>Deriva de</Table.Th>
               <Table.Th>Componentes</Table.Th>
-              <Table.Th>Modificada</Table.Th>
+              <Table.Th w={150}>Modificada</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -127,6 +128,7 @@ export function RovPage() {
           </Table.Tbody>
         </Table>
       </Card>
+      <TestsCard rovId={rovId} />
       {configs.length > 1 && (
         <Text size="xs" c="dimmed">
           Marca de 2 a 4 configuraciones para compararlas; la primera que marques es la referencia.
@@ -134,6 +136,78 @@ export function RovPage() {
       )}
       <NewConfigurationModal rovId={rovId} opened={opened} onClose={close} />
     </Stack>
+  );
+}
+
+function TestsCard({ rovId }: { rovId: number }) {
+  const tests = useQuery({ queryKey: ["rov-tests", rovId], queryFn: () => api.rovTests(rovId) });
+  if (!tests.data) return null;
+  const { sessions, validated, validated_configurations: n } = tests.data;
+  return (
+    <Card withBorder p={0}>
+      <Group justify="space-between" p="sm">
+        <div>
+          <Title order={5}>Ensayos</Title>
+          <Text size="xs" c="dimmed">
+            Para registrar uno, abre la configuración ensayada y pulsa «Registrar ensayo».
+          </Text>
+        </div>
+        {sessions.length > 0 &&
+          (validated ? (
+            <Badge color="green">Modelo validado ({n} configuraciones)</Badge>
+          ) : (
+            <Badge color="gray" variant="light">
+              Modelo sin validar ({n} de 2 configuraciones dentro de tolerancia)
+            </Badge>
+          ))}
+      </Group>
+      {sessions.length > 0 && (
+        <Table highlightOnHover verticalSpacing="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Ensayo</Table.Th>
+              <Table.Th>Fecha</Table.Th>
+              <Table.Th>Configuración</Table.Th>
+              <Table.Th>Mediciones</Table.Th>
+              <Table.Th>Resultado</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {sessions.map((s) => (
+              <Table.Tr key={s.id}>
+                <Table.Td>
+                  <Anchor component={Link} to={`/ensayos/${s.id}`} fw={600}>
+                    {s.name}
+                  </Anchor>
+                  {s.operator && (
+                    <Text size="xs" c="dimmed">
+                      {s.operator}
+                      {s.location && ` · ${s.location}`}
+                    </Text>
+                  )}
+                </Table.Td>
+                <Table.Td>{dateFmt.format(new Date(s.performed_at))}</Table.Td>
+                <Table.Td>
+                  <Anchor component={Link} to={`/configurations/${s.configuration_id}`}>
+                    {s.configuration_name}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>{s.measurement_count}</Table.Td>
+                <Table.Td>
+                  {s.within_tolerance === null ? (
+                    <Text size="xs" c="dimmed">
+                      faltan mediciones
+                    </Text>
+                  ) : (
+                    <ValidationBadge within={s.within_tolerance} />
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
+    </Card>
   );
 }
 
