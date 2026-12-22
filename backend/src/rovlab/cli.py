@@ -22,6 +22,7 @@ from rovlab.physics import (
     InputError,
     Notice,
     Severity,
+    Vec3,
     compute,
 )
 from rovlab.physics.depth import at_depth
@@ -411,16 +412,11 @@ def _cmd_step_rules(args: argparse.Namespace) -> int:
 
 def _cmd_step_import(args: argparse.Namespace) -> int:
     from rovlab.cad.frames import AxesError, parse_axes
+    from rovlab.cad.step_import import StepImportOptions, run_step_import
     from rovlab.cad.step_reader import StepError, StepSession
     from rovlab.cad.voxel import VoxelError
-    from rovlab.importers.step_rules import (
-        TYPE_LABEL_ES,
-        components_csv_text,
-        envelope_components,
-        load_rules,
-        resolve,
-        write_text_for_excel,
-    )
+    from rovlab.importers.shapes_file import EXTENSION
+    from rovlab.importers.step_rules import TYPE_LABEL_ES, load_rules, write_text_for_excel
 
     if not 0.05 <= args.malla_mm <= 20:
         print("--malla-mm debe estar entre 0,05 y 20 mm", file=sys.stderr)
@@ -434,28 +430,36 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
     if ruleset.errors:
         _print_issues("Errores en el fichero de reglas:", ruleset.errors)
         return EXIT_INPUT_ERROR
-    origin = tuple(v / 1000 for v in args.origen_mm) if args.origen_mm else (0.0, 0.0, 0.0)
+    origin: Vec3 = (
+        (args.origen_mm[0] / 1000, args.origen_mm[1] / 1000, args.origen_mm[2] / 1000)
+        if args.origen_mm
+        else (0.0, 0.0, 0.0)
+    )
+    options = StepImportOptions(
+        voxel_mm=args.voxel_mm,
+        closing_mm=args.cierre_mm,
+        cell_mm=args.celda_mm,
+        mesh_mm=args.malla_mm,
+        shapes=not args.sin_formas,
+        meshes=not args.sin_mallas,
+    )
 
     session = StepSession(args.modelo, use_cache=not args.sin_cache)
     try:
-        model = session.model()
-        envelopes = {
-            cid: session.envelope(cid, voxel_mm=args.voxel_mm, closing_mm=args.cierre_mm)
-            for cid in envelope_components(model, ruleset.rules)
-        }
-    except (StepError, VoxelError, OSError) as exc:
+        out = run_step_import(session, ruleset.rules, axes, origin, options)
+    except (StepError, VoxelError, InputError, OSError) as exc:
         print(f"No se puede procesar el STEP: {exc}", file=sys.stderr)
         return EXIT_INPUT_ERROR
 
-    result = resolve(model, ruleset.rules, envelopes, axes, origin)  # type: ignore[arg-type]
-    _print_issues("Avisos del STEP:", list(model.warnings))
+    result = out.resolution
+    _print_issues("Avisos del STEP:", out.model_warnings)
     _print_issues("Avisos:", [*ruleset.issues, *result.warnings])
-    if result.errors:
+    if result.errors or out.csv_text is None:
         _print_issues("No se puede generar el CSV; completa las reglas:", result.errors)
         return EXIT_INPUT_ERROR
 
     dest: Path = args.salida or Path(f"{args.modelo.stem}_componentes.csv")
-    write_text_for_excel(dest, components_csv_text(result.components))
+    write_text_for_excel(dest, out.csv_text)
 
     name_w = min(34, max(len("componente"), *(len(c.name) for c in result.components)))
     print(f"{'componente'.ljust(name_w)}  {'tipo':9} {'masa kg':>8} {'vol. L':>8}")
@@ -470,59 +474,24 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
     if result.excluded:
         print(f"Excluidos: {', '.join(result.excluded)}")
     shapes_dest: Path | None = None
-    if not args.sin_formas:
-        from rovlab.importers.shapes_file import EXTENSION, ShapeEntry, write_shapes_file
-
-        entries: list[ShapeEntry] = []
+    if out.shapes_bytes is not None:
         print()
         print("Formas para la flotación en superficie:")
-        try:
-            for c in result.components:
-                if not c.cad_id:
-                    continue
-                shape, broken = session.shape(
-                    c.cad_id,
-                    part_paths=None if c.shape_envelope else c.shape_parts,
-                    envelope=c.shape_envelope,
-                    cell_mm=args.celda_mm,
-                    voxel_mm=args.voxel_mm,
-                    closing_mm=args.cierre_mm,
-                    axes=axes,
-                    origin_cad_m=origin,  # type: ignore[arg-type]
-                )
-                mesh = None
-                if not args.sin_mallas:
-                    mesh = session.display_mesh(
-                        c.cad_id,
-                        axes=axes,
-                        origin_cad_m=origin,  # type: ignore[arg-type]
-                        grid_mm=args.malla_mm,
-                    )
-                entries.append(ShapeEntry(c.name, shape, mesh))
-                ratio = shape.volume_m3 / c.volume_m3 if c.volume_m3 > 0 else 1.0
-                flag = "" if abs(ratio - 1) <= 0.1 else "  ← difiere del volumen del CSV"
-                note = f"; {broken} columnas sin cerrar descartadas" if broken else ""
-                tris = f"  {mesh.triangle_count:>7} triángulos" if mesh is not None else ""
-                print(
-                    f"  {c.name[:name_w].ljust(name_w)}  {len(shape.weights_m3):>7} celdas  "
-                    f"{num(shape.volume_m3 * 1000, 3):>8} L{tris}{note}{flag}"
-                )
-        except (StepError, VoxelError, InputError, OSError) as exc:
-            print(f"No se pueden generar las formas: {exc}", file=sys.stderr)
-            return EXIT_INPUT_ERROR
+        for info in out.shapes:
+            ratio = info.volume_m3 / info.csv_volume_m3 if info.csv_volume_m3 > 0 else 1.0
+            flag = "" if abs(ratio - 1) <= 0.1 else "  ← difiere del volumen del CSV"
+            note = (
+                f"; {info.broken_columns} columnas sin cerrar descartadas"
+                if info.broken_columns
+                else ""
+            )
+            tris = f"  {info.triangles:>7} triángulos" if info.triangles is not None else ""
+            print(
+                f"  {info.name[:name_w].ljust(name_w)}  {info.cells:>7} celdas  "
+                f"{num(info.volume_m3 * 1000, 3):>8} L{tris}{note}{flag}"
+            )
         shapes_dest = dest.with_suffix(EXTENSION)
-        write_shapes_file(
-            shapes_dest,
-            entries,
-            {
-                "step": args.modelo.name,
-                "sha256": session.sha256,
-                "axes": axes.spec,
-                "origin_m": list(origin),
-                "cell_mm": args.celda_mm,
-                "mesh_grid_mm": None if args.sin_mallas else args.malla_mm,
-            },
-        )
+        shapes_dest.write_bytes(out.shapes_bytes)
 
     print()
     print(f"CSV de componentes: {dest}")

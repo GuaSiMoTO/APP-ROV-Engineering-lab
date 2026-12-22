@@ -25,10 +25,12 @@ from rovlab.api import (
     library,
     reports,
     scenarios,
+    step_models,
     surface,
     viewer,
 )
 from rovlab.api.routes import public_router, router
+from rovlab.api.step_jobs import StepJobs
 from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentStore, sync_attachments
 from rovlab.db.backup import DAILY, backup_database, last_backup, mirror, prune
 from rovlab.db.migrate import database_file
@@ -113,6 +115,9 @@ def create_app(
         if backups is not None and db_file is not None:
             task = asyncio.create_task(_backup_loop(db_file, backups))
         yield
+        jobs: StepJobs | None = getattr(_app.state, "step_jobs", None)
+        if jobs is not None:
+            jobs.shutdown()
         if task is not None:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -132,6 +137,11 @@ def create_app(
     root = data_dir if data_dir is not None else (db_file.parent if db_file else None)
     app.state.attachments = None if root is None else AttachmentStore(root / ATTACHMENTS_DIRNAME)
     app.state.backups = backups
+    app.state.step_jobs = (
+        None
+        if root is None
+        else StepJobs(root / step_models.CACHE_DIRNAME / step_models.WORK_DIRNAME)
+    )
     app.include_router(public_router)
     app.include_router(auth.router)
     app.include_router(admin.router)
@@ -142,6 +152,7 @@ def create_app(
     app.include_router(surface.router)
     app.include_router(library.router)
     app.include_router(viewer.router)
+    app.include_router(step_models.router)
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

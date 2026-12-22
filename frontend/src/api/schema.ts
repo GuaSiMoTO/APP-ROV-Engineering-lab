@@ -835,6 +835,271 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rovs/{rov_id}/step-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Step Models */
+        get: operations["list_step_models_api_v1_rovs__rov_id__step_models_get"];
+        put?: never;
+        /**
+         * Upload Step Model
+         * @description Sube un STEP (hasta 1 GB) y lo lee en segundo plano. Toma las reglas, los ejes y el
+         *     origen del STEP anterior del mismo ROV, si lo hay.
+         */
+        post: operations["upload_step_model_api_v1_rovs__rov_id__step_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Step Model */
+        get: operations["get_step_model_api_v1_step_models__step_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Step Model */
+        delete: operations["delete_step_model_api_v1_step_models__step_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze Step Model
+         * @description Vuelve a leer el STEP (si la lectura anterior falló o se canceló).
+         */
+        post: operations["analyze_step_model_api_v1_step_models__step_id__analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Step Settings */
+        put: operations["save_step_settings_api_v1_step_models__step_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Step */
+        post: operations["preview_step_api_v1_step_models__step_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/rules-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Step Rules Template
+         * @description Una fila por componente distinto y por pieza de subconjunto (como `rovlab reglas-step`).
+         */
+        get: operations["step_rules_template_api_v1_step_models__step_id__rules_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/missing-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step Missing Rules
+         * @description Filas para los componentes y las piezas que aún no tienen regla.
+         */
+        post: operations["step_missing_rules_api_v1_step_models__step_id__missing_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-rules/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse Rules File
+         * @description Lee un CSV de reglas (el de `rovlab importar-step --reglas`) como filas de la tabla.
+         */
+        post: operations["parse_rules_file_api_v1_step_rules_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/rules.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Rules */
+        get: operations["download_rules_api_v1_step_models__step_id__rules_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/result.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Result Csv */
+        get: operations["download_result_csv_api_v1_step_models__step_id__result_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/result.rovformas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Result Shapes */
+        get: operations["download_result_shapes_api_v1_step_models__step_id__result_rovformas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Step
+         * @description Guarda los ajustes y genera en segundo plano el CSV de componentes y las formas.
+         */
+        post: operations["generate_step_api_v1_step_models__step_id__generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Step Job */
+        get: operations["step_job_api_v1_step_models__step_id__job_get"];
+        put?: never;
+        post?: never;
+        /** Cancel Step Job */
+        delete: operations["cancel_step_job_api_v1_step_models__step_id__job_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/step-models/{step_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Step Result
+         * @description Pone los componentes generados (con sus formas y mallas) en un borrador o en una
+         *     configuración nueva. En un borrador se reemplazan los componentes; las cargas externas
+         *     se conservan.
+         */
+        post: operations["apply_step_result_api_v1_step_models__step_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -1318,6 +1583,18 @@ export interface components {
             /** Diagnosis */
             diagnosis: string[];
         };
+        /** ApplyIn */
+        ApplyIn: {
+            /** Configuration Id */
+            configuration_id?: number | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
         /** AttachmentOut */
         AttachmentOut: {
             /** Id */
@@ -1472,6 +1749,14 @@ export interface components {
              */
             file: string;
         };
+        /** Body_parse_rules_file_api_v1_step_rules_parse_post */
+        Body_parse_rules_file_api_v1_step_rules_parse_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post */
         Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post: {
             /**
@@ -1484,6 +1769,34 @@ export interface components {
              * @default
              */
             caption: string;
+        };
+        /** Body_upload_step_model_api_v1_rovs__rov_id__step_models_post */
+        Body_upload_step_model_api_v1_rovs__rov_id__step_models_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** CadComponentOut */
+        CadComponentOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Volume M3 */
+            volume_m3: number;
+            /** Parts */
+            parts: components["schemas"]["CadPartOut"][];
+        };
+        /** CadPartOut */
+        CadPartOut: {
+            /** Path */
+            path: string;
+            /** Count */
+            count: number;
+            /** Volume M3 */
+            volume_m3: number;
         };
         /**
          * CatalogItemIn
@@ -2325,6 +2638,33 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** JobOut */
+        JobOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "analyze" | "generate";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "done" | "error" | "cancelled";
+            /** Message */
+            message: string;
+            /** Stage Label */
+            stage_label: string;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Error */
+            error: string | null;
+            /** Log */
+            log: string[];
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
@@ -2581,12 +2921,81 @@ export interface components {
             /** @default combined */
             minimize: components["schemas"]["Minimize"];
         };
+        /** ParsedRulesOut */
+        ParsedRulesOut: {
+            /** Rows */
+            rows: components["schemas"]["RuleRow"][];
+            /** Issues */
+            issues: components["schemas"]["PreviewIssue"][];
+        };
         /** PasswordChangeIn */
         PasswordChangeIn: {
             /** Current Password */
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PreviewComponent */
+        PreviewComponent: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            rule: components["schemas"]["RuleRef"] | null;
+            /** Kind */
+            kind: string | null;
+            /** Volume Mode */
+            volume_mode: string | null;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /** Mass Source */
+            mass_source: string | null;
+            /** Volume M3 */
+            volume_m3: number | null;
+            /** Volume Pending */
+            volume_pending: boolean;
+            /** Cg Mm */
+            cg_mm: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Cb Mm */
+            cb_mm: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Notes */
+            notes: string;
+            /** Errors */
+            errors: string[];
+            /** Parts */
+            parts: components["schemas"]["PreviewPart"][];
+        };
+        /** PreviewIssue */
+        PreviewIssue: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "error" | "warning";
+            /** Message */
+            message: string;
+            /** Row */
+            row?: number | null;
+        };
+        /** PreviewPart */
+        PreviewPart: {
+            /** Path */
+            path: string;
+            /** Count */
+            count: number;
+            /** Volume M3 */
+            volume_m3: number;
+            rule: components["schemas"]["RuleRef"] | null;
+            /** Excluded */
+            excluded: boolean;
         };
         /**
          * Quantity
@@ -2891,6 +3300,62 @@ export interface components {
             /** Validated Configurations */
             validated_configurations: number;
         };
+        /** RuleRef */
+        RuleRef: {
+            /** Row */
+            row: number;
+            /** Pattern */
+            pattern: string;
+        };
+        /**
+         * RuleRow
+         * @description Una fila del fichero de reglas, con los valores como texto (coma decimal). Una fila
+         *     cuyo patrón empieza por # es un comentario.
+         */
+        RuleRow: {
+            /**
+             * Patron
+             * @default
+             */
+            patron: string;
+            /**
+             * Tipo
+             * @default
+             */
+            tipo: string;
+            /**
+             * Volumen
+             * @default
+             */
+            volumen: string;
+            /**
+             * Masa
+             * @description kg
+             * @default
+             */
+            masa: string;
+            /**
+             * Densidad
+             * @description kg/m³
+             * @default
+             */
+            densidad: string;
+            /**
+             * Fuente Masa
+             * @default
+             */
+            fuente_masa: string;
+            /**
+             * Grupo
+             * @default
+             */
+            grupo: string;
+            /**
+             * Notas
+             * @default
+             */
+            notas: string;
+        };
         /** ScenarioIn */
         ScenarioIn: {
             /** Name */
@@ -3022,6 +3487,193 @@ export interface components {
          * @enum {string}
          */
         Source: "measured" | "cad" | "solidworks" | "openscad" | "manufacturer" | "estimated";
+        /** StepModelOut */
+        StepModelOut: {
+            /** Id */
+            id: number;
+            /** Rov Id */
+            rov_id: number;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Uploaded By */
+            uploaded_by: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Analyzed */
+            analyzed: boolean;
+            /** Components */
+            components: number | null;
+            /** Result At */
+            result_at: string | null;
+            /** Result Ok */
+            result_ok: boolean;
+            /** Result Current */
+            result_current: boolean;
+            job: components["schemas"]["JobOut"] | null;
+            settings: components["schemas"]["StepSettings"];
+            /** Cad Components */
+            cad_components: components["schemas"]["CadComponentOut"][];
+            /** Cad Warnings */
+            cad_warnings: string[];
+            /** Root Name */
+            root_name: string;
+            result: components["schemas"]["StepResultOut"] | null;
+        };
+        /** StepModelSummary */
+        StepModelSummary: {
+            /** Id */
+            id: number;
+            /** Rov Id */
+            rov_id: number;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Uploaded By */
+            uploaded_by: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Analyzed */
+            analyzed: boolean;
+            /** Components */
+            components: number | null;
+            /** Result At */
+            result_at: string | null;
+            /** Result Ok */
+            result_ok: boolean;
+            /** Result Current */
+            result_current: boolean;
+            job: components["schemas"]["JobOut"] | null;
+        };
+        /** StepOptions */
+        StepOptions: {
+            /**
+             * Voxel Mm
+             * @default 1
+             */
+            voxel_mm: number;
+            /**
+             * Closing Mm
+             * @default 3
+             */
+            closing_mm: number;
+            /**
+             * Cell Mm
+             * @default 4
+             */
+            cell_mm: number;
+            /**
+             * Mesh Mm
+             * @default 1
+             */
+            mesh_mm: number;
+            /**
+             * Shapes
+             * @default true
+             */
+            shapes: boolean;
+            /**
+             * Meshes
+             * @default true
+             */
+            meshes: boolean;
+        };
+        /** StepPreviewOut */
+        StepPreviewOut: {
+            /** Issues */
+            issues: components["schemas"]["PreviewIssue"][];
+            /** Components */
+            components: components["schemas"]["PreviewComponent"][];
+            /** Included */
+            included: number;
+            /** Excluded */
+            excluded: number;
+            /** Mass Kg */
+            mass_kg: number;
+            /** Volume M3 */
+            volume_m3: number;
+            /** Pending Envelopes */
+            pending_envelopes: number;
+            /** Ok */
+            ok: boolean;
+        };
+        /** StepResultOut */
+        StepResultOut: {
+            /**
+             * Components
+             * @default 0
+             */
+            components: number;
+            /**
+             * Mass Kg
+             * @default 0
+             */
+            mass_kg: number;
+            /**
+             * Volume M3
+             * @default 0
+             */
+            volume_m3: number;
+            /** Excluded */
+            excluded?: string[];
+            /** Warnings */
+            warnings?: string[];
+            /** Errors */
+            errors?: string[];
+            /**
+             * Shapes
+             * @default 0
+             */
+            shapes: number;
+            /**
+             * Triangles
+             * @default 0
+             */
+            triangles: number;
+            /**
+             * Has Shapes
+             * @default false
+             */
+            has_shapes: boolean;
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+        };
+        /** StepSettings */
+        StepSettings: {
+            /** Rules */
+            rules?: components["schemas"]["RuleRow"][];
+            /**
+             * Axes
+             * @description p. ej. 'z,x,y'
+             * @default
+             */
+            axes: string;
+            /**
+             * Origin Mm
+             * @default [
+             *       0,
+             *       0,
+             *       0
+             *     ]
+             */
+            origin_mm: [
+                number,
+                number,
+                number
+            ];
+            options?: components["schemas"]["StepOptions"];
+        };
         /**
          * SubmergedData
          * @description P2: pesada sumergida con célula de carga (positiva si tira hacia abajo).
@@ -5294,6 +5946,555 @@ export interface operations {
                 };
                 content: {
                     "model/gltf-binary": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_step_models_api_v1_rovs__rov_id__step_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepModelSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_step_model_api_v1_rovs__rov_id__step_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_step_model_api_v1_rovs__rov_id__step_models_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_step_model_api_v1_step_models__step_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_step_model_api_v1_step_models__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_step_model_api_v1_step_models__step_id__analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_step_settings_api_v1_step_models__step_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_step_api_v1_step_models__step_id__preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_rules_template_api_v1_step_models__step_id__rules_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_missing_rules_api_v1_step_models__step_id__missing_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_rules_file_api_v1_step_rules_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_parse_rules_file_api_v1_step_rules_parse_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedRulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_rules_api_v1_step_models__step_id__rules_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_result_csv_api_v1_step_models__step_id__result_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_result_shapes_api_v1_step_models__step_id__result_rovformas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_step_api_v1_step_models__step_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_job_api_v1_step_models__step_id__job_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_step_job_api_v1_step_models__step_id__job_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_step_result_api_v1_step_models__step_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationOut"];
                 };
             };
             /** @description Validation Error */

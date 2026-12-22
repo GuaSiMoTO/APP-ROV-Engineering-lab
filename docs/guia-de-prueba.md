@@ -45,7 +45,20 @@ Si un número no coincide, apúntalo con una captura: es justo lo que hay que re
 
 ## 3. Con el STEP (opcional)
 
-Para la flotación en superficie y el 3D con las formas reales hace falta el STEP y el extra `cad` del backend:
+Para la flotación en superficie y el 3D con las formas reales hace falta el STEP y el extra `cad` del backend.
+
+**Desde la web (lo normal):**
+
+| Paso | Qué haces | Qué deberías ver |
+|---|---|---|
+| 1 | En la página del ROV, «Modelos CAD (STEP)» → «Subir STEP» y elige `10inchRov.STEP`. | La barra de subida y, después, la página del STEP «leyendo el STEP…». Tarda unos 2,5 minutos y puedes salir mientras. |
+| 2 | Cuando termina. | «26 componentes · ensamblaje «10inchRov»», los ejes y la tabla de reglas vacía. En «Lo que saldría», todos «sin regla». |
+| 3 | «Cargar CSV de reglas» con `data/10inchRov/10inchRov_reglas_provisional.csv`, y los ejes X proa = +Z, Y babor = +X, Z arriba = +Y. | «Listo para generar». Cada componente dice qué fila le encaja (un clic la marca en la tabla), y el POD se despliega con sus 13 piezas. El volumen sale con *: las envolventes aún no están calculadas. |
+| 4 | «Añadir las que faltan». | «No hay componentes ni piezas sin regla». Prueba a borrar la fila de `Bateria _Simu`: la batería pasa a «sin regla», y al volver a pulsar se añade su fila al final. |
+| 5 | «Generar componentes y formas». | La barra de progreso con lo que va haciendo. Unos 8 minutos la primera vez. Al terminar: 25 componentes (+1 excluido), 16,516 kg, 17,129 L, 24 formas y unos 277 000 triángulos, «al día». |
+| 6 | «Crear configuración». | Una configuración nueva con +0,581 kg en agua dulce, 11,6° de proa arriba y 5,1° de escora, igual que el CSV provisional, ya con las formas: «Flotando en superficie» y la vista 3D con la malla del CAD funcionan sin importar nada más. |
+
+**Desde la línea de comandos**, con el mismo resultado:
 
 ```powershell
 cd backend

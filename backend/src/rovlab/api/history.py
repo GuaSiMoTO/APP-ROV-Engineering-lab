@@ -120,6 +120,10 @@ def _title(
                 return "edit", f"{name}: formas de {n} componentes importadas"
             case "shapes_removed":
                 return "edit", f"{name}: formas quitadas"
+            case "step_import":
+                n = d.get("components", 0)
+                step = d.get("filename", "")
+                return "edit", f"{name}: {n} componentes importados del STEP «{step}»"
             case "delete":
                 return "configuration", f"Configuración «{d.get('name', config_name)}» borrada"
             case _:
@@ -133,6 +137,17 @@ def _title(
                 return "test_session", f"Ensayo «{s}» borrado"
             case _:
                 return "test_session", f"Ensayo «{s}»: datos cambiados"
+    if e.entity == "step_model":
+        file = d.get("filename", "")
+        match e.action:
+            case "create":
+                return "other", f"STEP «{file}» subido"
+            case "generate":
+                return "other", f"STEP «{file}»: componentes y formas generados"
+            case "delete":
+                return "other", f"STEP «{file}» borrado"
+            case _:
+                return "other", f"STEP «{file}» cambiado"
     if e.entity == "report":
         verb = "borrado" if e.action == "delete" else "generado"
         return "report", f"Informe «{d.get('title', '')}» {verb}"

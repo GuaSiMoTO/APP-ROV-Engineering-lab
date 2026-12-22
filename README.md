@@ -64,6 +64,7 @@ cd ..\backend
   - al pulsar una pieza se selecciona en la tabla;
   - el botón «.glb» descarga el modelo para otros visores.
 - **Solver en 3D:** el botón «Ver en 3D» de cada propuesta anima el ROV de cómo está a cómo queda con el lastre o la espuma.
+- **Modelos CAD (STEP)** (página del ROV): subir el STEP de SolidWorks, completar las reglas con la previsualización al momento, generar los componentes, las formas y la malla del CAD en segundo plano, y aplicarlos a una configuración. Sin consola.
 - **Flotando en superficie** (tarjeta de la configuración): con las formas importadas del `.rovformas`, calcula el trimado y la escora flotando, lo que sobresale del agua, el GM transversal y longitudinal y qué componentes quedan fuera, con las siluetas y la línea de agua. Sale también en el informe de configuración.
 - **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
@@ -105,6 +106,17 @@ cd backend
 ```
 
 ## Importar un STEP de SolidWorks
+
+**Desde la web (incremento 11):** en la página del ROV, tarjeta «Modelos CAD (STEP)», pulsa «Subir STEP». El servidor lo lee en segundo plano (unos 2,5 minutos con el 10inchRov). Después:
+
+1. Elige los ejes: qué eje del CAD es X proa, Y babor y Z arriba.
+2. Completa las reglas en la tabla, o carga un CSV de reglas de la CLI. «Añadir las que faltan» crea una fila por cada componente o pieza sin regla, y «Lo que saldría» muestra al momento qué fila encaja con cada uno y qué falta.
+3. Pulsa «Generar componentes y formas» (unos 8 minutos la primera vez).
+4. Aplica el resultado a una configuración nueva o a un borrador. Entran los componentes, las formas y la malla del CAD.
+
+Hace falta el extra `cad` instalado en el servidor ([ADR 0008](docs/decisions/0008-step-desde-la-web.md)).
+
+**Desde la línea de comandos**, con el mismo resultado:
 
 ```powershell
 # 1. Plantilla de reglas: una fila por componente y por pieza de cada subconjunto

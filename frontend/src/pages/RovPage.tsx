@@ -35,6 +35,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { api, type TimelineEntry } from "../api/client";
+import { StepModelsCard } from "../components/StepModelsCard";
 import { ReportKindBadge } from "./ReportPage";
 import { ValidationBadge } from "./TestSessionPage";
 import { notifyError } from "../lib/notify";
@@ -180,6 +181,7 @@ export function RovPage() {
           </Table.Tbody>
         </Table>
       </Card>
+      <StepModelsCard rovId={rovId} />
       <TestsCard rovId={rovId} />
       <ReportsCard rovId={rovId} />
       <TimelineCard rovId={rovId} />

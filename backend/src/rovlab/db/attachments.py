@@ -19,7 +19,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rovlab.db.models import Attachment, CatalogItem, ComponentRow, Report
+from rovlab.db.models import Attachment, CatalogItem, ComponentRow, Report, StepModel
 
 ATTACHMENTS_DIRNAME = "attachments"
 CHUNK = 1024 * 1024
@@ -98,7 +98,8 @@ class AttachmentStore:
 
 
 def unreferenced(session: Session, sha256s: set[str]) -> set[str]:
-    """De `sha256s`, los que ya no usa ningún adjunto, informe ni forma (se pueden borrar)."""
+    """De `sha256s`, los que ya no usa ningún adjunto, informe, forma ni STEP (se pueden
+    borrar)."""
     if not sha256s:
         return set()
     used = set(session.scalars(select(Attachment.sha256).where(Attachment.sha256.in_(sha256s))))
@@ -118,6 +119,13 @@ def unreferenced(session: Session, sha256s: set[str]) -> set[str]:
         select(CatalogItem.mesh_sha256).where(CatalogItem.mesh_sha256.in_(sha256s))
     )
     used.update(sha for sha in catalog_meshes if sha is not None)
+    for column in (
+        StepModel.sha256,
+        StepModel.result_csv_sha256,
+        StepModel.result_shapes_sha256,
+    ):
+        steps = session.scalars(select(column).where(column.in_(sha256s)))
+        used.update(sha for sha in steps if sha is not None)
     for refs in session.scalars(select(Report.attachment_sha256s)):
         used.update(refs.get("sha256", []))
     return sha256s - used

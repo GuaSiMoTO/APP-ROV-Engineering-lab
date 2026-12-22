@@ -101,6 +101,16 @@ GET             /api/v1/configurations/{id}/model.glb       el ROV en glTF binar
 GET             /api/v1/water-density                       densidad TEOS-10 (salinidad, temperatura, profundidad)
 POST/DELETE     /api/v1/configurations/{id}/shapes          importar el .rovformas (multipart) o quitar las formas (borrador)
 GET             /api/v1/configurations/{id}/surface         flotación en superficie (calado, trimado, escora, GM, siluetas)
+GET/POST        /api/v1/rovs/{id}/step-models               STEP del ROV: lista y subida (multipart, hasta 1 GB; se lee en segundo plano)
+GET/DELETE      /api/v1/step-models/{id}                    componentes y piezas leídos, reglas, ejes, resultado y trabajo en curso
+PUT             /api/v1/step-models/{id}/settings           guardar reglas (filas), ejes, origen y opciones
+POST            /api/v1/step-models/{id}/preview            qué regla encaja con cada componente y pieza, y lo que saldría (sin OpenCascade)
+GET/POST        /api/v1/step-models/{id}/rules-template | missing-rules   filas de la plantilla o de lo que falta
+POST            /api/v1/step-rules/parse                    CSV de reglas de la CLI → filas
+POST            /api/v1/step-models/{id}/analyze | generate leer el STEP o generar el CSV y las formas (trabajo en segundo plano)
+GET/DELETE      /api/v1/step-models/{id}/job                estado del trabajo (progreso, registro) o cancelarlo
+GET             /api/v1/step-models/{id}/rules.csv | result.csv | result.rovformas
+POST            /api/v1/step-models/{id}/apply              → configuración nueva o borrador con los componentes, formas y mallas
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 ```
@@ -112,7 +122,7 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 - **Un PC Windows siempre encendido** actúa de servidor. Puede ser un PC de oficina; no requiere potencia.
 - La aplicación se instala como **servicio de Windows** con WinSW, que ejecuta `rovlab serve --host 0.0.0.0 --puerto 8080 --datos D:\rovlab-data`. Lo instala `scripts\servicio\instalar-servicio.ps1`; el servicio se reinicia solo si falla y deja el registro en `D:\rovlab-data\logs`.
 - **Regla del firewall de Windows** para el puerto 8080, limitada al perfil de red privada o dominio.
-- **Carpeta de datos** fuera del código: `D:\rovlab-data\` (contiene `rovlab.db`, `attachments/` y `backups/`).
+- **Carpeta de datos** fuera del código: `D:\rovlab-data\` (contiene `rovlab.db`, `attachments/`, `backups/` y `cache/`, con la caché de los STEP, que no entra en las copias y se puede borrar).
 - **Copia de seguridad diaria hecha por el propio servidor** ([ADR 0005](../decisions/0005-copias-y-migraciones-en-el-servidor.md)). Usa la API `backup` de SQLite (segura con la base de datos en uso) y comprueba la integridad de cada copia. Retención de 30 días más una copia mensual, y duplicado en otra unidad o NAS con `--copia-externa`. Los adjuntos no cambian nunca (se guardan por contenido): cada copia copia a `backups\attachments` y al espejo los que falten, y `rovlab restaurar` recupera los que falten en los datos.
 - **Actualización:** `git pull` y luego `scripts\servicio\actualizar.ps1`, que para el servicio, reinstala el backend, compila el frontend y vuelve a arrancar. Las migraciones de Alembic se aplican solas al arrancar, después de una copia `antes-de-migrar`.
 - Prueba de restauración documentada y ejecutada al menos una vez antes de usar la herramienta en producción. Se hizo un simulacro el 21/12/2026 sobre una copia de los datos de desarrollo: se borraron todos los ROV, se restauró la copia diaria con `rovlab restaurar` y el 10inchRov volvió con el mismo resultado. Queda repetirlo en el PC servidor definitivo.
@@ -121,5 +131,6 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 
 - **Geometría (incremento 5, hecho):** el STEP se lee con `cadquery-ocp` (OpenCascade, wheels para Windows) y las formas se guardan por celdas, sin `trimesh` ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
 - **3D (incrementos 7 y 9, hecho):** Three.js con React Three Fiber 9 y drei. El servidor genera un glTF binario (`cad/mesh.py`, `cad/gltf.py`, sin dependencias nuevas). Usa la malla del CAD de cada componente si se importó con las formas; si no, las celdas en bloques de 8 mm, y si no hay formas, un cubo por componente. Lo descarga el visor, que va en un paquete aparte: three.js solo se descarga al abrirlo. El visor dibuja además el empuje en el CB y el peso en el CG, con el par que resulta.
-- **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. En ese momento sí harían falta una cola de tareas y procesos aislados.
+- **STEP desde la web (incremento 11, hecho):** la lectura del STEP y la generación de los componentes y las formas van en un proceso aparte (`python -m rovlab.cad.step_worker`), que el servidor lanza desde un hilo y del que lee el progreso. Hay un solo trabajo a la vez, en cola y en memoria, sin Redis ni Celery ([ADR 0008](../decisions/0008-step-desde-la-web.md)).
+- **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. Podrían seguir el mismo esquema de proceso aparte que el STEP; con trabajos de horas haría falta una cola persistente.
 - **Más usuarios o concurrencia:** se cambia SQLite por PostgreSQL usando el mismo ORM y una migración de datos.

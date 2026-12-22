@@ -27,6 +27,7 @@ Resolución (la primera regla que encaja gana, en el orden del fichero):
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import math
@@ -389,11 +390,11 @@ def _resolve_component(
         missing: list[str] = []
         used_rules: set[Rule] = set()
         for part in parts:
-            part_rule = _part_rule(rules, part)
-            if part_rule is not None and part_rule.kind == EXCLUDE:
+            own_rule = part_rule(rules, part)
+            if own_rule is not None and own_rule.kind == EXCLUDE:
                 notes.append(f"pieza excluida: {part.path.split('/')[-1]}")
                 continue
-            source_rule = part_rule or (rule if rule.density_kg_m3 is not None else None)
+            source_rule = own_rule or (rule if rule.density_kg_m3 is not None else None)
             if source_rule is None:
                 missing.append(part.path)
                 continue
@@ -479,7 +480,8 @@ def _resolve_component(
     )
 
 
-def _part_rule(rules: list[Rule], part: CadPart) -> Rule | None:
+def part_rule(rules: list[Rule], part: CadPart) -> Rule | None:
+    """Primera regla que da la masa de una pieza (o la excluye)."""
     return next(
         (r for r in rules if (r.gives_mass or r.kind == EXCLUDE) and r.matches(part.path)), None
     )
@@ -570,6 +572,114 @@ def rules_template_text(model: CadModel) -> str:
                     ]
                 )
     return buffer.getvalue()
+
+
+# --- reglas como filas (tabla de la web) ------------------------------------------------------
+
+RULE_KEYS = ("patron", "tipo", "volumen", "masa", "densidad", "fuente_masa", "grupo", "notas")
+
+
+def rules_rows_from_text(text: str) -> tuple[list[dict[str, str]], list[Issue]]:
+    """Filas de un fichero de reglas, con la masa en kg y la densidad en kg/m³.
+
+    Las líneas de comentario (las que empiezan por #) se conservan como filas con el texto
+    en `patron`. Los problemas de formato van en la lista de avisos; las filas se validan
+    después con `parse_rules(rules_text_from_rows(filas))`.
+    """
+    issues: list[Issue] = []
+    reader = csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=detect_delimiter(text))
+    header = next(reader, None)
+    if header is None:
+        return [], [Issue(IssueLevel.ERROR, "El fichero de reglas está vacío")]
+    columns: dict[str, tuple[int, float]] = {}
+    for index, raw in enumerate(header):
+        match = HEADER_RE.match(raw) if raw.strip() else None
+        if match is None:
+            continue
+        key = normalize_token(match["name"])
+        if key not in RULE_COLUMNS:
+            issues.append(Issue(IssueLevel.WARNING, f"Columna desconocida '{raw}': se ignora"))
+            continue
+        quantity = RULE_COLUMNS[key]
+        scale = 1.0
+        if quantity is not None:
+            try:
+                scale = factor(quantity, match["unit"] or "")
+            except UnitError as exc:
+                issues.append(Issue(IssueLevel.ERROR, f"'{raw}': {exc}"))
+                continue
+        columns[key] = (index, scale)
+    if "patron" not in columns:
+        return [], [*issues, Issue(IssueLevel.ERROR, "Falta la columna 'patron'")]
+    rows: list[dict[str, str]] = []
+    for cells in reader:
+        if not any(c.strip() for c in cells):
+            continue
+        values = {
+            key: cells[index].strip() if index < len(cells) else ""
+            for key, (index, _) in columns.items()
+        }
+        first = cells[0].strip() if cells else ""
+        if first.startswith("#") or values.get("patron", "").startswith("#"):
+            rows.append({k: "" for k in RULE_KEYS} | {"patron": first or values["patron"]})
+            continue
+        row = {k: values.get(k, "") for k in RULE_KEYS}
+        for key in ("masa", "densidad"):
+            scale = columns.get(key, (0, 1.0))[1]
+            if row[key] and scale != 1.0:
+                # Si no es un número se queda como está: parse_rules dará el error.
+                with contextlib.suppress(ValueError):
+                    row[key] = _dec(parse_number(row[key]) * scale, 6).rstrip("0").rstrip(",")
+        rows.append(row)
+    return rows, issues
+
+
+def rules_text_from_rows(rows: list[dict[str, str]]) -> str:
+    """CSV de reglas (el de `rovlab importar-step --reglas`) a partir de las filas."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(RULES_HEADER)
+    for row in rows:
+        pattern = row.get("patron", "").strip()
+        if pattern.startswith("#"):
+            writer.writerow([pattern])
+        else:
+            writer.writerow([row.get(k, "").strip() for k in RULE_KEYS])
+    return buffer.getvalue()
+
+
+def rules_template_rows(model: CadModel) -> list[dict[str, str]]:
+    rows, _ = rules_rows_from_text(rules_template_text(model))
+    return rows
+
+
+def missing_rule_rows(model: CadModel, rules: list[Rule]) -> list[dict[str, str]]:
+    """Filas para lo que aún no tiene regla: los componentes sin tipo y, en los subconjuntos
+    cuya regla no da masa ni densidad, las piezas sin masa."""
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    empty = {k: "" for k in RULE_KEYS}
+    for comp in model.components:
+        rule = component_rule(rules, comp)
+        if rule is None:
+            if comp.name not in seen:
+                seen.add(comp.name)
+                info = f"{_dec(comp.volume_m3 * 1000, 3)} L de material" + (
+                    f"; subconjunto de {len(comp.parts)} piezas" if comp.is_assembly else ""
+                )
+                out.append(empty | {"patron": comp.name, "notas": info})
+            continue
+        if rule.kind == EXCLUDE or rule.gives_mass or not comp.is_assembly:
+            continue
+        for part in comp.parts:
+            if part.path in seen or part_rule(rules, part) is not None:
+                continue
+            seen.add(part.path)
+            out.append(
+                empty
+                | {"patron": part.path, "notas": f"pieza; {_dec(part.volume_m3 * 1e6, 2)} cm³"}
+            )
+    return out
 
 
 def write_text_for_excel(path: Path, text: str) -> None:

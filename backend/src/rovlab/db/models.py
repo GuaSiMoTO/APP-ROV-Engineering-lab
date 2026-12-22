@@ -377,3 +377,38 @@ class Report(Base):
     exista el informe)."""
     created_by: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class StepModel(Base):
+    """Ensamblaje STEP de un ROV subido desde la web, con sus reglas (incremento 11).
+
+    El fichero se guarda por contenido en la carpeta de adjuntos, como el CSV y el
+    `.rovformas` que se generan a partir de él. Las reglas son el CSV de
+    `rovlab importar-step --reglas`, para que se puedan usar igual desde la CLI.
+    """
+
+    __tablename__ = "step_model"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rov_id: Mapped[int] = mapped_column(ForeignKey("rov.id", ondelete="CASCADE"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    size_bytes: Mapped[int]
+    uploaded_by: Mapped[str] = mapped_column(String(100), default="")
+    uploaded_at: Mapped[datetime] = mapped_column(default=utcnow)
+    cad_model: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    """Componentes y piezas leídos del STEP (`cad.model.model_to_dict`); vacío hasta leerlo."""
+    rules_text: Mapped[str] = mapped_column(Text, default="")
+    axes: Mapped[str] = mapped_column(String(20), default="")
+    origin_mm: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    """{"xyz": [x, y, z]}: origen del ROV en coordenadas del CAD, en mm."""
+    options: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    """`cad.step_import.StepImportOptions.to_dict()`."""
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+    result_csv_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    result_shapes_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    result_inputs_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    """Huella de las reglas, los ejes, el origen y las opciones con que se generó el resultado
+    (si ya no coincide, el resultado está desfasado)."""
+    result_summary: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    result_at: Mapped[datetime | None] = mapped_column(default=None)

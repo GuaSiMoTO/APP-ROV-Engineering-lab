@@ -183,3 +183,83 @@ def test_rules_template_lists_components_and_subassembly_parts() -> None:
     ]
     # La plantilla se lee sin errores (vacía de datos, pero válida)
     assert not parse_rules(text).errors
+
+
+# --- reglas como filas y previsualización (importación desde la web, incremento 11) ---------
+
+
+def test_rules_rows_round_trip_with_comments_and_units() -> None:
+    from rovlab.importers.step_rules import rules_rows_from_text, rules_text_from_rows
+
+    rows, issues = rules_rows_from_text(RULES.replace("Motor*;", "# motores\nMotor*;"))
+    assert not issues
+    patterns = [r["patron"] for r in rows]
+    assert "# motores" in patterns
+    battery = next(r for r in rows if r["patron"] == "Bateria")
+    assert battery["masa"] == "2,5"  # 2500 g → kg
+    assert next(r for r in rows if r["patron"] == "POD/Tubo")["densidad"] == "1190"
+
+    again = rules_text_from_rows(rows)
+    assert again.splitlines()[0].startswith("patron;tipo;volumen;masa [kg]")
+    res = resolve(MODEL, parse_rules(again).rules, ENVELOPES, AXES)
+    assert not res.errors
+    assert _by_name(res, "Bateria").mass_kg == pytest.approx(2.5)
+    assert again.splitlines()[rows.index(battery) + 1].startswith("Bateria;estanco")
+
+
+def test_missing_rule_rows_for_components_and_parts() -> None:
+    from rovlab.importers.step_rules import missing_rule_rows
+
+    rules = parse_rules("patron;tipo\nPOD;estanco\nBateria;estanco\n").rules
+    rows = missing_rule_rows(MODEL, rules)
+    patterns = [r["patron"] for r in rows]
+    # El POD tiene tipo pero ni masa ni densidad: sus piezas, una vez cada una. La batería ya
+    # tiene su fila (le falta la masa, pero se completa en esa misma fila).
+    assert patterns == ["POD/Tubo", "POD/Tapa", "POD/Tornillo", "Motor", "Espuma", "Part1"]
+
+
+def test_preview_points_each_component_to_its_rule_row() -> None:
+    from rovlab.api.step_models import RuleRow, StepSettings, preview
+    from rovlab.importers.step_rules import rules_rows_from_text
+
+    rows, _ = rules_rows_from_text(RULES)
+    settings = StepSettings(rules=[RuleRow(**r) for r in rows], axes="x,y,z")
+    out = preview(MODEL, settings, cached={})
+    assert out.ok, out.issues
+    by_id = {c.id: c for c in out.components}
+    assert by_id["Motor #2"].rule is not None and by_id["Motor #2"].rule.row == 5
+    assert by_id["POD"].volume_pending  # sin la envolvente en caché: volumen del material
+    assert by_id["POD"].volume_m3 == pytest.approx(1.201 * L)  # todo el material
+    assert "envolvente pendiente" in by_id["POD"].notes
+    tube = next(p for p in by_id["POD"].parts if p.path == "POD/Tubo")
+    assert tube.rule is not None and tube.rule.row == 1
+    lid = next(p for p in by_id["POD"].parts if p.path == "POD/Tapa")
+    assert lid.count == 2
+    assert next(p for p in by_id["POD"].parts if p.path == "POD/Tornillo").excluded
+    assert by_id["Part1"].kind == "excluir" and out.excluded == 1
+    assert any("envolvente" in i.message for i in out.issues)
+
+    # Con la envolvente calculada, la batería queda dentro y no aporta volumen.
+    out = preview(MODEL, settings, cached=ENVELOPES)
+    by_id = {c.id: c for c in out.components}
+    assert not by_id["POD"].volume_pending and out.pending_envelopes == 0
+    assert by_id["Bateria"].volume_m3 == 0.0
+    assert by_id["Bateria"].cg_mm == pytest.approx((50.0, 0.0, 0.0))
+
+
+def test_preview_reports_errors_per_component_and_bad_axes() -> None:
+    from rovlab.api.step_models import RuleRow, StepSettings, preview
+
+    settings = StepSettings(
+        rules=[RuleRow(patron="POD", tipo="estanco"), RuleRow(patron="Motor*", tipo="nadar")],
+        axes="x,x,z",
+    )
+    out = preview(MODEL, settings, cached={})
+    assert not out.ok
+    messages = [i.message for i in out.issues]
+    assert any("Ejes" in m for m in messages)
+    assert any("línea 3" in m and "nadar" in m for m in messages)
+    by_id = {c.id: c for c in out.components}
+    assert any("ninguna regla" in e for e in by_id["Espuma"].errors)
+    assert any("sin masa ni densidad" in e for e in by_id["POD"].errors)
+    assert by_id["Espuma"].cg_mm is None

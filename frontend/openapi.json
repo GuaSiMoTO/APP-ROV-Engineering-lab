@@ -2497,6 +2497,729 @@
         }
       }
     },
+    "/api/v1/rovs/{rov_id}/step-models": {
+      "get": {
+        "summary": "List Step Models",
+        "operationId": "list_step_models_api_v1_rovs__rov_id__step_models_get",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StepModelSummary"
+                  },
+                  "title": "Response List Step Models Api V1 Rovs  Rov Id  Step Models Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload Step Model",
+        "description": "Sube un STEP (hasta 1 GB) y lo lee en segundo plano. Toma las reglas, los ejes y el\norigen del STEP anterior del mismo ROV, si lo hay.",
+        "operationId": "upload_step_model_api_v1_rovs__rov_id__step_models_post",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_step_model_api_v1_rovs__rov_id__step_models_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepModelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}": {
+      "get": {
+        "summary": "Get Step Model",
+        "operationId": "get_step_model_api_v1_step_models__step_id__get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepModelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Step Model",
+        "operationId": "delete_step_model_api_v1_step_models__step_id__delete",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/analyze": {
+      "post": {
+        "summary": "Analyze Step Model",
+        "description": "Vuelve a leer el STEP (si la lectura anterior falló o se canceló).",
+        "operationId": "analyze_step_model_api_v1_step_models__step_id__analyze_post",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/settings": {
+      "put": {
+        "summary": "Save Step Settings",
+        "operationId": "save_step_settings_api_v1_step_models__step_id__settings_put",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepModelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/preview": {
+      "post": {
+        "summary": "Preview Step",
+        "operationId": "preview_step_api_v1_step_models__step_id__preview_post",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/rules-template": {
+      "get": {
+        "summary": "Step Rules Template",
+        "description": "Una fila por componente distinto y por pieza de subconjunto (como `rovlab reglas-step`).",
+        "operationId": "step_rules_template_api_v1_step_models__step_id__rules_template_get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRow"
+                  },
+                  "title": "Response Step Rules Template Api V1 Step Models  Step Id  Rules Template Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/missing-rules": {
+      "post": {
+        "summary": "Step Missing Rules",
+        "description": "Filas para los componentes y las piezas que aún no tienen regla.",
+        "operationId": "step_missing_rules_api_v1_step_models__step_id__missing_rules_post",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRow"
+                  },
+                  "title": "Response Step Missing Rules Api V1 Step Models  Step Id  Missing Rules Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-rules/parse": {
+      "post": {
+        "summary": "Parse Rules File",
+        "description": "Lee un CSV de reglas (el de `rovlab importar-step --reglas`) como filas de la tabla.",
+        "operationId": "parse_rules_file_api_v1_step_rules_parse_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_parse_rules_file_api_v1_step_rules_parse_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParsedRulesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/rules.csv": {
+      "get": {
+        "summary": "Download Rules",
+        "operationId": "download_rules_api_v1_step_models__step_id__rules_csv_get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/result.csv": {
+      "get": {
+        "summary": "Download Result Csv",
+        "operationId": "download_result_csv_api_v1_step_models__step_id__result_csv_get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/result.rovformas": {
+      "get": {
+        "summary": "Download Result Shapes",
+        "operationId": "download_result_shapes_api_v1_step_models__step_id__result_rovformas_get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/generate": {
+      "post": {
+        "summary": "Generate Step",
+        "description": "Guarda los ajustes y genera en segundo plano el CSV de componentes y las formas.",
+        "operationId": "generate_step_api_v1_step_models__step_id__generate_post",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/job": {
+      "get": {
+        "summary": "Step Job",
+        "operationId": "step_job_api_v1_step_models__step_id__job_get",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/JobOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Step Job Api V1 Step Models  Step Id  Job Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel Step Job",
+        "operationId": "cancel_step_job_api_v1_step_models__step_id__job_delete",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/step-models/{step_id}/apply": {
+      "post": {
+        "summary": "Apply Step Result",
+        "description": "Pone los componentes generados (con sus formas y mallas) en un borrador o en una\nconfiguración nueva. En un borrador se reemplazan los componentes; las cargas externas\nse conservan.",
+        "operationId": "apply_step_result_api_v1_step_models__step_id__apply_post",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -4100,6 +4823,41 @@
         ],
         "title": "AnalysisOut"
       },
+      "ApplyIn": {
+        "properties": {
+          "configuration_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ApplyIn"
+      },
       "AttachmentOut": {
         "properties": {
           "id": {
@@ -4470,6 +5228,21 @@
         ],
         "title": "Body_import_shapes_api_v1_configurations__config_id__shapes_post"
       },
+      "Body_parse_rules_file_api_v1_step_rules_parse_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_parse_rules_file_api_v1_step_rules_parse_post"
+      },
       "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post": {
         "properties": {
           "file": {
@@ -4489,6 +5262,75 @@
           "file"
         ],
         "title": "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post"
+      },
+      "Body_upload_step_model_api_v1_rovs__rov_id__step_models_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_step_model_api_v1_rovs__rov_id__step_models_post"
+      },
+      "CadComponentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/CadPartOut"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "volume_m3",
+          "parts"
+        ],
+        "title": "CadComponentOut"
+      },
+      "CadPartOut": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "count",
+          "volume_m3"
+        ],
+        "title": "CadPartOut"
       },
       "CatalogItemIn": {
         "properties": {
@@ -7035,6 +7877,80 @@
         ],
         "title": "InstantiateIn"
       },
+      "JobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "analyze",
+              "generate"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "stage_label": {
+            "type": "string",
+            "title": "Stage Label"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "log": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Log"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "message",
+          "stage_label",
+          "done",
+          "total",
+          "error",
+          "log"
+        ],
+        "title": "JobOut"
+      },
       "LoginIn": {
         "properties": {
           "username": {
@@ -7733,6 +8649,30 @@
         "type": "object",
         "title": "ObjectiveIn"
       },
+      "ParsedRulesOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "issues"
+        ],
+        "title": "ParsedRulesOut"
+      },
       "PasswordChangeIn": {
         "properties": {
           "current_password": {
@@ -7751,6 +8691,243 @@
           "new_password"
         ],
         "title": "PasswordChangeIn"
+      },
+      "PreviewComponent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "volume_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Mode"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg"
+          },
+          "mass_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Source"
+          },
+          "volume_m3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume M3"
+          },
+          "volume_pending": {
+            "type": "boolean",
+            "title": "Volume Pending"
+          },
+          "cg_mm": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cg Mm"
+          },
+          "cb_mm": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cb Mm"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewPart"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rule",
+          "kind",
+          "volume_mode",
+          "mass_kg",
+          "mass_source",
+          "volume_m3",
+          "volume_pending",
+          "cg_mm",
+          "cb_mm",
+          "notes",
+          "errors",
+          "parts"
+        ],
+        "title": "PreviewComponent"
+      },
+      "PreviewIssue": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "message"
+        ],
+        "title": "PreviewIssue"
+      },
+      "PreviewPart": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "count",
+          "volume_m3",
+          "rule",
+          "excluded"
+        ],
+        "title": "PreviewPart"
       },
       "Quantity": {
         "type": "string",
@@ -8621,6 +9798,81 @@
         ],
         "title": "RovTestsOut"
       },
+      "RuleRef": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "pattern"
+        ],
+        "title": "RuleRef"
+      },
+      "RuleRow": {
+        "properties": {
+          "patron": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Patron",
+            "default": ""
+          },
+          "tipo": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Tipo",
+            "default": ""
+          },
+          "volumen": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Volumen",
+            "default": ""
+          },
+          "masa": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Masa",
+            "description": "kg",
+            "default": ""
+          },
+          "densidad": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Densidad",
+            "description": "kg/m³",
+            "default": ""
+          },
+          "fuente_masa": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Fuente Masa",
+            "default": ""
+          },
+          "grupo": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Grupo",
+            "default": ""
+          },
+          "notas": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Notas",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "RuleRow",
+        "description": "Una fila del fichero de reglas, con los valores como texto (coma decimal). Una fila\ncuyo patrón empieza por # es un comentario."
+      },
       "ScenarioIn": {
         "properties": {
           "name": {
@@ -8955,6 +10207,428 @@
         ],
         "title": "Source",
         "description": "Procedencia de un dato."
+      },
+      "StepModelOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "title": "Uploaded By"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          },
+          "analyzed": {
+            "type": "boolean",
+            "title": "Analyzed"
+          },
+          "components": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Components"
+          },
+          "result_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result At"
+          },
+          "result_ok": {
+            "type": "boolean",
+            "title": "Result Ok"
+          },
+          "result_current": {
+            "type": "boolean",
+            "title": "Result Current"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/StepSettings"
+          },
+          "cad_components": {
+            "items": {
+              "$ref": "#/components/schemas/CadComponentOut"
+            },
+            "type": "array",
+            "title": "Cad Components"
+          },
+          "cad_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cad Warnings"
+          },
+          "root_name": {
+            "type": "string",
+            "title": "Root Name"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rov_id",
+          "filename",
+          "size_bytes",
+          "uploaded_by",
+          "uploaded_at",
+          "analyzed",
+          "components",
+          "result_at",
+          "result_ok",
+          "result_current",
+          "job",
+          "settings",
+          "cad_components",
+          "cad_warnings",
+          "root_name",
+          "result"
+        ],
+        "title": "StepModelOut"
+      },
+      "StepModelSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "title": "Uploaded By"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          },
+          "analyzed": {
+            "type": "boolean",
+            "title": "Analyzed"
+          },
+          "components": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Components"
+          },
+          "result_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result At"
+          },
+          "result_ok": {
+            "type": "boolean",
+            "title": "Result Ok"
+          },
+          "result_current": {
+            "type": "boolean",
+            "title": "Result Current"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rov_id",
+          "filename",
+          "size_bytes",
+          "uploaded_by",
+          "uploaded_at",
+          "analyzed",
+          "components",
+          "result_at",
+          "result_ok",
+          "result_current",
+          "job"
+        ],
+        "title": "StepModelSummary"
+      },
+      "StepOptions": {
+        "properties": {
+          "voxel_mm": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.2,
+            "title": "Voxel Mm",
+            "default": 1.0
+          },
+          "closing_mm": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Closing Mm",
+            "default": 3.0
+          },
+          "cell_mm": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Cell Mm",
+            "default": 4.0
+          },
+          "mesh_mm": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.05,
+            "title": "Mesh Mm",
+            "default": 1.0
+          },
+          "shapes": {
+            "type": "boolean",
+            "title": "Shapes",
+            "default": true
+          },
+          "meshes": {
+            "type": "boolean",
+            "title": "Meshes",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "StepOptions"
+      },
+      "StepPreviewOut": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewComponent"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "included": {
+            "type": "integer",
+            "title": "Included"
+          },
+          "excluded": {
+            "type": "integer",
+            "title": "Excluded"
+          },
+          "mass_kg": {
+            "type": "number",
+            "title": "Mass Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "pending_envelopes": {
+            "type": "integer",
+            "title": "Pending Envelopes"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issues",
+          "components",
+          "included",
+          "excluded",
+          "mass_kg",
+          "volume_m3",
+          "pending_envelopes",
+          "ok"
+        ],
+        "title": "StepPreviewOut"
+      },
+      "StepResultOut": {
+        "properties": {
+          "components": {
+            "type": "integer",
+            "title": "Components",
+            "default": 0
+          },
+          "mass_kg": {
+            "type": "number",
+            "title": "Mass Kg",
+            "default": 0.0
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3",
+            "default": 0.0
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "shapes": {
+            "type": "integer",
+            "title": "Shapes",
+            "default": 0
+          },
+          "triangles": {
+            "type": "integer",
+            "title": "Triangles",
+            "default": 0
+          },
+          "has_shapes": {
+            "type": "boolean",
+            "title": "Has Shapes",
+            "default": false
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "StepResultOut"
+      },
+      "StepSettings": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRow"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Rules"
+          },
+          "axes": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Axes",
+            "description": "p. ej. 'z,x,y'",
+            "default": ""
+          },
+          "origin_mm": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "options": {
+            "$ref": "#/components/schemas/StepOptions"
+          }
+        },
+        "type": "object",
+        "title": "StepSettings"
       },
       "SubmergedData": {
         "properties": {

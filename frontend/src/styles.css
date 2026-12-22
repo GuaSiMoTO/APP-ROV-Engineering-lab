@@ -108,3 +108,12 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
+
+/* Reglas del STEP: comentarios y filas que no encajan con nada. */
+.rule-comment {
+  color: var(--mantine-color-gray-6);
+  font-style: italic;
+}
+.rule-unused {
+  color: var(--mantine-color-orange-7);
+}

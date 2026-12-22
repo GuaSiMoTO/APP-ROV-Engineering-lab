@@ -31,7 +31,8 @@ from rovlab.api.routes import (
 )
 from rovlab.cad.mesh import mesh_to_bytes
 from rovlab.db.attachments import AttachmentStore, is_sha256
-from rovlab.importers.shapes_file import read_shapes_file
+from rovlab.db.models import Configuration
+from rovlab.importers.shapes_file import ShapeEntry, read_shapes_file
 from rovlab.physics import ENGINE_VERSION, Environment, InputError, RovConfiguration, Vec3
 from rovlab.physics.surface import (
     Shape,
@@ -241,6 +242,27 @@ def configuration_surface(
         raise HTTPException(422, str(exc)) from exc
 
 
+def assign_shapes(
+    config: Configuration, entries: list[ShapeEntry], store: AttachmentStore
+) -> tuple[list[str], int]:
+    """Da a cada componente la forma (y la malla) con su mismo nombre y las guarda por
+    contenido. Devuelve los nombres asignados y cuántos llevan malla."""
+    by_name = {e.name: e for e in entries}
+    matched: list[str] = []
+    meshes = 0
+    for row in config.components:
+        entry = by_name.get(row.name)
+        if entry is not None:
+            row.shape_sha256 = store.put_bytes(shape_to_bytes(entry.shape)).sha256
+            # Un fichero sin mallas quita las que hubiera: no corresponderían a estas formas.
+            row.mesh_sha256 = (
+                None if entry.mesh is None else store.put_bytes(mesh_to_bytes(entry.mesh)).sha256
+            )
+            meshes += entry.mesh is not None
+            matched.append(row.name)
+    return matched, meshes
+
+
 @router.post("/configurations/{config_id}/shapes", response_model=ShapesImportOut)
 async def import_shapes(
     config_id: int,
@@ -259,19 +281,7 @@ async def import_shapes(
         entries, source = read_shapes_file(raw)
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc
-    by_name = {e.name: e for e in entries}
-    matched: list[str] = []
-    meshes = 0
-    for row in config.components:
-        entry = by_name.get(row.name)
-        if entry is not None:
-            row.shape_sha256 = store.put_bytes(shape_to_bytes(entry.shape)).sha256
-            # Un fichero sin mallas quita las que hubiera: no corresponderían a estas formas.
-            row.mesh_sha256 = (
-                None if entry.mesh is None else store.put_bytes(mesh_to_bytes(entry.mesh)).sha256
-            )
-            meshes += entry.mesh is not None
-            matched.append(row.name)
+    matched, meshes = assign_shapes(config, entries, store)
     if not matched:
         raise HTTPException(
             422, "Ninguna forma del fichero corresponde a un componente con el mismo nombre"

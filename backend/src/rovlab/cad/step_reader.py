@@ -100,12 +100,14 @@ class StepSession:
         cache_dir: Path | None = None,
         use_cache: bool = True,
         progress: Progress = _stderr,
+        sha256: str | None = None,
     ) -> None:
+        """`sha256`: la huella del fichero si ya se conoce (evita leerlo entero otra vez)."""
         self.path = path
         self.cache_dir = cache_dir or default_cache_dir()
         self.use_cache = use_cache
         self.progress = progress
-        self._sha: str | None = None
+        self._sha: str | None = sha256
         self._model: CadModel | None = None
         self._shapes: dict[str, list[Any]] | None = None  # id -> TopoDS_Shape (mm)
 
@@ -152,12 +154,22 @@ class StepSession:
         self._save_json(cache, model_to_dict(self._model))
         return self._model
 
+    def cached_envelope(
+        self, component_id: str, *, voxel_mm: float, closing_mm: float
+    ) -> Envelope | None:
+        """La envolvente si ya está calculada (en la caché); no lee el STEP."""
+        data = self._load_json(self._envelope_cache(component_id, voxel_mm, closing_mm))
+        return None if data is None else envelope_from_dict(data)
+
+    def _envelope_cache(self, component_id: str, voxel_mm: float, closing_mm: float) -> Path:
+        return self._cache_file(
+            "envelope", ENVELOPE_VERSION, component_id, f"{voxel_mm:g}", f"{closing_mm:g}"
+        )
+
     def envelope(self, component_id: str, *, voxel_mm: float, closing_mm: float) -> Envelope:
         model = self.model()
         component = model.component(component_id)
-        cache = self._cache_file(
-            "envelope", ENVELOPE_VERSION, component_id, f"{voxel_mm:g}", f"{closing_mm:g}"
-        )
+        cache = self._envelope_cache(component_id, voxel_mm, closing_mm)
         data = self._load_json(cache)
         if data is not None:
             return envelope_from_dict(data)

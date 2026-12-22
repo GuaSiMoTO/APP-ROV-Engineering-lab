@@ -67,6 +67,15 @@ export type MaterialIn = S["MaterialIn"];
 export type CatalogItem = S["CatalogItemOut"];
 export type CatalogItemIn = S["CatalogItemIn"];
 export type WaterDensity = S["WaterDensityOut"];
+export type StepModelSummary = S["StepModelSummary"];
+export type StepModel = S["StepModelOut"];
+export type StepSettings = S["StepSettings"];
+export type StepOptions = S["StepOptions"];
+export type RuleRow = S["RuleRow"];
+export type StepJob = S["JobOut"];
+export type StepPreview = S["StepPreviewOut"];
+export type StepPreviewComponent = S["PreviewComponent"];
+export type StepResult = S["StepResultOut"];
 /** Curva de compresión: [profundidad m, volumen / volumen en superficie][]. */
 export type CompressionCurve = [number, number][];
 export type Vec3 = [number, number, number];
@@ -141,6 +150,32 @@ export function waterBody(water: WaterChoice): Partial<Record<"environment_id" |
   return "environmentId" in water ? { environment_id: water.environmentId } : { rho: water.rho };
 }
 
+/** Sube un STEP con el progreso de la subida (fetch no lo da). */
+function uploadWithProgress<T>(path: string, form: FormData, onProgress: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/v1${path}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onerror = () => reject(new ApiError(0, "No se ha podido subir el fichero (¿servidor caído?)"));
+    xhr.onload = () => {
+      let data: unknown;
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
+      } catch {
+        data = undefined;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else {
+        if (xhr.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+        reject(new ApiError(xhr.status, detailMessage(data, `Error ${xhr.status}`)));
+      }
+    };
+    xhr.send(form);
+  });
+}
+
 export const api = {
   authStatus: () => request<AuthStatus>("GET", "/auth/status"),
   setup: (body: { username: string; password: string; display_name?: string }) =>
@@ -161,6 +196,34 @@ export const api = {
   createRov: (body: RovIn) => request<Rov>("POST", "/rovs", body),
   updateRov: (id: number, body: Partial<RovIn>) => request<Rov>("PATCH", `/rovs/${id}`, body),
   deleteRov: (id: number) => request<void>("DELETE", `/rovs/${id}`),
+
+  stepModels: (rovId: number) => request<StepModelSummary[]>("GET", `/rovs/${rovId}/step-models`),
+  uploadStep: (rovId: number, file: File, onProgress: (fraction: number) => void) => {
+    const form = new FormData();
+    form.append("file", file);
+    return uploadWithProgress<StepModel>(`/rovs/${rovId}/step-models`, form, onProgress);
+  },
+  stepModel: (id: number) => request<StepModel>("GET", `/step-models/${id}`),
+  deleteStepModel: (id: number) => request<void>("DELETE", `/step-models/${id}`),
+  analyzeStep: (id: number) => request<StepJob>("POST", `/step-models/${id}/analyze`),
+  saveStepSettings: (id: number, body: StepSettings) =>
+    request<StepModel>("PUT", `/step-models/${id}/settings`, body),
+  previewStep: (id: number, body: StepSettings) =>
+    request<StepPreview>("POST", `/step-models/${id}/preview`, body),
+  stepRulesTemplate: (id: number) => request<RuleRow[]>("GET", `/step-models/${id}/rules-template`),
+  stepMissingRules: (id: number, body: StepSettings) =>
+    request<RuleRow[]>("POST", `/step-models/${id}/missing-rules`, body),
+  parseStepRules: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<S["ParsedRulesOut"]>("POST", "/step-rules/parse", form);
+  },
+  generateStep: (id: number, body: StepSettings) =>
+    request<StepJob>("POST", `/step-models/${id}/generate`, body),
+  stepJob: (id: number) => request<StepJob | null>("GET", `/step-models/${id}/job`),
+  cancelStepJob: (id: number) => request<void>("DELETE", `/step-models/${id}/job`),
+  applyStep: (id: number, body: S["ApplyIn"]) =>
+    request<Configuration>("POST", `/step-models/${id}/apply`, body),
 
   configuration: (id: number) => request<Configuration>("GET", `/configurations/${id}`),
   createConfiguration: (rovId: number, body: { name: string; notes?: string }) =>

@@ -8,6 +8,7 @@ import { useAuth } from "./lib/auth";
 import { notifyOk } from "./lib/notify";
 import { ComparePage } from "./pages/ComparePage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { StepPage } from "./pages/StepPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
 import { RovPage } from "./pages/RovPage";
@@ -51,6 +52,7 @@ export function App() {
           <Route path="/informes/:reportId" element={<ReportPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
           <Route path="/biblioteca" element={<LibraryPage />} />
+          <Route path="/step/:stepId" element={<StepPage />} />
           <Route path="*" element={<Text>Página no encontrada.</Text>} />
         </Routes>
       </AppShell.Main>

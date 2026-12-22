@@ -108,6 +108,20 @@ Solo en la web, sin cambios en el servidor ni en la base de datos.
 - ✅ «Ver en 3D» en cada propuesta del solver: el ROV como está, sumergido en reposo; aparecen el plomo o la espuma, se deslizan las piezas que se mueven, se desplazan el CG y el CB, y se endereza a la actitud que deja la propuesta. El casco se ve translúcido para ver lo que se añade; «Ahora», «Con la propuesta» y «Reproducir».
 - ✅ Pruebas de extremo a extremo del mapa de calor y de la animación del solver.
 
+## Incremento 11 — STEP desde la web  ✅ implementado (22/12/2026)
+Para que el técnico vaya del STEP de SolidWorks a una configuración sin la consola ([ADR 0008](../decisions/0008-step-desde-la-web.md)).
+- ✅ Tarjeta «Modelos CAD (STEP)» en la página del ROV: subir el STEP (con el progreso de la subida) y ver en qué punto está cada uno. Un STEP nuevo hereda las reglas, los ejes y el origen del anterior del mismo ROV, y si es el mismo fichero no se vuelve a leer.
+- ✅ Página del STEP:
+  - **ejes y origen** con desplegables («X proa = +Z del CAD»);
+  - **tabla de reglas** editable con el orden que importa (subir, bajar, borrar), comentarios, «Añadir las que faltan», «Plantilla del STEP», cargar un CSV de reglas de la CLI y descargar las guardadas; la columna «Encaja con» dice qué usa cada fila;
+  - **«Lo que saldría»**, al momento: cada componente con la fila que le encaja (un clic la selecciona en la tabla), su tipo, masa, fuente, volumen, CG y lo que le falta; los subconjuntos se despliegan con sus piezas; totales y flotabilidad neta orientativa en agua dulce; las envolventes aún sin calcular se marcan como provisionales;
+  - **generar** en segundo plano, con progreso, registro y cancelación, y opciones (celda, malla, vóxel, holgura, sin formas o sin mallas);
+  - **resultado**: componentes, masa, volumen, formas y triángulos, avisos, si está al día con las reglas, descargas del CSV y del `.rovformas`, y «Crear configuración» o «Reemplazar» en un borrador (conserva las cargas externas).
+- ✅ Servidor: tabla `step_model` (migración 0008), proceso aparte `rovlab.cad.step_worker`, gestor de trabajos `api/step_jobs.py`, proceso compartido con la CLI (`cad/step_import.py`), reglas como filas (`rules_rows_from_text`, `rules_text_from_rows`, `missing_rule_rows`) y previsualización sin OpenCascade. En el historial del ROV aparecen las subidas, las generaciones y las importaciones.
+- ✅ Prueba con el STEP real del 10inchRov subido por la web: lectura en 2,5 minutos y generación en 8 (con la caché vacía). Con las reglas provisionales da exactamente los números de referencia: +0,581 kg en agua dulce, 16,516 kg, 17,128 L, 11,6° de proa arriba, 5,1° de escora y 16,8 mm de BG, con 24 formas y 277 000 triángulos.
+- ✅ Pruebas: unitarias de las filas y de la previsualización, de la API sin OpenCascade, de integración con el proceso de verdad (subir, leer, generar, aplicar, heredar las reglas, STEP roto) y de extremo a extremo en Chrome con el STEP sintético.
+- **Hecho cuando:** el técnico importa un STEP nuevo él solo, desde la web, hasta tener la configuración con formas.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).
