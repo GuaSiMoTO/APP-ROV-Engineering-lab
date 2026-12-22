@@ -26,3 +26,7 @@ rovlab-data/
 .vscode/
 .idea/
 Thumbs.db
+
+# Pruebas de extremo a extremo (Playwright)
+frontend/test-results/
+frontend/playwright-report/

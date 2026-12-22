@@ -130,6 +130,10 @@ Convenciones del CSV:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+# con -E2E, también el recorrido en Chrome (o solo ese: scripts\e2e.ps1)
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -E2E
 ```
+
+Para comprobarlo a mano, paso a paso y con los valores esperados, consulta la [guía de prueba](docs/guia-de-prueba.md). Las pruebas de extremo a extremo (`frontend/e2e`, Playwright) usan el Chrome instalado y arrancan su propio servidor en el puerto 8097 con datos vacíos en una carpeta temporal.
 
 Ejecuta ruff (lint y formato), pyright (tipos, estricto en `physics`), pytest y, si está instalado `frontend/node_modules`, la comprobación de tipos y las pruebas del frontend. En el backend, pytest cubre los casos de referencia REF-xx, las pruebas de propiedades, los importadores CSV y STEP, la CLI, la API y la regla de dependencias. Las pruebas de integración con STEP se omiten si no está instalado el extra `cad`.

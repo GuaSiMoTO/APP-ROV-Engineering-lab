@@ -1,5 +1,7 @@
 # Comprobaciones de calidad: backend (lint, formato, tipos, pruebas) y frontend (tipos, pruebas).
 # Uso (desde la raíz del repo):  powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+# Con -E2E también compila la web y pasa las pruebas de extremo a extremo (scripts\e2e.ps1, ~1 min).
+param([switch]$E2E)
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $backend = Join-Path $root "backend"
@@ -36,6 +38,11 @@ foreach ($step in $steps) {
     finally {
         Pop-Location
     }
+}
+if ($E2E) {
+    Write-Host "`n== extremo a extremo ==" -ForegroundColor Cyan
+    & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "e2e.ps1")
+    if ($LASTEXITCODE -ne 0) { $failed += "extremo a extremo" }
 }
 if ($failed.Count -gt 0) {
     Write-Host "`nFALLAN: $($failed -join ', ')" -ForegroundColor Red

@@ -81,6 +81,11 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ Descarga del modelo en `.glb` (glTF 2.0) para abrirlo en otro visor, con el id y los datos de cada componente en `extras`.
 - Sin dependencias nuevas en el servidor: la malla y el glTF se generan con NumPy ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
 
+## Incremento 8 — Pruebas de extremo a extremo y guía de prueba  ✅ implementado (22/12/2026)
+- ✅ Pruebas con Playwright (`frontend/e2e`) que recorren la web en Chrome como una persona, sobre una base de datos vacía en una carpeta temporal y con su propio servidor en el puerto 8097. Recorren el alta del administrador, el ROV, la importación del CSV del 10inchRov, la edición de una masa (comprueban que la neta baja lo que debe), versiones y comparador, el solver, el informe reproducible, el ensayo con su análisis, la biblioteca y el visor 3D (posturas, selección y descarga del `.glb`). Comprueban también que no haya errores en la consola. Se lanzan con `scripts\e2e.ps1` o `check.ps1 -E2E`, y tardan alrededor de 1 minuto.
+- ✅ [Guía de prueba](../guia-de-prueba.md): recorrido a mano de unos 20 minutos, con los valores que se deben ver en cada paso.
+- Hallazgo al montarlas: con WebGL por software (necesario para el 3D sin tarjeta gráfica), Chrome dibuja toda la página con la CPU y satura el equipo. Por eso esa opción solo se activa en la prueba del visor 3D. No afecta al uso normal.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).

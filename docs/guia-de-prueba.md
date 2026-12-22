@@ -1,0 +1,71 @@
+# Guía de prueba
+
+Esta guía sirve para comprobar por ti mismo que la aplicación hace lo que dice. Hay dos formas de hacerlo:
+
+1. **A mano**, en unos 20 minutos, con el CSV del 10inchRov que hay en el repositorio. Cada paso dice qué deberías ver.
+2. **Automática**, con las pruebas que recorren lo mismo en Chrome y con las pruebas del motor.
+
+Los números de esta guía salen del CSV provisional (`data/10inchRov/10inchRov_componentes_provisional.csv`). Lleva datos **supuestos**: las masas de la estructura son estimadas, y las espumas y la batería están pendientes de confirmar con el técnico. Sirven para ver que la aplicación es coherente, no para equilibrar el ROV real.
+
+## 1. Preparar una carpeta de prueba
+
+Usa una carpeta de datos aparte, así no tocas `rovlab-data`. Al terminar, la borras.
+
+```powershell
+cd frontend
+npm install          # instala las librerías nuevas (visor 3D, pruebas)
+npm run build        # compila la web en frontend\dist
+cd ..\backend
+.venv\Scripts\rovlab serve --datos ..\rovlab-prueba --puerto 8081
+```
+
+Abre <http://127.0.0.1:8081>. Para terminar, pulsa Ctrl+C en la consola y borra la carpeta `rovlab-prueba`.
+
+## 2. Recorrido a mano
+
+| # | Qué hacer | Qué deberías ver |
+|---|---|---|
+| 1 | Primera vez: rellena usuario y contraseña y pulsa «Crear administrador y entrar». | La lista de ROV, vacía. |
+| 2 | «Nuevo ROV», con código `10inchRov` y un nombre, y luego «Crear». | Entras en su configuración «Base», en borrador y sin componentes. |
+| 3 | «Importar» y elige el CSV provisional. | Una vista previa con 25 componentes y avisos. Pulsa «Importar». |
+| 4 | Arriba, en «Agua», elige **Agua dulce (20 °C)**. | Flotabilidad neta **+0,581 kg** (flota), masa **16,516 kg** y volumen **17,128 L**. Actitud: **proa arriba 11,6°** (la popa cae, que es el problema que se buscaba) y **escora a estribor 5,1°**. BG de **16,8 mm**. |
+| 5 | Cambia el agua a **Agua de mar**. | La neta pasa a **+1,040 kg**: el agua salada empuja más. La actitud y el BG no cambian, porque no dependen de la densidad. |
+| 6 | Vuelve al agua dulce. Haz doble clic en la masa de `POD_PMMA_Assem` (3,407), escribe `3907 g` y pulsa Intro. | La celda queda en 3,907 y la neta baja exactamente **0,5 kg**, a +0,081 kg. La aplicación entiende las unidades al escribir. |
+| 7 | Pulsa una burbuja en las vistas 2D (perfil, planta o alzado). | Se selecciona la misma fila en la tabla. |
+| 8 | En «Vista 3D», pulsa «Ver en 3D». | El ROV en 3D, con cubos del volumen de cada componente porque aún no hay formas. Prueba «Sumergido en reposo» (se inclina 11,6° de proa) y «Flota / pesa» (azul empuja, rojo pesa). Al pulsar una pieza se selecciona en la tabla. |
+| 9 | Tarjeta «Qué medir para reducir la incertidumbre». | Las bandas ±2σ y qué componentes conviene pesar primero (los marcados «Estimado» en naranja). |
+| 10 | «Crear versión a partir de esta», con el nombre `Prueba lastre`. | Una configuración nueva en borrador. Quita la marca de «instalado» de una luz y pulsa «Comparar con la de origen»: verás la diferencia en cada cifra. |
+| 11 | «Solver» → «Añadir punto», en x = 380, y = 0, z = −100 mm, y luego «Buscar alternativas». | Propuestas de lastre con el resultado que dejaría cada una. «Crear escenario» la convierte en una configuración nueva. |
+| 12 | Vuelve a «Base» → «Informe» → «Generar». | Avisa de que congelará la configuración. Se abre el informe imprimible. Pulsa «Comprobar que se reproduce»: «da exactamente los mismos números». |
+| 13 | «Registrar ensayo» → «Crear ensayo» → «Añadir medición» → «Pesada en aire» con 16,9 kg. | «Modelo frente a medido»: el modelo da 17,016 kg ± 1,236 kg y la medida 16,900 kg. «El modelo coincide con el ensayo dentro de la incertidumbre». |
+| 14 | «Biblioteca». | Los ocho materiales iniciales (PLA, R-3318, aluminio, etc.). Desde la tabla, el icono del marcador guarda un componente en el catálogo. |
+| 15 | En la página del ROV. | El historial con todo lo que has hecho, quién lo hizo y cuándo. |
+
+Si un número no coincide, apúntalo con una captura: es justo lo que hay que revisar.
+
+## 3. Con el STEP (opcional)
+
+Para la flotación en superficie y el 3D con las formas reales hace falta el STEP y el extra `cad` del backend:
+
+```powershell
+cd backend
+.venv\Scripts\rovlab importar-step C:\ruta\10inchRov.STEP --reglas ..\data\10inchRov\10inchRov_reglas_provisional.csv --ejes z,x,y -o ..\rovlab-prueba\10inchRov.csv
+```
+
+Además del CSV, genera `10inchRov.rovformas`. Importa el CSV en una configuración nueva y, después, en la tarjeta «Flotando en superficie», pulsa «Importar formas (.rovformas)».
+
+- **Flotando en superficie:** calado, trimado, escora y lo poco que asoma del agua (en el 10inchRov, la cubierta).
+- **Vista 3D:** ya con la forma de cada pieza, y la postura «Flotando», con el plano del agua.
+
+## 4. Pruebas automáticas
+
+```powershell
+# Motor, API y web (unos 2 minutos): lint, tipos y unas 300 pruebas
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+
+# Recorrido en Chrome, como los pasos 1 a 14 (un minuto más). -Ver abre el informe al terminar
+powershell -ExecutionPolicy Bypass -File scripts\e2e.ps1
+```
+
+- **Las pruebas del motor** (`backend/tests/unit`) comparan con soluciones conocidas a mano, los casos REF-01 a REF-19 de [05-validacion](especificacion/05-validacion.md). Por ejemplo: una caja que flota da el calado y la altura metacéntrica de los libros, y mover una masa conocida da la inclinación que predice la fórmula.
+- **Las pruebas de extremo a extremo** (`frontend/e2e`) arrancan su propio servidor en el puerto 8097 con datos vacíos en una carpeta temporal. No tocan `rovlab-data` ni tu servidor del 8080. Usan el Chrome instalado. Si algo falla, dejan una captura y una traza en `frontend/test-results`.
