@@ -20,6 +20,9 @@
 | REF-12 | Solver sobre un caso con solución analítica única | Encuentra esa solución dentro del incremento discreto |
 | REF-13 | Componente `flooded` | Solo cuenta el volumen del material |
 | REF-14 | Volumen introducido en mm³ en un campo de m³ | Aviso de unidad sospechosa |
+| REF-15 | Caja de 0,6 × 0,3 × 0,2 m flotando con 80 mm de calado | Calado, área de flotación y GM = BM − BG exactos para la rejilla (`test_surface.py`) |
+| REF-16 | La misma caja con el CG 10 mm a popa | Trimado proa arriba = atan(Δx / GM_L) |
+| REF-17 | Caja con el CG alto (GM < 0 derecha) | Escora de equilibrio según la fórmula de costado recto, tan φ = √(−2·GM/BM) |
 
 ### Tests de propiedades (hypothesis)
 - Trasladar todos los componentes un vector **t** desplaza CG y CB exactamente **t**, y no cambia `d`, pitch, roll ni `m_eq`.

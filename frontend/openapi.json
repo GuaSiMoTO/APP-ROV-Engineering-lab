@@ -1281,7 +1281,7 @@
     "/api/v1/configurations/{config_id}/reports": {
       "post": {
         "summary": "Create Configuration Report",
-        "description": "Informe de una configuración con el agua indicada. La configuración queda congelada.",
+        "description": "Informe de una configuración con el agua indicada. La configuración queda congelada.\nSi sus componentes tienen forma, incluye la flotación en superficie.",
         "operationId": "create_configuration_report_api_v1_configurations__config_id__reports_post",
         "parameters": [
           {
@@ -1666,6 +1666,181 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/surface": {
+      "get": {
+        "summary": "Configuration Surface",
+        "description": "Calado, trimado, escora y estabilidad del ROV flotando en superficie.",
+        "operationId": "configuration_surface_api_v1_configurations__config_id__surface_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "kg/m³",
+              "title": "Rho"
+            },
+            "description": "kg/m³"
+          },
+          {
+            "name": "g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "m/s²",
+              "title": "G"
+            },
+            "description": "m/s²"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/shapes": {
+      "post": {
+        "summary": "Import Shapes",
+        "description": "Asigna a cada componente la forma con su mismo nombre (fichero .rovformas).",
+        "operationId": "import_shapes_api_v1_configurations__config_id__shapes_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_shapes_api_v1_configurations__config_id__shapes_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShapesImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Shapes",
+        "description": "Quita las formas de todos los componentes (los ficheros se conservan).",
+        "operationId": "delete_shapes_api_v1_configurations__config_id__shapes_delete",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -3610,6 +3785,21 @@
         ],
         "title": "Body_import_preview_api_v1_configurations__config_id__import_preview_post"
       },
+      "Body_import_shapes_api_v1_configurations__config_id__shapes_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_shapes_api_v1_configurations__config_id__shapes_post"
+      },
       "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post": {
         "properties": {
           "file": {
@@ -4410,6 +4600,17 @@
           "sort_order": {
             "type": "integer",
             "title": "Sort Order"
+          },
+          "shape_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape Sha256"
           }
         },
         "type": "object",
@@ -4954,6 +5155,32 @@
               }
             ],
             "title": "Error"
+          },
+          "surface_requested": {
+            "type": "boolean",
+            "title": "Surface Requested",
+            "default": false
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surface_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Error"
           }
         },
         "type": "object",
@@ -7081,6 +7308,44 @@
         ],
         "title": "Severity"
       },
+      "ShapesImportOut": {
+        "properties": {
+          "matched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched"
+          },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "source": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched",
+          "unmatched",
+          "missing",
+          "source"
+        ],
+        "title": "ShapesImportOut"
+      },
       "ShiftOut": {
         "properties": {
           "total": {
@@ -7115,6 +7380,40 @@
           "centre_shift_x_m"
         ],
         "title": "ShiftOut"
+      },
+      "SilhouetteOut": {
+        "properties": {
+          "cell_m": {
+            "type": "number",
+            "title": "Cell M"
+          },
+          "u0_m": {
+            "type": "number",
+            "title": "U0 M"
+          },
+          "v0_m": {
+            "type": "number",
+            "title": "V0 M"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cell_m",
+          "u0_m",
+          "v0_m",
+          "rows"
+        ],
+        "title": "SilhouetteOut"
       },
       "SolveOut": {
         "properties": {
@@ -7328,6 +7627,283 @@
         ],
         "title": "SupportsData",
         "description": "P1: pesada sobre 2–6 apoyos en posiciones conocidas."
+      },
+      "SurfaceComponentOut": {
+        "properties": {
+          "component_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "volume_m3": {
+            "type": "number",
+            "title": "Volume M3"
+          },
+          "emerged_fraction": {
+            "type": "number",
+            "title": "Emerged Fraction"
+          },
+          "has_shape": {
+            "type": "boolean",
+            "title": "Has Shape"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "name",
+          "volume_m3",
+          "emerged_fraction",
+          "has_shape"
+        ],
+        "title": "SurfaceComponentOut"
+      },
+      "SurfaceOut": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "floats": {
+            "type": "boolean",
+            "title": "Floats"
+          },
+          "reserve_buoyancy_kg": {
+            "type": "number",
+            "title": "Reserve Buoyancy Kg"
+          },
+          "attitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttitudeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submerged_volume_m3": {
+            "type": "number",
+            "title": "Submerged Volume M3"
+          },
+          "emerged_volume_fraction": {
+            "type": "number",
+            "title": "Emerged Volume Fraction"
+          },
+          "waterplane_area_m2": {
+            "type": "number",
+            "title": "Waterplane Area M2"
+          },
+          "freeboard_m": {
+            "type": "number",
+            "title": "Freeboard M"
+          },
+          "draft_m": {
+            "type": "number",
+            "title": "Draft M"
+          },
+          "cg_depth_m": {
+            "type": "number",
+            "title": "Cg Depth M"
+          },
+          "trim_stiffness_nm_per_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trim Stiffness Nm Per Rad"
+          },
+          "heel_stiffness_nm_per_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heel Stiffness Nm Per Rad"
+          },
+          "gm_longitudinal_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gm Longitudinal M"
+          },
+          "gm_transverse_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gm Transverse M"
+          },
+          "stable": {
+            "type": "boolean",
+            "title": "Stable"
+          },
+          "waterplane_normal": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Waterplane Normal"
+          },
+          "waterplane_offset_m": {
+            "type": "number",
+            "title": "Waterplane Offset M"
+          },
+          "shaped_volume_fraction": {
+            "type": "number",
+            "title": "Shaped Volume Fraction"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceComponentOut"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SilhouetteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stern": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SilhouetteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cg_world_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cg World M"
+          },
+          "cb_world_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cb World M"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "type": "array",
+            "title": "Notices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_version",
+          "environment",
+          "floats",
+          "reserve_buoyancy_kg",
+          "attitude",
+          "submerged_volume_m3",
+          "emerged_volume_fraction",
+          "waterplane_area_m2",
+          "freeboard_m",
+          "draft_m",
+          "cg_depth_m",
+          "trim_stiffness_nm_per_rad",
+          "heel_stiffness_nm_per_rad",
+          "gm_longitudinal_m",
+          "gm_transverse_m",
+          "stable",
+          "waterplane_normal",
+          "waterplane_offset_m",
+          "shaped_volume_fraction",
+          "components",
+          "profile",
+          "stern",
+          "cg_world_m",
+          "cb_world_m",
+          "notices"
+        ],
+        "title": "SurfaceOut"
       },
       "TestSessionIn": {
         "properties": {

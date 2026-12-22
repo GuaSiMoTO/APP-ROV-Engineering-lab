@@ -187,7 +187,7 @@ function Uncert(props: { band: Uncertainty["bg_m"] | null | undefined; unit: str
   );
 }
 
-function Notices({ notices }: { notices: Notice[] }) {
+export function Notices({ notices }: { notices: Notice[] }) {
   // Agrupa avisos con el mismo código (p. ej. «CB = CG» de varios componentes)
   const groups = new Map<string, Notice[]>();
   for (const n of notices) groups.set(n.code, [...(groups.get(n.code) ?? []), n]);
@@ -213,11 +213,17 @@ function Notices({ notices }: { notices: Notice[] }) {
             }
           >
             {group.length === 1 ? (
-              <Text size="xs">{first.message}</Text>
+              <Text size="xs">
+                {first.subject ? <b>{first.subject}: </b> : null}
+                {first.message}
+              </Text>
             ) : (
               <List size="xs" spacing={2}>
                 {group.map((n, i) => (
-                  <List.Item key={i}>{n.message}</List.Item>
+                  <List.Item key={i}>
+                    {n.subject ? <b>{n.subject}: </b> : null}
+                    {n.message}
+                  </List.Item>
                 ))}
               </List>
             )}

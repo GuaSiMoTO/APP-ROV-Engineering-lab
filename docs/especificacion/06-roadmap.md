@@ -55,9 +55,12 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - ✅ Línea temporal del ROV, sacada de la auditoría: configuraciones, versiones, escenarios, congelados, ensayos, mediciones, informes y ediciones. Las ediciones seguidas se agrupan.
 - **Hecho cuando:** un informe generado meses después reproduce exactamente los mismos números.
 
-## Incremento 5 — Geometría
+## Incremento 5 — Geometría  ✅ implementado (22/12/2026; falta contrastarlo con el ROV real flotando)
 - ~~Importar STEP, volumen y centroide, transformación CAD → ROV~~ (adelantado al incremento 0).
-- **Flotación en superficie:** recorte de la malla por el plano de flotación y equilibrio en heave, pitch y roll.
+- ✅ **Formas de los componentes:** `rovlab importar-step` genera el `.rovformas` junto al CSV, con celdas de 4 mm del material o de la envolvente, y corrige la orientación de las caras al triangular. Se importan en la web y se guardan por contenido, dentro de las copias ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
+- ✅ **Flotación en superficie (§2.11):** equilibrio en calado, cabeceo y escora como mínimo de la energía potencial; GM transversal y longitudinal; partes fuera del agua; siluetas con la línea de agua. Está en la tarjeta «Flotando en superficie», en el informe de configuración (y su comprobación) y en `rovlab calc --formas`.
+- En lugar de recortar la malla se usan celdas: la malla del 10inchRov tiene 3,1 millones de triángulos. El resultado es exacto en cajas con solución analítica (REF-15 a REF-17).
+- Pendiente: comparar con el ROV flotando en el tanque (trimado y escora en superficie) cuando el técnico pueda (Q3).
 
 ## Incremento 6 — Biblioteca y profundidad
 - Catálogo de componentes y materiales reutilizable entre ROV (copiar desde otro ROV o desde el catálogo).

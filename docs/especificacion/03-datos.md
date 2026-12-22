@@ -23,6 +23,7 @@ Environment (preajustes de agua)       User, AuditEvent, Attachment
 | `Measurement` | `session_id`, `sort_order`, `kind` (`air_weight`, `supports`, `submerged`, `attitude`, `inclining`; ver 2.8), `data` (JSON con las lecturas y sus σ, distinto por `kind`), `instrument`, `notes`. Los adjuntos van en el ensayo (`Attachment`) |
 | `Attachment` | `test_session_id`, `sha256`, `filename`, `mime`, `size_bytes`, `caption`, `uploaded_by/at`. El fichero se guarda una vez por contenido en `DATOS\attachments\<sha256[:2]>\<sha256>` |
 | `Report` | `rov_id`, `kind` (`configuration`, `test_session`, `comparison`), `title`, `notes`, `configuration_id?`, `test_session_id?`, `engine_version`, `content` (JSON con entradas y resultados), `content_sha256`, `attachment_sha256s`, `created_by/at` |
+| `Component.shape_sha256` | Forma para la flotación en superficie (§2.11): fichero por contenido en `DATOS\attachments`. Se copia al derivar y se conserva por nombre al reimportar el CSV |
 | `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `configuration_id?`, `rov_id?` (para la línea temporal), `action`, `diff` |
 
 Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un informe los usa, guarda una copia completa de las entradas y de los resultados, con `engine_version` y su huella ([ADR 0006](../decisions/0006-informes-autocontenidos.md)). Así se puede comprobar en cualquier momento que el motor da lo mismo.
@@ -66,7 +67,7 @@ Por orden de implementación:
 
 1. **Tabla editable** tipo hoja de cálculo con conversión de unidades en la celda (`250 g`, `1,2 L`, `340 mm`).
 2. **Importar y exportar CSV/Excel** con plantilla descargable. Es el puente con las hojas actuales y con los scripts de OpenSCAD.
-3. **STEP de SolidWorks** (✅ implementado, [ADR 0004](../decisions/0004-importar-step-directamente.md)): `rovlab reglas-step` genera la plantilla de reglas y `rovlab importar-step` lee el ensamblaje (volumen y centroide exactos por pieza), aplica las reglas (tipo, densidad o masa, volumen `geometria` o `envolvente`), cambia los ejes al marco del ROV y escribe el CSV de componentes. Sustituye al paso IA → OpenSCAD.
+3. **STEP de SolidWorks** (✅ implementado, [ADR 0004](../decisions/0004-importar-step-directamente.md)): `rovlab reglas-step` genera la plantilla de reglas y `rovlab importar-step` lee el ensamblaje (volumen y centroide exactos por pieza), aplica las reglas (tipo, densidad o masa, volumen `geometria` o `envolvente`), cambia los ejes al marco del ROV y escribe el CSV de componentes. Sustituye al paso IA → OpenSCAD. Junto al CSV escribe el fichero de **formas** `.rovformas` ([ADR 0007](../decisions/0007-formas-por-celdas.md)): un zip con `manifest.json` y, por componente con volumen, sus celdas (de la envolvente o del material de las piezas que usa el CSV, en el marco del ROV). Se importa en la web, en la tarjeta «Flotando en superficie» de un borrador; `rovlab calc --formas` lo usa en la línea de comandos.
 4. **SolidWorks "Propiedades físicas"**: devuelve masa, volumen y CG de cada pieza en coordenadas del ensamblaje. Sirve como comprobación o para piezas sueltas.
 
 Toda importación muestra una **vista previa con avisos** (unidades sospechosas, posiciones a cero, volúmenes ausentes) antes de aplicarse.

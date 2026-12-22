@@ -33,6 +33,7 @@ import {
 } from "../api/client";
 import { ResultsPanel } from "../components/ResultsPanel";
 import { RovViews } from "../components/RovViews";
+import { SurfaceSummary } from "../components/SurfaceCard";
 import { UncertaintyCard } from "../components/UncertaintyCard";
 import { useAuth } from "../lib/auth";
 import { SOURCE_LABEL, TYPE_LABEL } from "../lib/labels";
@@ -304,6 +305,20 @@ function ConfigurationView({ section }: { section: ConfigurationSection }) {
             </Grid.Col>
           </Grid>
         </>
+      )}
+      {section.surface_requested && (
+        <Card withBorder p="sm">
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600} mb={6}>
+            Flotando en superficie
+          </Text>
+          {section.surface_error && <Alert color="red">{section.surface_error}</Alert>}
+          {section.surface && (
+            <SurfaceSummary
+              surface={section.surface}
+              submergedAttitude={section.result?.attitude ?? null}
+            />
+          )}
+        </Card>
       )}
       <ComponentsTable components={cfg.components} />
       {cfg.external_loads.length > 0 && <LoadsTable section={section} />}

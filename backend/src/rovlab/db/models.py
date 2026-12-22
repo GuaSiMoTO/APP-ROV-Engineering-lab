@@ -135,6 +135,8 @@ class ComponentRow(Base):
     position_sigma_m: Mapped[float | None] = mapped_column(default=None)
 
     notes: Mapped[str] = mapped_column(Text, default="")
+    # Forma para la flotación en superficie: fichero por contenido en DATOS/attachments.
+    shape_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
 
     configuration: Mapped[Configuration] = relationship(back_populates="components")
 

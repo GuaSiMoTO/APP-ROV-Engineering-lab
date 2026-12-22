@@ -58,6 +58,9 @@ export type ReportSummary = S["ReportSummary"];
 export type ReportContent = S["ReportContent"];
 export type ReportKind = ReportSummary["kind"];
 export type ReportVerification = S["VerifyOut"];
+export type Surface = S["SurfaceOut"];
+export type Silhouette = S["SilhouetteOut"];
+export type ShapesImport = S["ShapesImportOut"];
 export type TimelineEntry = S["TimelineEntry"];
 export type Vec3 = [number, number, number];
 
@@ -255,6 +258,16 @@ export const api = {
     sessionId: number,
     body: { name: string; adjustments?: { component_id: number; variable: AnalysisAdjustment["variable"] }[] },
   ) => request<Configuration>("POST", `/test-sessions/${sessionId}/corrected-configuration`, body),
+
+  surface: (configId: number, water: WaterChoice) =>
+    request<Surface>("GET", `/configurations/${configId}/surface${query(waterParams(water))}`),
+  importShapes: (configId: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ShapesImport>("POST", `/configurations/${configId}/shapes`, form);
+  },
+  deleteShapes: (configId: number) =>
+    request<void>("DELETE", `/configurations/${configId}/shapes`),
 
   uploadAttachment: (sessionId: number, file: File, caption = "") => {
     const form = new FormData();

@@ -115,6 +115,8 @@ class ComponentPatch(BaseModel):
 class ComponentOut(ComponentFields):
     id: int
     sort_order: int
+    shape_sha256: str | None = None
+    """Forma para la flotación en superficie (se importa del .rovformas de importar-step)."""
 
 
 class ExternalLoadFields(BaseModel):

@@ -92,6 +92,8 @@ POST            /api/v1/configurations/{id}/reports | /test-sessions/{id}/report
 GET             /api/v1/rovs/{id}/reports ;  GET /api/v1/reports/{id} ;  POST /api/v1/reports/{id}/verify
 GET             /api/v1/reports/{id}/files/{sha256} ;  DELETE /api/v1/reports/{id}?confirm=true (admin)
 GET             /api/v1/rovs/{id}/timeline                  línea temporal (auditoría agrupada)
+POST/DELETE     /api/v1/configurations/{id}/shapes          importar el .rovformas (multipart) o quitar las formas (borrador)
+GET             /api/v1/configurations/{id}/surface         flotación en superficie (calado, trimado, escora, GM, siluetas)
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 ```
@@ -110,7 +112,7 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 
 ## 4.6 Evolución prevista
 
-- **Geometría (incremento 5):** `trimesh` (MIT) para STL. Para STEP, `cadquery-ocp` (OpenCascade), que tiene wheels para Windows.
-- **3D (incremento 7):** Three.js / React Three Fiber con glTF generado por `trimesh`.
+- **Geometría (incremento 5, hecho):** el STEP se lee con `cadquery-ocp` (OpenCascade, wheels para Windows) y las formas se guardan por celdas, sin `trimesh` ([ADR 0007](../decisions/0007-formas-por-celdas.md)).
+- **3D (incremento 7):** Three.js / React Three Fiber con glTF de mallas simplificadas, que habrá que generar aparte de las celdas.
 - **CFD/FEM (si se reabre):** requieren Linux, así que se ejecutarían en WSL2 o en una máquina Linux como worker separado. En ese momento sí harían falta una cola de tareas y procesos aislados.
 - **Más usuarios o concurrencia:** se cambia SQLite por PostgreSQL usando el mismo ORM y una migración de datos.

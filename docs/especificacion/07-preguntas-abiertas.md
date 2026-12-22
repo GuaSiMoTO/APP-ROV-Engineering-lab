@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Q1 | ~~¿Qué genera exactamente el script de OpenSCAD?~~ **Resuelta:** se lee el STEP de SolidWorks directamente; volúmenes y centroides salen del CAD y los materiales van en un fichero de reglas ([ADR 0004](../decisions/0004-importar-step-directamente.md)). | — | — |
 | Q2 | Para el ROV con problema en popa, ¿qué datos existen hoy? ¿Lista de piezas, pesos, posiciones? ¿En qué formato? | Es el primer caso real y la fixture de regresión. | Cierre del inc. 0 |
-| Q3 | ¿La popa se hunde estando sumergido o flotando en superficie? ¿Cuántos grados aproximadamente? ¿Lleva el lastre y la espuma actuales? | Si es en superficie, hace falta geometría (inc. 5) para el modelo completo. | Prioridad del inc. 5 |
+| Q3 | ¿La popa se hunde estando sumergido o flotando en superficie? ¿Cuántos grados aproximadamente? ¿Lleva el lastre y la espuma actuales? | El incremento 5 ya calcula la flotación en superficie. Con el modelo provisional del 10inchRov da 0,8° de proa arriba y 4,9° de escora a estribor flotando, frente a 11,6° y 5,1° sumergido. Hay que compararlo con lo que se ve en el agua. | Validación del inc. 5 |
 | Q4 | ¿Qué medios de ensayo hay? ¿Tanque o piscina, báscula, célula de carga, densímetro? ¿La IMU del ROV da pitch y roll legibles? | Define qué protocolos P1–P5 son viables. | Inc. 3 |
 | Q5 | ¿Origen y ejes en SolidWorks? ¿Los ensamblajes comparten un origen consistente? En el 10inchRov: Z_sw = proa, Y_sw = arriba, X_sw = babor (deducido; **falta confirmar el lado de babor**). | Transformación CAD → ROV y entrada de posiciones. | Inc. 1 y 5 |
 | Q6 | ¿Qué PC hará de servidor? ¿Está siempre encendido? ¿Hay un NAS para las copias? | Despliegue y copias de seguridad. | Inc. 1 |

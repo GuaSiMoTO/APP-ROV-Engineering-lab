@@ -24,6 +24,7 @@ from rovlab.physics import (
     Severity,
     compute,
 )
+from rovlab.physics.surface import SurfaceResult
 from rovlab.units import parse_number
 
 WATER_PRESETS = {
@@ -117,19 +118,7 @@ def format_report(
     if att is None:
         add("  No determinada: ver avisos.")
     else:
-        pitch = att.bow_up_deg
-        if abs(pitch) < LEVEL_THRESHOLD_DEG:
-            add("  Nivelado en cabeceo")
-        elif pitch > 0:
-            add(f"  Proa ARRIBA {num(pitch, 1)}°  (la popa cae)")
-        else:
-            add(f"  Proa ABAJO {num(-pitch, 1)}°  (la proa cae)")
-        heel = att.heel_starboard_deg
-        if abs(heel) < LEVEL_THRESHOLD_DEG:
-            add("  Sin escora")
-        else:
-            side = "estribor" if heel > 0 else "babor"
-            add(f"  Escora a {side} {num(abs(heel), 1)}°")
+        lines.extend(_attitude_lines(att.bow_up_deg, att.heel_starboard_deg))
     k = result.righting_stiffness_nm_per_rad
     if k is not None:
         add(f"  Rigidez restauradora K = {num(k, 2)} N·m/rad")
@@ -173,6 +162,66 @@ def format_report(
             prefix = f"{', '.join(subjects)}: " if subjects else ""
             add(f"  [{SEVERITY_LABEL[severity]}] {prefix}{message}")
     return "\n".join(lines)
+
+
+def _attitude_lines(bow_up_deg: float, heel_starboard_deg: float) -> list[str]:
+    lines: list[str] = []
+    if abs(bow_up_deg) < LEVEL_THRESHOLD_DEG:
+        lines.append("  Nivelado en cabeceo")
+    elif bow_up_deg > 0:
+        lines.append(f"  Proa ARRIBA {num(bow_up_deg, 1)}°  (la popa cae)")
+    else:
+        lines.append(f"  Proa ABAJO {num(-bow_up_deg, 1)}°  (la proa cae)")
+    if abs(heel_starboard_deg) < LEVEL_THRESHOLD_DEG:
+        lines.append("  Sin escora")
+    else:
+        side = "estribor" if heel_starboard_deg > 0 else "babor"
+        lines.append(f"  Escora a {side} {num(abs(heel_starboard_deg), 1)}°")
+    return lines
+
+
+def format_surface(result: SurfaceResult) -> str:
+    """Sección de texto de la flotación en superficie."""
+    out: list[str] = []
+    add = out.append
+    shaped = sum(c.has_shape for c in result.components)
+    add(
+        f"FLOTANDO EN SUPERFICIE  (formas de {shaped} de {len(result.components)} componentes, "
+        f"{num(result.shaped_volume_fraction * 100, 0)} % del volumen)"
+    )
+    if not result.floats or result.attitude is None:
+        add("  No flota: ver avisos.")
+    else:
+        add(_row("Reserva de flotabilidad", f"{num(result.reserve_buoyancy_kg, 3, sign=True)} kg"))
+        add(_row("Fuera del agua", f"{num(result.emerged_volume_fraction * 100, 1)} % del volumen"))
+        out.extend(_attitude_lines(result.attitude.bow_up_deg, result.attitude.heel_starboard_deg))
+        add(_row("Sobresale", f"{num(result.freeboard_m * 1000, 0)} mm"))
+        add(_row("Calado", f"{num(result.draft_m * 1000, 0)} mm"))
+        add(_row("Área de flotación", f"{num(result.waterplane_area_m2 * 1e4, 1)} cm²"))
+        if result.gm_transverse_m is not None and result.gm_longitudinal_m is not None:
+            add(_row("GM transversal", f"{num(result.gm_transverse_m * 1000, 1)} mm"))
+            add(_row("GM longitudinal", f"{num(result.gm_longitudinal_m * 1000, 1)} mm"))
+        add(_row("Estabilidad", "estable" if result.stable else "INESTABLE"))
+        out_of_water = sorted(
+            (c for c in result.components if c.emerged_fraction > 0.005),
+            key=lambda c: -c.emerged_fraction * c.volume_m3,
+        )
+        if out_of_water:
+            add("  Fuera del agua (parte de su volumen):")
+            for c in out_of_water[:8]:
+                add(f"    {c.name}: {num(c.emerged_fraction * 100, 0)} %")
+    for severity, message, subjects in group_notices(result.notices):
+        suffix = f" ({', '.join(subjects)})" if subjects else ""
+        add(f"  [{SEVERITY_LABEL[severity]}] {message}{suffix}")
+    return "\n".join(out)
+
+
+def surface_to_dict(result: SurfaceResult) -> dict[str, Any]:
+    data = dataclasses.asdict(result)
+    if result.attitude is not None:
+        data["attitude"]["bow_up_deg"] = result.attitude.bow_up_deg
+        data["attitude"]["heel_starboard_deg"] = result.attitude.heel_starboard_deg
+    return data
 
 
 def group_notices(notices: Sequence[Notice]) -> list[tuple[Severity, str, list[str]]]:
@@ -247,9 +296,30 @@ def _cmd_calc(args: argparse.Namespace) -> int:
         print(f"No se puede calcular: {exc}", file=sys.stderr)
         return EXIT_INPUT_ERROR
 
+    surface: SurfaceResult | None = None
+    if args.formas is not None:
+        from rovlab.importers.shapes_file import read_shapes_file
+        from rovlab.physics.surface import surface_equilibrium
+
+        try:
+            entries, _ = read_shapes_file(args.formas.read_bytes())
+        except (OSError, InputError) as exc:
+            print(f"No se pueden leer las formas: {exc}", file=sys.stderr)
+            return EXIT_INPUT_ERROR
+        by_name = {e.name: e.shape for e in entries}
+        try:
+            surface = surface_equilibrium(
+                config, environment, [by_name.get(c.name) for c in config.components]
+            )
+        except InputError as exc:
+            print(f"No se puede calcular la flotación en superficie: {exc}", file=sys.stderr)
+            return EXIT_INPUT_ERROR
+
     quality = check_data_quality(config)
     if args.json:
         payload = result_to_dict(result, imported.warnings, quality)
+        if surface is not None:
+            payload["surface"] = surface_to_dict(surface)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(
@@ -263,6 +333,9 @@ def _cmd_calc(args: argparse.Namespace) -> int:
                 top=args.top,
             )
         )
+        if surface is not None:
+            print()
+            print(format_surface(surface))
     return EXIT_OK
 
 
@@ -365,9 +438,57 @@ def _cmd_step_import(args: argparse.Namespace) -> int:
     print(f"{'TOTAL'.ljust(name_w)}  {'':9} {num(total_m, 3):>8} {num(total_v * 1000, 3):>8}")
     if result.excluded:
         print(f"Excluidos: {', '.join(result.excluded)}")
+    shapes_dest: Path | None = None
+    if not args.sin_formas:
+        from rovlab.importers.shapes_file import EXTENSION, ShapeEntry, write_shapes_file
+
+        entries: list[ShapeEntry] = []
+        print()
+        print("Formas para la flotación en superficie:")
+        try:
+            for c in result.components:
+                if not c.cad_id:
+                    continue
+                shape, broken = session.shape(
+                    c.cad_id,
+                    part_paths=None if c.shape_envelope else c.shape_parts,
+                    envelope=c.shape_envelope,
+                    cell_mm=args.celda_mm,
+                    voxel_mm=args.voxel_mm,
+                    closing_mm=args.cierre_mm,
+                    axes=axes,
+                    origin_cad_m=origin,  # type: ignore[arg-type]
+                )
+                entries.append(ShapeEntry(c.name, shape))
+                ratio = shape.volume_m3 / c.volume_m3 if c.volume_m3 > 0 else 1.0
+                flag = "" if abs(ratio - 1) <= 0.1 else "  ← difiere del volumen del CSV"
+                note = f"; {broken} columnas sin cerrar descartadas" if broken else ""
+                print(
+                    f"  {c.name[:name_w].ljust(name_w)}  {len(shape.weights_m3):>7} celdas  "
+                    f"{num(shape.volume_m3 * 1000, 3):>8} L{note}{flag}"
+                )
+        except (StepError, VoxelError, InputError, OSError) as exc:
+            print(f"No se pueden generar las formas: {exc}", file=sys.stderr)
+            return EXIT_INPUT_ERROR
+        shapes_dest = dest.with_suffix(EXTENSION)
+        write_shapes_file(
+            shapes_dest,
+            entries,
+            {
+                "step": args.modelo.name,
+                "sha256": session.sha256,
+                "axes": axes.spec,
+                "origin_m": list(origin),
+                "cell_mm": args.celda_mm,
+            },
+        )
+
     print()
     print(f"CSV de componentes: {dest}")
-    print(f'Siguiente paso:  rovlab calc "{dest}" --agua dulce')
+    if shapes_dest is not None:
+        print(f"Formas: {shapes_dest} (impórtalas en la configuración, en la web)")
+    extra = f' --formas "{shapes_dest}"' if shapes_dest is not None else ""
+    print(f'Siguiente paso:  rovlab calc "{dest}" --agua dulce{extra}')
     return EXIT_OK
 
 
@@ -613,6 +734,11 @@ def build_parser() -> argparse.ArgumentParser:
     calc.add_argument("--bg-min", type=_decimal, metavar="MM", help="BG mínimo exigido, en mm")
     calc.add_argument("--top", type=int, default=10, help="componentes a listar en el trimado")
     calc.add_argument("--json", action="store_true", help="salida JSON en lugar de texto")
+    calc.add_argument(
+        "--formas",
+        type=Path,
+        help="fichero .rovformas (de importar-step): calcula también la flotación en superficie",
+    )
     calc.set_defaults(handler=_cmd_calc)
 
     template = sub.add_parser("plantilla", help="Crea una plantilla CSV o Excel de componentes")
@@ -661,6 +787,15 @@ def build_parser() -> argparse.ArgumentParser:
         type=_decimal,
         default=3.0,
         help="holgura máxima que se cierra al calcular envolventes (3)",
+    )
+    step_import.add_argument(
+        "--celda-mm",
+        type=_decimal,
+        default=4.0,
+        help="tamaño de celda de las formas para la flotación en superficie (4)",
+    )
+    step_import.add_argument(
+        "--sin-formas", action="store_true", help="no generar el fichero de formas"
     )
     step_import.add_argument("--sin-cache", action="store_true", help="no usar la caché")
     step_import.set_defaults(handler=_cmd_step_import)

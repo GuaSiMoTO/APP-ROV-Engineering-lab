@@ -455,6 +455,7 @@ export interface paths {
         /**
          * Create Configuration Report
          * @description Informe de una configuración con el agua indicada. La configuración queda congelada.
+         *     Si sus componentes tienen forma, incluye la flotación en superficie.
          */
         post: operations["create_configuration_report_api_v1_configurations__config_id__reports_post"];
         delete?: never;
@@ -596,6 +597,50 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/surface": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuration Surface
+         * @description Calado, trimado, escora y estabilidad del ROV flotando en superficie.
+         */
+        get: operations["configuration_surface_api_v1_configurations__config_id__surface_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/shapes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Shapes
+         * @description Asigna a cada componente la forma con su mismo nombre (fichero .rovformas).
+         */
+        post: operations["import_shapes_api_v1_configurations__config_id__shapes_post"];
+        /**
+         * Delete Shapes
+         * @description Quita las formas de todos los componentes (los ficheros se conservan).
+         */
+        delete: operations["delete_shapes_api_v1_configurations__config_id__shapes_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1230,6 +1275,14 @@ export interface components {
              */
             file: string;
         };
+        /** Body_import_shapes_api_v1_configurations__config_id__shapes_post */
+        Body_import_shapes_api_v1_configurations__config_id__shapes_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post */
         Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post: {
             /**
@@ -1513,6 +1566,8 @@ export interface components {
             id: number;
             /** Sort Order */
             sort_order: number;
+            /** Shape Sha256 */
+            shape_sha256?: string | null;
         };
         /**
          * ComponentPatch
@@ -1661,6 +1716,14 @@ export interface components {
             uncertainty?: components["schemas"]["UncertaintyOut"] | null;
             /** Error */
             error?: string | null;
+            /**
+             * Surface Requested
+             * @default false
+             */
+            surface_requested: boolean;
+            surface?: components["schemas"]["SurfaceOut"] | null;
+            /** Surface Error */
+            surface_error?: string | null;
         };
         /**
          * ConfigurationStatus
@@ -2421,6 +2484,19 @@ export interface components {
          * @enum {string}
          */
         Severity: "info" | "warning" | "critical";
+        /** ShapesImportOut */
+        ShapesImportOut: {
+            /** Matched */
+            matched: string[];
+            /** Unmatched */
+            unmatched: string[];
+            /** Missing */
+            missing: string[];
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            };
+        };
         /** ShiftOut */
         ShiftOut: {
             /** Total */
@@ -2431,6 +2507,17 @@ export interface components {
             moment_x: number;
             /** Centre Shift X M */
             centre_shift_x_m: number;
+        };
+        /** SilhouetteOut */
+        SilhouetteOut: {
+            /** Cell M */
+            cell_m: number;
+            /** U0 M */
+            u0_m: number;
+            /** V0 M */
+            v0_m: number;
+            /** Rows */
+            rows: number[][];
         };
         /** SolveOut */
         SolveOut: {
@@ -2543,6 +2630,80 @@ export interface components {
              * @default 0.002
              */
             position_sigma_m: number;
+        };
+        /** SurfaceComponentOut */
+        SurfaceComponentOut: {
+            /** Component Id */
+            component_id: number | null;
+            /** Name */
+            name: string;
+            /** Volume M3 */
+            volume_m3: number;
+            /** Emerged Fraction */
+            emerged_fraction: number;
+            /** Has Shape */
+            has_shape: boolean;
+        };
+        /** SurfaceOut */
+        SurfaceOut: {
+            /** Engine Version */
+            engine_version: string;
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Floats */
+            floats: boolean;
+            /** Reserve Buoyancy Kg */
+            reserve_buoyancy_kg: number;
+            attitude: components["schemas"]["AttitudeOut"] | null;
+            /** Submerged Volume M3 */
+            submerged_volume_m3: number;
+            /** Emerged Volume Fraction */
+            emerged_volume_fraction: number;
+            /** Waterplane Area M2 */
+            waterplane_area_m2: number;
+            /** Freeboard M */
+            freeboard_m: number;
+            /** Draft M */
+            draft_m: number;
+            /** Cg Depth M */
+            cg_depth_m: number;
+            /** Trim Stiffness Nm Per Rad */
+            trim_stiffness_nm_per_rad: number | null;
+            /** Heel Stiffness Nm Per Rad */
+            heel_stiffness_nm_per_rad: number | null;
+            /** Gm Longitudinal M */
+            gm_longitudinal_m: number | null;
+            /** Gm Transverse M */
+            gm_transverse_m: number | null;
+            /** Stable */
+            stable: boolean;
+            /** Waterplane Normal */
+            waterplane_normal: [
+                number,
+                number,
+                number
+            ];
+            /** Waterplane Offset M */
+            waterplane_offset_m: number;
+            /** Shaped Volume Fraction */
+            shaped_volume_fraction: number;
+            /** Components */
+            components: components["schemas"]["SurfaceComponentOut"][];
+            profile: components["schemas"]["SilhouetteOut"] | null;
+            stern: components["schemas"]["SilhouetteOut"] | null;
+            /** Cg World M */
+            cg_world_m: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Cb World M */
+            cb_world_m: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
         };
         /** TestSessionIn */
         TestSessionIn: {
@@ -4115,6 +4276,107 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TimelineEntry"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configuration_surface_api_v1_configurations__config_id__surface_get: {
+        parameters: {
+            query?: {
+                environment_id?: number | null;
+                /** @description kg/m³ */
+                rho?: number | null;
+                /** @description m/s² */
+                g?: number | null;
+            };
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurfaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_shapes_api_v1_configurations__config_id__shapes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_shapes_api_v1_configurations__config_id__shapes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShapesImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shapes_api_v1_configurations__config_id__shapes_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

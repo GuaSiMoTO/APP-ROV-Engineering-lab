@@ -51,6 +51,7 @@ import { LoadsCard } from "../components/LoadsCard";
 import { ReportModal } from "../components/ReportModal";
 import { ResultsPanel } from "../components/ResultsPanel";
 import { RovViews } from "../components/RovViews";
+import { SurfaceCard } from "../components/SurfaceCard";
 import { TrimTable } from "../components/TrimTable";
 import { UncertaintyCard } from "../components/UncertaintyCard";
 import { useAuth } from "../lib/auth";
@@ -391,6 +392,13 @@ export function ConfigurationPage() {
               result={result.data ?? null}
               selectedId={selectedId}
               onSelect={setSelectedId}
+            />
+            <SurfaceCard
+              config={data}
+              water={water}
+              editable={editable}
+              submergedAttitude={result.data?.attitude ?? null}
+              onChanged={refresh}
             />
             <LoadsCard
               loads={data.external_loads}

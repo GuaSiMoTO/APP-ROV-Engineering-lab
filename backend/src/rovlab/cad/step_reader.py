@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 
+from rovlab.cad.frames import AxesMap
 from rovlab.cad.model import (
     EXTRACTOR_VERSION,
     CadComponent,
@@ -34,7 +35,10 @@ from rovlab.cad.model import (
     model_to_dict,
     unique_ids,
 )
+from rovlab.cad.shapes import envelope_occupancy, occupancy_to_shape, solid_occupancy
 from rovlab.cad.voxel import envelope_from_triangles
+from rovlab.physics.model import Vec3
+from rovlab.physics.surface import Shape, shape_from_bytes, shape_to_bytes
 
 MM = 1e-3
 MM3 = 1e-9
@@ -47,6 +51,7 @@ class StepError(RuntimeError):
 
 
 ENVELOPE_VERSION = "2"  # cambia si cambia el cálculo de envolventes o de contención
+SHAPE_VERSION = "1"  # cambia si cambia el cálculo de las formas
 CONTAINED_FRACTION = 0.9
 
 
@@ -192,6 +197,76 @@ class StepSession:
         self._save_json(cache, envelope_to_dict(env))
         return env
 
+    def shape(
+        self,
+        component_id: str,
+        *,
+        part_paths: tuple[str, ...] | None,
+        envelope: bool,
+        cell_mm: float,
+        voxel_mm: float,
+        closing_mm: float,
+        axes: AxesMap,
+        origin_cad_m: Vec3,
+    ) -> tuple[Shape, int]:
+        """Forma del componente en el marco del ROV y columnas descartadas (malla abierta).
+
+        Con `envelope` usa la envolvente (voxel y cierre como en `envelope`); si no, el
+        material de las piezas `part_paths` (todas si es None).
+        """
+        model = self.model()
+        component = model.component(component_id)
+        key = (
+            "shape",
+            SHAPE_VERSION,
+            component_id,
+            "envelope" if envelope else "|".join(part_paths or ("*",)),
+            f"{cell_mm:g}",
+            f"{voxel_mm:g}" if envelope else "",
+            f"{closing_mm:g}" if envelope else "",
+            axes.spec,
+            ",".join(f"{v:.9g}" for v in origin_cad_m),
+        )
+        cache = self._cache_file(*key).with_suffix(".shape")
+        if self.use_cache and cache.is_file():
+            try:
+                data = cache.read_bytes()
+                broken = int(data[:12].decode().strip() or 0)
+                return shape_from_bytes(data[12:]), broken
+            except (OSError, ValueError):
+                pass
+        if self._shapes is None:
+            self._read()
+        assert self._shapes is not None
+        t0 = time.perf_counter()
+        broken = 0
+        if envelope:
+            triangles = _triangulate(self._shapes[component_id], deflection=voxel_mm / 4)
+            solid = envelope_from_triangles(triangles, voxel=voxel_mm, closing=closing_mm)
+            origin, cell, fraction = envelope_occupancy(solid, cell_mm)
+        else:
+            wanted = set(part_paths) if part_paths is not None else None
+            shapes = [
+                shp
+                for part, shp in zip(component.parts, self._shapes[component_id], strict=True)
+                if wanted is None or part.path in wanted
+            ]
+            triangles = _triangulate(shapes, deflection=max(cell_mm / 8, 0.1))
+            origin, fraction, broken = solid_occupancy(triangles, cell_mm)
+            cell = cell_mm
+        shape = occupancy_to_shape(origin, cell, fraction, axes, origin_cad_m, MM)
+        self.progress(
+            f"  forma de '{component_id}': {len(shape.weights_m3)} celdas de {cell:g} mm, "
+            f"{shape.volume_m3 * 1000:.3f} L ({time.perf_counter() - t0:.1f} s)"
+        )
+        if self.use_cache:
+            try:
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_bytes(f"{broken:<12d}".encode() + shape_to_bytes(shape))
+            except OSError:
+                pass
+        return shape, broken
+
     # --- lectura con OpenCascade ------------------------------------------------------
 
     def _read(self) -> None:
@@ -299,7 +374,7 @@ class StepSession:
 def _triangulate(shapes: list[Any], deflection: float) -> np.ndarray:
     from OCP.BRep import BRep_Tool
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
     from OCP.TopExp import TopExp_Explorer
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS
@@ -321,6 +396,10 @@ def _triangulate(shapes: list[Any], deflection: float) -> np.ndarray:
                 idx = np.array(
                     [tri.Triangle(i).Get() for i in range(1, tri.NbTriangles() + 1)], dtype=int
                 )
+                # Normales hacia fuera: las caras invertidas (y las colocadas con una simetría)
+                # tienen los triángulos al revés.
+                if (face.Orientation() == TopAbs_REVERSED) != trsf.IsNegative():
+                    idx = idx[:, ::-1]
                 chunks.append(nodes[idx - 1])
             explorer.Next()
     if not chunks:

@@ -72,7 +72,7 @@ K    = B · BG                  rigidez restauradora (N·m/rad)
 - `BG_min` es un criterio que fija el experto por tipo de ROV (por ejemplo, en mm). La herramienta muestra BG, K y la curva M(α) entre 0 y 90°.
 
 **Cuándo NO valen estas fórmulas** (el motor emite un aviso y el resultado se marca "fuera de hipótesis"):
-- ROV en superficie o parcialmente sumergido. Necesita la geometría del casco (incremento 5).
+- ROV en superficie o parcialmente sumergido. Para eso está la flotación en superficie (§2.11), que necesita la forma de los componentes.
 - Aire atrapado o volúmenes parcialmente inundados con superficie libre.
 - Espumas o elementos compresibles a profundidad (incremento 6).
 - Tether con tensión significativa o fuerzas externas declaradas.
@@ -200,6 +200,31 @@ La sensibilidad se obtiene por regresión lineal de cada resultado sobre las per
 
 En el MVP, ρ se introduce directamente, con preajustes editables (agua dulce de tanque o agua de mar) y la opción de indicarla medida. Más adelante se podrá añadir una calculadora por temperatura y salinidad (TEOS-10), que deberá indicar el método usado.
 
-## 2.11 Fuera de alcance del motor en esta versión
+## 2.11 Flotación en superficie
 
-Dinámica, propulsores, arrastre (CFD), estructura (FEM), compresión de espuma con la profundidad (incremento 6) y flotación en superficie (incremento 5).
+Implementada en el incremento 5 (`physics/surface.py`, [ADR 0007](../decisions/0007-formas-por-celdas.md)). Calcula cómo queda el ROV flotando cuando tiene flotabilidad positiva: calado, trimado, escora y estabilidad.
+
+**Forma.** Cada componente tiene, si se ha importado, una forma: celdas con el volumen que representan, en el marco del ROV. Al calcular:
+- la forma se escala al volumen del componente (`cantidad × V`) y se traslada a su CB, de modo que totalmente sumergido da exactamente el resultado de §2.2–2.4;
+- los componentes sin forma cuentan como un cubo del mismo volumen centrado en su CB, y se avisa de qué parte del volumen representan;
+- una celda de lado `h` se trata como una lámina de espesor `h` perpendicular a la vertical: su fracción sumergida pasa linealmente de 1 a 0 cuando su centro cruza la superficie (`f = clamp(½ − s/h, 0, 1)`, con `s` la altura del centro sobre el agua). Así el volumen sumergido y sus momentos son continuos y tienen derivadas analíticas.
+
+**Equilibrio.** Con `n = (sen θ, cos θ sen φ, cos θ cos φ)` la vertical en el marco del ROV (θ proa arriba y φ escora a estribor, la misma convención que en §2.4) y `c` la altura de la superficie en ese marco, la altura de un punto `x` sobre el agua es `z = n·x − c`. El equilibrio es el mínimo de la energía potencial:
+
+```
+E(c, θ, φ) = W·z_G − ρ·g·∫_sumergido z dV − Σ F_k·z_k
+```
+
+- `∂E/∂c = 0` es el balance vertical, `ρ·g·V_sumergido = W − ΣF_k`.
+- `∂E/∂θ = ∂E/∂φ = 0` alinea en vertical el centro del volumen sumergido con el CG, contando las cargas externas.
+- El hessiano incluye el área de flotación (`∂²E/∂c² = ρ·g·A_f`) y la rigidez en cabeceo y escora con el desplazamiento constante (complemento de Schur). De ella salen `GM = K / (ρ·g·V_sumergido)`, transversal y longitudinal.
+
+Se resuelve con Newton amortiguado desde el ROV nivelado, como si se soltara derecho en el agua. Si esa posición es inestable (GM < 0), se empuja en la dirección en que cae y se sigue hasta la posición estable más cercana. Se avisa de ello y de los ángulos de más de 30°.
+
+**Resultados.** Trimado y escora flotando, volumen fuera del agua (total y por componente), punto más alto sobre el agua y más bajo, área de flotación, GM transversal y longitudinal, estabilidad y siluetas de perfil y desde popa con la línea de agua. Si la flotabilidad neta no es positiva, el ROV no flota y no hay posición en superficie.
+
+**Hipótesis.** Agua quieta, sin olas ni viento. Cuerpo rígido sin superficies libres internas: el agua de los volúmenes inundados que quedan fuera se ha escurrido, porque solo cuenta su material. Las piezas no giran al moverlas, solo se trasladan con su CB. La precisión la limita la celda (4 mm por defecto).
+
+## 2.12 Fuera de alcance del motor en esta versión
+
+Dinámica, propulsores, arrastre (CFD), estructura (FEM), olas y compresión de espuma con la profundidad (incremento 6).

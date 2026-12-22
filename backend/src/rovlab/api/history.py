@@ -115,6 +115,11 @@ def _title(
             case "import":
                 n = d.get("components", 0)
                 return "edit", f"{name}: importados {n} componentes de {d.get('filename', '')}"
+            case "shapes":
+                n = d.get("matched", 0)
+                return "edit", f"{name}: formas de {n} componentes importadas"
+            case "shapes_removed":
+                return "edit", f"{name}: formas quitadas"
             case "delete":
                 return "configuration", f"Configuración «{d.get('name', config_name)}» borrada"
             case _:

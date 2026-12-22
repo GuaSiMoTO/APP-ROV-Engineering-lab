@@ -58,6 +58,7 @@ from rovlab.api.routes import (
     freeze,
 )
 from rovlab.api.scenarios import MAX_COMPARE, CompareMeta, CompareOut, compare_out
+from rovlab.api.surface import ShapeLoader, SurfaceOut, compute_surface, shape_loader
 from rovlab.db.attachments import unreferenced
 from rovlab.db.models import ComponentRow, Configuration, ExternalLoadRow, Report, Rov, User
 from rovlab.physics import (
@@ -87,6 +88,11 @@ HYPOTHESES = (
     "Incertidumbre por Monte Carlo con las σ propias de cada dato o, si no tiene, la σ por "
     "defecto de su fuente (spec §2.9); bandas de ± 2σ.",
 )
+SURFACE_HYPOTHESIS = (
+    "Flotando en superficie: forma de cada componente en celdas del STEP, escalada a su "
+    "volumen y centrada en su CB; los componentes sin forma cuentan como cubos del mismo "
+    "volumen. Agua quieta, sin olas ni viento (spec §2.11)."
+)
 
 FLOAT_REL_TOL = 1e-9
 FLOAT_ABS_TOL = 1e-12
@@ -115,6 +121,10 @@ class ConfigurationSection(BaseModel):
     result: schemas.ResultOut | None = None
     uncertainty: schemas.UncertaintyOut | None = None
     error: str | None = None
+    surface_requested: bool = False
+    """Incluye la flotación en superficie (la configuración tenía formas)."""
+    surface: SurfaceOut | None = None
+    surface_error: str | None = None
 
 
 class TestSessionSection(BaseModel):
@@ -247,11 +257,21 @@ def _env_used(env: Environment) -> schemas.EnvironmentUsed:
     )
 
 
-def _compute_configuration(s: ConfigurationSection) -> ConfigurationSection:
+def _compute_configuration(
+    s: ConfigurationSection, load: ShapeLoader | None = None
+) -> ConfigurationSection:
     physics = physics_of(s.configuration)
     env = _env(s.environment)
     component_ids: list[int | None] = [c.id for c in s.configuration.components]
-    out = s.model_copy(update={"result": None, "uncertainty": None, "error": None})
+    out = s.model_copy(
+        update={
+            "result": None,
+            "uncertainty": None,
+            "error": None,
+            "surface": None,
+            "surface_error": None,
+        }
+    )
     try:
         out.result = compute_out(
             physics,
@@ -264,11 +284,28 @@ def _compute_configuration(s: ConfigurationSection) -> ConfigurationSection:
         out.uncertainty = uncertainty_out(u, physics, component_ids)
     except InputError as exc:
         out.error = str(exc)
+        return out
+    if s.surface_requested:
+        if load is None:
+            out.surface_error = "Este servidor no tiene carpeta de adjuntos: faltan las formas"
+        else:
+            try:
+                out.surface = compute_surface(
+                    physics,
+                    env,
+                    [c.shape_sha256 for c in s.configuration.components],
+                    component_ids,
+                    load,
+                )
+            except InputError as exc:
+                out.surface_error = str(exc)
     return out
 
 
-def _compute_test_session(s: TestSessionSection) -> TestSessionSection:
-    model = _compute_configuration(s.model)
+def _compute_test_session(
+    s: TestSessionSection, load: ShapeLoader | None = None
+) -> TestSessionSection:
+    model = _compute_configuration(s.model, load)
     out = s.model_copy(update={"model": model, "analysis": None, "analysis_error": None})
     measurements = s.session.measurements
     if not measurements:
@@ -308,17 +345,18 @@ def _compute_comparison(s: ComparisonSection) -> ComparisonSection:
     )
 
 
-def compute_content(content: ReportContent) -> ReportContent:
-    """Recalcula todos los resultados del informe a partir de sus entradas."""
+def compute_content(content: ReportContent, load: ShapeLoader | None = None) -> ReportContent:
+    """Recalcula todos los resultados del informe a partir de sus entradas. `load` lee las
+    formas de los componentes (flotación en superficie)."""
     return content.model_copy(
         update={
             "engine_version": ENGINE_VERSION,
             "configuration": None
             if content.configuration is None
-            else _compute_configuration(content.configuration),
+            else _compute_configuration(content.configuration, load),
             "test_session": None
             if content.test_session is None
-            else _compute_test_session(content.test_session),
+            else _compute_test_session(content.test_session, load),
             "comparison": None
             if content.comparison is None
             else _compute_comparison(content.comparison),
@@ -442,8 +480,9 @@ def _save(
     configuration_id: int | None = None,
     test_session_id: int | None = None,
     attachments: list[str] | None = None,
+    load: ShapeLoader | None = None,
 ) -> ReportOut:
-    computed = compute_content(content)
+    computed = compute_content(content, load)
     data = content_json(computed)
     row = Report(
         rov_id=rov.id,
@@ -469,6 +508,11 @@ def _save(
     return ReportOut(**_summary(row, computed).model_dump(), content=computed)
 
 
+def _loader(request: Request) -> ShapeLoader | None:
+    store = request.app.state.attachments
+    return None if store is None else shape_loader(store)
+
+
 def _base(kind: ReportKind, body: ReportIn, rov: Rov, user: str) -> dict[str, Any]:
     return {
         "kind": kind,
@@ -487,19 +531,31 @@ def _base(kind: ReportKind, body: ReportIn, rov: Rov, user: str) -> dict[str, An
 
 @router.post("/configurations/{config_id}/reports", response_model=ReportOut, status_code=201)
 def create_configuration_report(
-    config_id: int, body: ConfigurationReportIn, session: SessionDep, user: UserDep
+    config_id: int,
+    body: ConfigurationReportIn,
+    request: Request,
+    session: SessionDep,
+    user: UserDep,
 ) -> ReportOut:
-    """Informe de una configuración con el agua indicada. La configuración queda congelada."""
+    """Informe de una configuración con el agua indicada. La configuración queda congelada.
+    Si sus componentes tienen forma, incluye la flotación en superficie."""
     config = _get_config(session, config_id)
     env = _environment(session, body.environment_id, body.rho, body.g)
     freeze(session, config, user, reason="informe")
+    with_surface = any(c.shape_sha256 for c in config.components)
     section = ConfigurationSection(
         configuration=_snapshot(session, config),
         environment=_env_used(env),
         bg_min_m=None if body.bg_min_mm is None else body.bg_min_mm / 1000,
+        surface_requested=with_surface,
     )
-    content = ReportContent(**_base("configuration", body, config.rov, user), configuration=section)
-    return _save(session, user, config.rov, content, configuration_id=config.id)
+    base = _base("configuration", body, config.rov, user)
+    if with_surface:
+        base["hypotheses"].append(SURFACE_HYPOTHESIS)
+    content = ReportContent(**base, configuration=section)
+    return _save(
+        session, user, config.rov, content, configuration_id=config.id, load=_loader(request)
+    )
 
 
 @router.post("/test-sessions/{session_id}/reports", response_model=ReportOut, status_code=201)
@@ -592,12 +648,12 @@ def _source_notes(session: Session, content: ReportContent) -> list[str]:
 
 
 @router.post("/reports/{report_id}/verify", response_model=VerifyOut)
-def verify_report(report_id: int, session: SessionDep) -> VerifyOut:
+def verify_report(report_id: int, request: Request, session: SessionDep) -> VerifyOut:
     """Recalcula el informe con el motor actual a partir de sus entradas guardadas."""
     row = _get_report(session, report_id)
     stored = row.content
     content = ReportContent.model_validate(stored)
-    recomputed = content_json(compute_content(content))
+    recomputed = content_json(compute_content(content, _loader(request)))
     diffs = differences(stored, recomputed)
     return VerifyOut(
         identical=not diffs,

@@ -692,6 +692,8 @@ async def import_apply(
     parsed = await _parse_upload(file, config.name)
     if parsed.config is None:
         raise HTTPException(422, "; ".join(str(i) for i in parsed.errors) or "Fichero no válido")
+    # Al reemplazar, cada componente conserva la forma del que tenía su mismo nombre.
+    kept_shapes = {c.name: c.shape_sha256 for c in config.components if c.shape_sha256}
     if mode == "replace":
         config.components.clear()
         config.external_loads.clear()
@@ -702,6 +704,8 @@ async def import_apply(
         row = ComponentRow(sort_order=start + i)
         fields = physics_to_fields(c, notes[i] if i < len(notes) else "")
         apply_component_fields(row, fields.model_dump())
+        if mode == "replace":
+            row.shape_sha256 = kept_shapes.get(row.name)
         config.components.append(row)
     start = _next_order(session, ExternalLoadRow, config.id)
     for i, load in enumerate(parsed.config.external_loads):

@@ -35,3 +35,4 @@ Especificación **v1.2** (14/12/2026). Sustituye a la v1.1 (`data/ROV_Engineerin
 - [0004 — Leer el STEP directamente (sin IA ni OpenSCAD)](decisions/0004-importar-step-directamente.md)
 - [0005 — Copias de seguridad y migraciones dentro del propio servidor](decisions/0005-copias-y-migraciones-en-el-servidor.md)
 - [0006 — Informes autocontenidos que se recalculan para comprobarlos](decisions/0006-informes-autocontenidos.md)
+- [0007 — Formas por celdas para la flotación en superficie](decisions/0007-formas-por-celdas.md)

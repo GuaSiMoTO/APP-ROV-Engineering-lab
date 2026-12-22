@@ -281,6 +281,11 @@ class ResolvedComponent:
     cg_m: Vec3  # marco del ROV
     cb_m: Vec3  # marco del ROV
     notes: str
+    # De dónde sale su forma (flotación en superficie): el componente del STEP y, o bien su
+    # envolvente, o bien el material de esas piezas. Sin `cad_id` no tiene forma (volumen 0).
+    cad_id: str = ""
+    shape_envelope: bool = False
+    shape_parts: tuple[str, ...] = ()
 
 
 @dataclass(slots=True)
@@ -424,7 +429,9 @@ def _resolve_component(
 
     # --- volumen y CB ---
     mode = rule.volume_mode or VolumeMode.GEOMETRY
+    cad_id = comp.id
     if comp.id in contained_in:
+        cad_id = ""
         volume = 0.0
         cb_cad = cg_cad
         notes.append(
@@ -466,6 +473,9 @@ def _resolve_component(
         cg_m=to_rov(cg_cad, axes, origin),
         cb_m=to_rov(cb_cad, axes, origin),
         notes="; ".join(notes),
+        cad_id=cad_id if volume > 0 else "",
+        shape_envelope=mode is VolumeMode.ENVELOPE,
+        shape_parts=tuple(p.path for p in parts),
     )
 
 

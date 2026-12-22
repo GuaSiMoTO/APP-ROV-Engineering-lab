@@ -56,6 +56,7 @@ def component_to_dict(row: ComponentRow) -> dict[str, Any]:
     data["cb_m"] = _opt_vec(row.cb_x_m, row.cb_y_m, row.cb_z_m)
     data["id"] = row.id
     data["sort_order"] = row.sort_order
+    data["shape_sha256"] = row.shape_sha256
     return data
 
 
@@ -71,7 +72,7 @@ def apply_component_fields(row: ComponentRow, values: dict[str, Any]) -> None:
                 row.cb_x_m, row.cb_y_m, row.cb_z_m = (float(v) for v in value)
         elif key in ("mass_source", "volume_source", "position_source", "displacement_type"):
             setattr(row, key, None if value is None else str(value))
-        elif key in _SCALAR_FIELDS or key == "sort_order":
+        elif key in _SCALAR_FIELDS or key in ("sort_order", "shape_sha256"):
             setattr(row, key, value)
 
 
