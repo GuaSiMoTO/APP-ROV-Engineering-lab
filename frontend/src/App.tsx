@@ -7,6 +7,7 @@ import { api } from "./api/client";
 import { useAuth } from "./lib/auth";
 import { notifyOk } from "./lib/notify";
 import { ComparePage } from "./pages/ComparePage";
+import { LibraryPage } from "./pages/LibraryPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
 import { RovPage } from "./pages/RovPage";
@@ -29,6 +30,9 @@ export function App() {
             </Group>
           </Anchor>
           <Group gap="lg">
+            <Anchor component={Link} to="/biblioteca" size="sm">
+              Biblioteca
+            </Anchor>
             <Text size="xs" c="dimmed">
               Ejes: X proa · Y babor · Z arriba
             </Text>
@@ -46,6 +50,7 @@ export function App() {
           <Route path="/ensayos/:sessionId" element={<TestSessionPage />} />
           <Route path="/informes/:reportId" element={<ReportPage />} />
           <Route path="/usuarios" element={<UsersPage />} />
+          <Route path="/biblioteca" element={<LibraryPage />} />
           <Route path="*" element={<Text>Página no encontrada.</Text>} />
         </Routes>
       </AppShell.Main>

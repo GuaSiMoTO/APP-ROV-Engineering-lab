@@ -68,6 +68,7 @@ from rovlab.physics import (
     InputError,
     RovConfiguration,
 )
+from rovlab.physics.depth import at_depth
 from rovlab.physics.uncertainty import DEFAULT_SAMPLES, DEFAULT_SEED, propagate
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
@@ -99,6 +100,15 @@ FLOAT_ABS_TOL = 1e-12
 MAX_DIFFERENCES_SHOWN = 20
 
 
+def depth_hypothesis(depth_m: float) -> str:
+    depth = f"{depth_m:g}".replace(".", ",")
+    return (
+        f"Calculado a {depth} m de profundidad: el volumen de los componentes con curva de "
+        "compresión se reduce según su curva, sin mover su centro; el resto, como en "
+        "superficie. La flotación en superficie se calcula sin compresión (spec §2.12)."
+    )
+
+
 # --- contenido del informe -----------------------------------------------------------------------
 
 
@@ -116,6 +126,8 @@ class ConfigurationSection(BaseModel):
     configuration: schemas.ConfigurationOut
     environment: schemas.EnvironmentUsed
     bg_min_m: float | None = None
+    depth_m: float = 0.0
+    """Profundidad de cálculo (compresión); 0 en los informes anteriores al incremento 6."""
     samples: int = DEFAULT_SAMPLES
     seed: int = DEFAULT_SEED
     result: schemas.ResultOut | None = None
@@ -207,6 +219,7 @@ class ConfigurationReportIn(ReportIn):
     rho: float | None = Field(default=None, gt=0)
     g: float | None = Field(default=None, gt=0)
     bg_min_mm: float | None = Field(default=None, ge=0)
+    depth_m: float = Field(default=0.0, ge=0, le=11_000)
 
 
 class TestSessionReportIn(ReportIn):
@@ -279,8 +292,10 @@ def _compute_configuration(
             bg_min_m=s.bg_min_m,
             component_ids=component_ids,
             load_ids=[x.id for x in s.configuration.external_loads],
+            depth_m=s.depth_m,
         )
-        u = propagate(physics, env, samples=s.samples, seed=s.seed)
+        deep, _ = at_depth(physics, s.depth_m)
+        u = propagate(deep, env, samples=s.samples, seed=s.seed)
         out.uncertainty = uncertainty_out(u, physics, component_ids)
     except InputError as exc:
         out.error = str(exc)
@@ -373,6 +388,10 @@ def sha256_of(data: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _is_empty(value: Any) -> bool:
+    return value is None or value is False or value == 0 or value == [] or value == {}
+
+
 def differences(stored: Any, recomputed: Any, path: str = "") -> list[Difference]:
     """Diferencias hoja a hoja. Los números se comparan con tolerancia relativa de 1e-9 (ruido
     de coma flotante); las versiones del motor no cuentan (se informa de ellas aparte)."""
@@ -384,6 +403,8 @@ def differences(stored: Any, recomputed: Any, path: str = "") -> list[Difference
             if key == "engine_version":
                 continue
             sub = f"{path}.{key}" if path else key
+            if key not in a and _is_empty(b[key]):
+                continue  # campo añadido después del informe, sin valor: no cambia nada
             if key not in a or key not in b:
                 out.append(Difference(path=sub, stored=a.get(key), recomputed=b.get(key)))
             else:
@@ -547,9 +568,12 @@ def create_configuration_report(
         configuration=_snapshot(session, config),
         environment=_env_used(env),
         bg_min_m=None if body.bg_min_mm is None else body.bg_min_mm / 1000,
+        depth_m=body.depth_m,
         surface_requested=with_surface,
     )
     base = _base("configuration", body, config.rov, user)
+    if body.depth_m > 0:
+        base["hypotheses"].append(depth_hypothesis(body.depth_m))
     if with_surface:
         base["hypotheses"].append(SURFACE_HYPOTHESIS)
     content = ReportContent(**base, configuration=section)

@@ -392,6 +392,20 @@
               ],
               "title": "G"
             }
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
           }
         ],
         "responses": {
@@ -507,7 +521,7 @@
     "/api/v1/configurations/{config_id}/ballast-solve": {
       "post": {
         "summary": "Ballast Solve",
-        "description": "Busca alternativas para llegar al objetivo. No guarda nada.",
+        "description": "Busca alternativas para llegar al objetivo (a `depth_m`, con las espumas comprimidas).\nNo guarda nada.",
         "operationId": "ballast_solve_api_v1_configurations__config_id__ballast_solve_post",
         "parameters": [
           {
@@ -568,6 +582,20 @@
               ],
               "title": "G"
             }
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
           }
         ],
         "requestBody": {
@@ -1855,6 +1883,562 @@
         }
       }
     },
+    "/api/v1/materials": {
+      "get": {
+        "summary": "List Materials",
+        "operationId": "list_materials_api_v1_materials_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Materials Api V1 Materials Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Material",
+        "operationId": "create_material_api_v1_materials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/materials/{material_id}": {
+      "put": {
+        "summary": "Update Material",
+        "operationId": "update_material_api_v1_materials__material_id__put",
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Material Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Material",
+        "operationId": "delete_material_api_v1_materials__material_id__delete",
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Material Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog": {
+      "get": {
+        "summary": "List Catalog",
+        "operationId": "list_catalog_api_v1_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Catalog Api V1 Catalog Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Catalog Item",
+        "operationId": "create_catalog_item_api_v1_catalog_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogItemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/from-component": {
+      "post": {
+        "summary": "Catalog From Component",
+        "description": "Guarda en el catálogo un componente de una configuración (con su forma y su curva).",
+        "operationId": "catalog_from_component_api_v1_catalog_from_component_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromComponentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/{item_id}": {
+      "put": {
+        "summary": "Update Catalog Item",
+        "operationId": "update_catalog_item_api_v1_catalog__item_id__put",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogItemIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Catalog Item",
+        "operationId": "delete_catalog_item_api_v1_catalog__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/components/from-catalog": {
+      "post": {
+        "summary": "Component From Catalog",
+        "operationId": "component_from_catalog_api_v1_configurations__config_id__components_from_catalog_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstantiateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/components/from-material": {
+      "post": {
+        "summary": "Component From Material",
+        "operationId": "component_from_material_api_v1_configurations__config_id__components_from_material_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialComponentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/components/copy": {
+      "post": {
+        "summary": "Copy Components",
+        "description": "Copia componentes de otra configuración (de este u otro ROV), en la misma posición.",
+        "operationId": "copy_components_api_v1_configurations__config_id__components_copy_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComponentOut"
+                  },
+                  "title": "Response Copy Components Api V1 Configurations  Config Id  Components Copy Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/water-density": {
+      "get": {
+        "summary": "Water Density",
+        "description": "Densidad in situ con TEOS-10 (GSW). Agua dulce: salinidad 0.",
+        "operationId": "water_density_api_v1_water_density_get",
+        "parameters": [
+          {
+            "name": "salinity",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 42,
+              "minimum": 0,
+              "description": "Salinidad práctica (PSU)",
+              "title": "Salinity"
+            },
+            "description": "Salinidad práctica (PSU)"
+          },
+          {
+            "name": "temperature_c",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 40,
+              "minimum": -2,
+              "title": "Temperature C"
+            }
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "default": 0.0,
+              "title": "Depth M"
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "default": 40.0,
+              "title": "Latitude"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 360,
+              "minimum": -180,
+              "default": -10.0,
+              "title": "Longitude"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterDensityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -2756,6 +3340,20 @@
               ],
               "title": "Bg Min Mm"
             }
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
           }
         ],
         "responses": {
@@ -2862,6 +3460,20 @@
               "default": 10000,
               "title": "Samples"
             }
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
           }
         ],
         "responses": {
@@ -3820,6 +4432,286 @@
         ],
         "title": "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post"
       },
+      "CatalogItemIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": ""
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "default": ""
+          },
+          "displacement_type": {
+            "$ref": "#/components/schemas/DisplacementType"
+          },
+          "mass_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mass Kg"
+          },
+          "mass_source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "mass_sigma_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Sigma Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Volume M3"
+          },
+          "volume_source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "volume_sigma_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Sigma M3"
+          },
+          "cb_offset_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cb Offset M"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "displacement_type",
+          "mass_kg",
+          "mass_source",
+          "volume_m3",
+          "volume_source"
+        ],
+        "title": "CatalogItemIn",
+        "description": "Componente sin posición: la pone cada ROV. El CB se guarda respecto al CG."
+      },
+      "CatalogItemOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": ""
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "default": ""
+          },
+          "displacement_type": {
+            "$ref": "#/components/schemas/DisplacementType"
+          },
+          "mass_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mass Kg"
+          },
+          "mass_source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "mass_sigma_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Sigma Kg"
+          },
+          "volume_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Volume M3"
+          },
+          "volume_source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "volume_sigma_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Sigma M3"
+          },
+          "cb_offset_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cb Offset M"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "has_shape": {
+            "type": "boolean",
+            "title": "Has Shape"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "displacement_type",
+          "mass_kg",
+          "mass_source",
+          "volume_m3",
+          "volume_source",
+          "id",
+          "has_shape",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CatalogItemOut"
+      },
       "CompareConfigOut": {
         "properties": {
           "id": {
@@ -4271,6 +5163,30 @@
             ],
             "title": "Position Sigma M"
           },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
+          },
           "notes": {
             "type": "string",
             "title": "Notes",
@@ -4423,6 +5339,30 @@
               }
             ],
             "title": "Position Sigma M"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
           },
           "notes": {
             "type": "string",
@@ -4587,6 +5527,30 @@
               }
             ],
             "title": "Position Sigma M"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
           },
           "notes": {
             "type": "string",
@@ -4834,6 +5798,30 @@
               }
             ],
             "title": "Position Sigma M"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
           },
           "notes": {
             "anyOf": [
@@ -5088,6 +6076,13 @@
               }
             ],
             "title": "Bg Min Mm"
+          },
+          "depth_m": {
+            "type": "number",
+            "maximum": 11000.0,
+            "minimum": 0.0,
+            "title": "Depth M",
+            "default": 0.0
           }
         },
         "type": "object",
@@ -5114,6 +6109,11 @@
               }
             ],
             "title": "Bg Min M"
+          },
+          "depth_m": {
+            "type": "number",
+            "title": "Depth M",
+            "default": 0.0
           },
           "samples": {
             "type": "integer",
@@ -5344,6 +6344,29 @@
           "heel_moment_nm"
         ],
         "title": "ContributionOut"
+      },
+      "CopyIn": {
+        "properties": {
+          "source_configuration_id": {
+            "type": "integer",
+            "title": "Source Configuration Id"
+          },
+          "component_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Component Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_configuration_id",
+          "component_ids"
+        ],
+        "title": "CopyIn"
       },
       "CorrectedIn": {
         "properties": {
@@ -5676,6 +6699,37 @@
         "type": "object",
         "title": "ExternalLoadPatch"
       },
+      "FromComponentIn": {
+        "properties": {
+          "configuration_id": {
+            "type": "integer",
+            "title": "Configuration Id"
+          },
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration_id",
+          "component_id"
+        ],
+        "title": "FromComponentIn"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5862,6 +6916,56 @@
         ],
         "title": "IncliningReadingIn"
       },
+      "InstantiateIn": {
+        "properties": {
+          "catalog_item_id": {
+            "type": "integer",
+            "title": "Catalog Item Id"
+          },
+          "cg_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cg M"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalog_item_id",
+          "cg_m"
+        ],
+        "title": "InstantiateIn"
+      },
       "LoginIn": {
         "properties": {
           "username": {
@@ -5883,6 +6987,219 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "MaterialComponentIn": {
+        "properties": {
+          "material_id": {
+            "type": "integer",
+            "title": "Material Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "volume_m3": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Volume M3"
+          },
+          "volume_source": {
+            "$ref": "#/components/schemas/Source",
+            "default": "cad"
+          },
+          "cg_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cg M"
+          },
+          "cb_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cb M"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "default": ""
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "material_id",
+          "name",
+          "volume_m3",
+          "cg_m"
+        ],
+        "title": "MaterialComponentIn",
+        "description": "Componente nuevo a partir de un material: masa = densidad × volumen."
+      },
+      "MaterialIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "density_kg_m3": {
+            "type": "number",
+            "maximum": 25000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Density Kg M3"
+          },
+          "displacement_type": {
+            "$ref": "#/components/schemas/DisplacementType",
+            "default": "solid"
+          },
+          "density_source": {
+            "$ref": "#/components/schemas/Source",
+            "default": "estimated"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "density_kg_m3"
+        ],
+        "title": "MaterialIn"
+      },
+      "MaterialOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "density_kg_m3": {
+            "type": "number",
+            "maximum": 25000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Density Kg M3"
+          },
+          "displacement_type": {
+            "$ref": "#/components/schemas/DisplacementType",
+            "default": "solid"
+          },
+          "density_source": {
+            "$ref": "#/components/schemas/Source",
+            "default": "estimated"
+          },
+          "compression": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compression"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "density_kg_m3",
+          "id",
+          "updated_at"
+        ],
+        "title": "MaterialOut"
       },
       "MeasurementIn": {
         "properties": {
@@ -6659,6 +7976,11 @@
           "environment": {
             "$ref": "#/components/schemas/EnvironmentUsed"
           },
+          "depth_m": {
+            "type": "number",
+            "title": "Depth M",
+            "default": 0.0
+          },
           "total_mass_kg": {
             "type": "number",
             "title": "Total Mass Kg"
@@ -7002,6 +8324,19 @@
             "type": "string",
             "title": "Frame Origin Description",
             "default": ""
+          },
+          "working_depth_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 11000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Depth M"
           }
         },
         "type": "object",
@@ -7069,6 +8404,17 @@
           "frame_origin_description": {
             "type": "string",
             "title": "Frame Origin Description"
+          },
+          "working_depth_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Depth M"
           },
           "created_at": {
             "type": "string",
@@ -7162,6 +8508,19 @@
               }
             ],
             "title": "Frame Origin Description"
+          },
+          "working_depth_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 11000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Depth M"
           }
         },
         "type": "object",
@@ -8904,6 +10263,39 @@
           "sources"
         ],
         "title": "VerifyOut"
+      },
+      "WaterDensityOut": {
+        "properties": {
+          "density_kg_m3": {
+            "type": "number",
+            "title": "Density Kg M3"
+          },
+          "absolute_salinity_g_kg": {
+            "type": "number",
+            "title": "Absolute Salinity G Kg"
+          },
+          "conservative_temperature_c": {
+            "type": "number",
+            "title": "Conservative Temperature C"
+          },
+          "pressure_dbar": {
+            "type": "number",
+            "title": "Pressure Dbar"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          }
+        },
+        "type": "object",
+        "required": [
+          "density_kg_m3",
+          "absolute_salinity_g_kg",
+          "conservative_temperature_c",
+          "pressure_dbar",
+          "method"
+        ],
+        "title": "WaterDensityOut"
       }
     }
   }

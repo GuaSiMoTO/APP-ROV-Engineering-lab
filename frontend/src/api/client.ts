@@ -62,6 +62,13 @@ export type Surface = S["SurfaceOut"];
 export type Silhouette = S["SilhouetteOut"];
 export type ShapesImport = S["ShapesImportOut"];
 export type TimelineEntry = S["TimelineEntry"];
+export type Material = S["MaterialOut"];
+export type MaterialIn = S["MaterialIn"];
+export type CatalogItem = S["CatalogItemOut"];
+export type CatalogItemIn = S["CatalogItemIn"];
+export type WaterDensity = S["WaterDensityOut"];
+/** Curva de compresión: [profundidad m, volumen / volumen en superficie][]. */
+export type CompressionCurve = [number, number][];
 export type Vec3 = [number, number, number];
 
 /** Evento que se lanza cuando la API responde 401 (sesión caducada o cerrada). */
@@ -181,16 +188,20 @@ export const api = {
   deleteLoad: (configId: number, id: number) =>
     request<void>("DELETE", `/configurations/${configId}/loads/${id}`),
 
-  result: (configId: number, water: WaterChoice, bgMinMm?: number | null) =>
+  result: (configId: number, water: WaterChoice, bgMinMm?: number | null, depthM = 0) =>
     request<Result>(
       "GET",
-      `/configurations/${configId}/result${query({ ...waterParams(water), bg_min_mm: bgMinMm })}`,
+      `/configurations/${configId}/result${query({
+        ...waterParams(water),
+        bg_min_mm: bgMinMm,
+        depth_m: depthM || null,
+      })}`,
     ),
 
-  uncertainty: (configId: number, water: WaterChoice) =>
+  uncertainty: (configId: number, water: WaterChoice, depthM = 0) =>
     request<Uncertainty>(
       "GET",
-      `/configurations/${configId}/uncertainty${query(waterParams(water))}`,
+      `/configurations/${configId}/uncertainty${query({ ...waterParams(water), depth_m: depthM || null })}`,
     ),
 
   importPreview: (configId: number, file: File, water: WaterChoice) => {
@@ -215,19 +226,20 @@ export const api = {
     `/api/v1/configurations/${configId}/export.${format}`,
   templateUrl: (format: "csv" | "xlsx") => `/api/v1/template.${format}`,
 
-  compare: (ids: number[], water: WaterChoice) => {
+  compare: (ids: number[], water: WaterChoice, depthM = 0) => {
     const params = new URLSearchParams(ids.map((id) => ["ids", String(id)]));
     for (const [k, v] of Object.entries(waterParams(water))) params.append(k, String(v));
+    if (depthM) params.append("depth_m", String(depthM));
     return request<Comparison>("GET", `/configurations/compare?${params}`);
   },
   solverSettings: (rovId: number) =>
     request<SolverSettings>("GET", `/rovs/${rovId}/solver-settings`),
   saveSolverSettings: (rovId: number, body: SolverSettings) =>
     request<SolverSettings>("PUT", `/rovs/${rovId}/solver-settings`, body),
-  solve: (configId: number, body: SolverSettings, water: WaterChoice) =>
+  solve: (configId: number, body: SolverSettings, water: WaterChoice, depthM = 0) =>
     request<SolveResult>(
       "POST",
-      `/configurations/${configId}/ballast-solve${query(waterParams(water))}`,
+      `/configurations/${configId}/ballast-solve${query({ ...waterParams(water), depth_m: depthM || null })}`,
       body,
     ),
   createScenario: (configId: number, body: ScenarioIn) =>
@@ -282,7 +294,7 @@ export const api = {
 
   configurationReport: (
     configId: number,
-    body: { title: string; notes?: string; bg_min_mm?: number | null } & Partial<
+    body: { title: string; notes?: string; bg_min_mm?: number | null; depth_m?: number } & Partial<
       Record<"environment_id" | "rho", number>
     >,
   ) => request<Report>("POST", `/configurations/${configId}/reports`, body),
@@ -301,6 +313,39 @@ export const api = {
   deleteReport: (id: number) => request<void>("DELETE", `/reports/${id}?confirm=true`),
   reportFileUrl: (id: number, sha256: string) => `/api/v1/reports/${id}/files/${sha256}`,
   timeline: (rovId: number) => request<TimelineEntry[]>("GET", `/rovs/${rovId}/timeline`),
+
+  materials: () => request<Material[]>("GET", "/materials"),
+  createMaterial: (body: MaterialIn) => request<Material>("POST", "/materials", body),
+  updateMaterial: (id: number, body: MaterialIn) => request<Material>("PUT", `/materials/${id}`, body),
+  deleteMaterial: (id: number) => request<void>("DELETE", `/materials/${id}`),
+  catalog: () => request<CatalogItem[]>("GET", "/catalog"),
+  updateCatalogItem: (id: number, body: CatalogItemIn) =>
+    request<CatalogItem>("PUT", `/catalog/${id}`, body),
+  deleteCatalogItem: (id: number) => request<void>("DELETE", `/catalog/${id}`),
+  catalogFromComponent: (configId: number, componentId: number, name?: string) =>
+    request<CatalogItem>("POST", "/catalog/from-component", {
+      configuration_id: configId,
+      component_id: componentId,
+      name: name || null,
+    }),
+  componentFromCatalog: (
+    configId: number,
+    body: { catalog_item_id: number; cg_m: Vec3; quantity: number; name?: string | null },
+  ) => request<Component>("POST", `/configurations/${configId}/components/from-catalog`, body),
+  componentFromMaterial: (configId: number, body: S["MaterialComponentIn"]) =>
+    request<Component>("POST", `/configurations/${configId}/components/from-material`, body),
+  copyComponents: (configId: number, sourceConfigId: number, componentIds: number[]) =>
+    request<Component[]>("POST", `/configurations/${configId}/components/copy`, {
+      source_configuration_id: sourceConfigId,
+      component_ids: componentIds,
+    }),
+  waterDensity: (p: {
+    salinity: number;
+    temperature_c: number;
+    depth_m?: number;
+    latitude?: number | null;
+    longitude?: number | null;
+  }) => request<WaterDensity>("GET", `/water-density${query(p)}`),
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),

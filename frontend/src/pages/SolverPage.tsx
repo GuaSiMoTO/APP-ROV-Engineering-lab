@@ -47,7 +47,7 @@ import { WaterBar } from "../components/WaterBar";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
 import { fmt } from "../lib/units";
-import { useWater } from "../lib/water";
+import { useDepth, useWater } from "../lib/water";
 
 const LEAD = 11340;
 const FOAM = 288;
@@ -104,6 +104,7 @@ export function SolverPage() {
   const { canEdit } = useAuth();
   const queryClient = useQueryClient();
   const [water, setWater] = useWater();
+  const [depth, setDepth] = useDepth();
   const config = useQuery({
     queryKey: ["configuration", configId],
     queryFn: () => api.configuration(configId),
@@ -122,8 +123,8 @@ export function SolverPage() {
   }, [stored.data, settings]);
 
   const solve = useMutation({
-    mutationFn: (s: SolverSettings) => api.solve(configId, s, water!),
-    onSuccess: (_, s) => setSearchedWith(JSON.stringify(s)),
+    mutationFn: (s: SolverSettings) => api.solve(configId, s, water!, depth),
+    onSuccess: (_, s) => setSearchedWith(JSON.stringify([s, water, depth])),
     onError: (e) => notifyError(e),
   });
   const save = useMutation({
@@ -142,7 +143,8 @@ export function SolverPage() {
   }
   const data = config.data!;
   const unsaved = !stored.data || JSON.stringify(settings) !== JSON.stringify(complete(stored.data));
-  const stale = solve.data !== undefined && searchedWith !== JSON.stringify(settings);
+  const stale =
+    solve.data !== undefined && searchedWith !== JSON.stringify([settings, water, depth]);
   const update = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch });
   const nothing = settings.points.length === 0 && settings.movables.length === 0;
 
@@ -196,7 +198,13 @@ export function SolverPage() {
           </Button>
         </Group>
       </Group>
-      <WaterBar environments={environments.data ?? []} water={water} onWater={setWater} />
+      <WaterBar
+        environments={environments.data ?? []}
+        water={water}
+        onWater={setWater}
+        depth={depth}
+        onDepth={setDepth}
+      />
 
       <Grid gap="sm">
         <Grid.Col span={{ base: 12, lg: 7 }}>

@@ -228,7 +228,8 @@ export interface paths {
         put?: never;
         /**
          * Ballast Solve
-         * @description Busca alternativas para llegar al objetivo. No guarda nada.
+         * @description Busca alternativas para llegar al objetivo (a `depth_m`, con las espumas comprimidas).
+         *     No guarda nada.
          */
         post: operations["ballast_solve_api_v1_configurations__config_id__ballast_solve_post"];
         delete?: never;
@@ -641,6 +642,172 @@ export interface paths {
          * @description Quita las formas de todos los componentes (los ficheros se conservan).
          */
         delete: operations["delete_shapes_api_v1_configurations__config_id__shapes_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Materials */
+        get: operations["list_materials_api_v1_materials_get"];
+        put?: never;
+        /** Create Material */
+        post: operations["create_material_api_v1_materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Material */
+        put: operations["update_material_api_v1_materials__material_id__put"];
+        post?: never;
+        /** Delete Material */
+        delete: operations["delete_material_api_v1_materials__material_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Catalog */
+        get: operations["list_catalog_api_v1_catalog_get"];
+        put?: never;
+        /** Create Catalog Item */
+        post: operations["create_catalog_item_api_v1_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/from-component": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catalog From Component
+         * @description Guarda en el catálogo un componente de una configuración (con su forma y su curva).
+         */
+        post: operations["catalog_from_component_api_v1_catalog_from_component_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Catalog Item */
+        put: operations["update_catalog_item_api_v1_catalog__item_id__put"];
+        post?: never;
+        /** Delete Catalog Item */
+        delete: operations["delete_catalog_item_api_v1_catalog__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/components/from-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Component From Catalog */
+        post: operations["component_from_catalog_api_v1_configurations__config_id__components_from_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/components/from-material": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Component From Material */
+        post: operations["component_from_material_api_v1_configurations__config_id__components_from_material_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/components/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Components
+         * @description Copia componentes de otra configuración (de este u otro ROV), en la misma posición.
+         */
+        post: operations["copy_components_api_v1_configurations__config_id__components_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/water-density": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Water Density
+         * @description Densidad in situ con TEOS-10 (GSW). Agua dulce: salinidad 0.
+         */
+        get: operations["water_density_api_v1_water_density_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1296,6 +1463,109 @@ export interface components {
              */
             caption: string;
         };
+        /**
+         * CatalogItemIn
+         * @description Componente sin posición: la pone cada ROV. El CB se guarda respecto al CG.
+         */
+        CatalogItemIn: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Group
+             * @default
+             */
+            group: string;
+            displacement_type: components["schemas"]["DisplacementType"];
+            /** Mass Kg */
+            mass_kg: number;
+            mass_source: components["schemas"]["Source"];
+            /** Mass Sigma Kg */
+            mass_sigma_kg?: number | null;
+            /** Volume M3 */
+            volume_m3: number;
+            volume_source: components["schemas"]["Source"];
+            /** Volume Sigma M3 */
+            volume_sigma_m3?: number | null;
+            /** Cb Offset M */
+            cb_offset_m?: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** CatalogItemOut */
+        CatalogItemOut: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Group
+             * @default
+             */
+            group: string;
+            displacement_type: components["schemas"]["DisplacementType"];
+            /** Mass Kg */
+            mass_kg: number;
+            mass_source: components["schemas"]["Source"];
+            /** Mass Sigma Kg */
+            mass_sigma_kg?: number | null;
+            /** Volume M3 */
+            volume_m3: number;
+            volume_source: components["schemas"]["Source"];
+            /** Volume Sigma M3 */
+            volume_sigma_m3?: number | null;
+            /** Cb Offset M */
+            cb_offset_m?: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Id */
+            id: number;
+            /** Has Shape */
+            has_shape: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** CompareConfigOut */
         CompareConfigOut: {
             /** Id */
@@ -1443,6 +1713,11 @@ export interface components {
             position_source?: components["schemas"]["Source"] | null;
             /** Position Sigma M */
             position_sigma_m?: number | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
             /**
              * Notes
              * @default
@@ -1499,6 +1774,11 @@ export interface components {
             position_source?: components["schemas"]["Source"] | null;
             /** Position Sigma M */
             position_sigma_m?: number | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
             /**
              * Notes
              * @default
@@ -1557,6 +1837,11 @@ export interface components {
             position_source?: components["schemas"]["Source"] | null;
             /** Position Sigma M */
             position_sigma_m?: number | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
             /**
              * Notes
              * @default
@@ -1610,6 +1895,11 @@ export interface components {
             position_source?: components["schemas"]["Source"] | null;
             /** Position Sigma M */
             position_sigma_m?: number | null;
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
             /** Notes */
             notes?: string | null;
             /** Sort Order */
@@ -1692,6 +1982,11 @@ export interface components {
             g?: number | null;
             /** Bg Min Mm */
             bg_min_mm?: number | null;
+            /**
+             * Depth M
+             * @default 0
+             */
+            depth_m: number;
         };
         /**
          * ConfigurationSection
@@ -1702,6 +1997,11 @@ export interface components {
             environment: components["schemas"]["EnvironmentUsed"];
             /** Bg Min M */
             bg_min_m?: number | null;
+            /**
+             * Depth M
+             * @default 0
+             */
+            depth_m: number;
             /**
              * Samples
              * @default 10000
@@ -1783,6 +2083,13 @@ export interface components {
             pitch_moment_nm: number;
             /** Heel Moment Nm */
             heel_moment_nm: number;
+        };
+        /** CopyIn */
+        CopyIn: {
+            /** Source Configuration Id */
+            source_configuration_id: number;
+            /** Component Ids */
+            component_ids: number[];
         };
         /** CorrectedIn */
         CorrectedIn: {
@@ -1896,6 +2203,15 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** FromComponentIn */
+        FromComponentIn: {
+            /** Configuration Id */
+            configuration_id: number;
+            /** Component Id */
+            component_id: number;
+            /** Name */
+            name?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1967,12 +2283,115 @@ export interface components {
             /** Pitch Deg */
             pitch_deg: number;
         };
+        /** InstantiateIn */
+        InstantiateIn: {
+            /** Catalog Item Id */
+            catalog_item_id: number;
+            /** Cg M */
+            cg_m: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /** Name */
+            name?: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /** Username */
             username: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MaterialComponentIn
+         * @description Componente nuevo a partir de un material: masa = densidad × volumen.
+         */
+        MaterialComponentIn: {
+            /** Material Id */
+            material_id: number;
+            /** Name */
+            name: string;
+            /** Volume M3 */
+            volume_m3: number;
+            /** @default cad */
+            volume_source: components["schemas"]["Source"];
+            /** Cg M */
+            cg_m: [
+                number,
+                number,
+                number
+            ];
+            /** Cb M */
+            cb_m?: [
+                number,
+                number,
+                number
+            ] | null;
+            /**
+             * Group
+             * @default
+             */
+            group: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /** MaterialIn */
+        MaterialIn: {
+            /** Name */
+            name: string;
+            /** Density Kg M3 */
+            density_kg_m3: number;
+            /** @default solid */
+            displacement_type: components["schemas"]["DisplacementType"];
+            /** @default estimated */
+            density_source: components["schemas"]["Source"];
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** MaterialOut */
+        MaterialOut: {
+            /** Name */
+            name: string;
+            /** Density Kg M3 */
+            density_kg_m3: number;
+            /** @default solid */
+            displacement_type: components["schemas"]["DisplacementType"];
+            /** @default estimated */
+            density_source: components["schemas"]["Source"];
+            /** Compression */
+            compression?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Id */
+            id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** MeasurementIn */
         MeasurementIn: {
@@ -2254,6 +2673,11 @@ export interface components {
             /** Input Hash */
             input_hash: string;
             environment: components["schemas"]["EnvironmentUsed"];
+            /**
+             * Depth M
+             * @default 0
+             */
+            depth_m: number;
             /** Total Mass Kg */
             total_mass_kg: number;
             /** Displaced Volume M3 */
@@ -2371,6 +2795,8 @@ export interface components {
              * @default
              */
             frame_origin_description: string;
+            /** Working Depth M */
+            working_depth_m?: number | null;
         };
         /** RovInfo */
         RovInfo: {
@@ -2399,6 +2825,8 @@ export interface components {
             notes: string;
             /** Frame Origin Description */
             frame_origin_description: string;
+            /** Working Depth M */
+            working_depth_m?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -2427,6 +2855,8 @@ export interface components {
             notes?: string | null;
             /** Frame Origin Description */
             frame_origin_description?: string | null;
+            /** Working Depth M */
+            working_depth_m?: number | null;
         };
         /** RovTestsOut */
         RovTestsOut: {
@@ -3050,6 +3480,19 @@ export interface components {
             /** Sources */
             sources: string[];
         };
+        /** WaterDensityOut */
+        WaterDensityOut: {
+            /** Density Kg M3 */
+            density_kg_m3: number;
+            /** Absolute Salinity G Kg */
+            absolute_salinity_g_kg: number;
+            /** Conservative Temperature C */
+            conservative_temperature_c: number;
+            /** Pressure Dbar */
+            pressure_dbar: number;
+            /** Method */
+            method: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3371,6 +3814,8 @@ export interface operations {
                 environment_id?: number | null;
                 rho?: number | null;
                 g?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
             };
             header?: never;
             path?: never;
@@ -3470,6 +3915,8 @@ export interface operations {
                 environment_id?: number | null;
                 rho?: number | null;
                 g?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
             };
             header?: never;
             path: {
@@ -4389,6 +4836,414 @@ export interface operations {
             };
         };
     };
+    list_materials_api_v1_materials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"][];
+                };
+            };
+        };
+    };
+    create_material_api_v1_materials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_material_api_v1_materials__material_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_material_api_v1_materials__material_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_catalog_api_v1_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItemOut"][];
+                };
+            };
+        };
+    };
+    create_catalog_item_api_v1_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_from_component_api_v1_catalog_from_component_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromComponentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_catalog_item_api_v1_catalog__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_catalog_item_api_v1_catalog__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    component_from_catalog_api_v1_configurations__config_id__components_from_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstantiateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    component_from_material_api_v1_configurations__config_id__components_from_material_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialComponentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_components_api_v1_configurations__config_id__components_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    water_density_api_v1_water_density_get: {
+        parameters: {
+            query: {
+                /** @description Salinidad práctica (PSU) */
+                salinity: number;
+                temperature_c: number;
+                depth_m?: number;
+                latitude?: number;
+                longitude?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterDensityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_environments_api_v1_environments_get: {
         parameters: {
             query?: never;
@@ -5035,6 +5890,8 @@ export interface operations {
                 /** @description m/s² */
                 g?: number | null;
                 bg_min_mm?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
             };
             header?: never;
             path: {
@@ -5073,6 +5930,8 @@ export interface operations {
                 /** @description m/s² */
                 g?: number | null;
                 samples?: number;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
             };
             header?: never;
             path: {

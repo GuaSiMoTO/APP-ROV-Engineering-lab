@@ -24,6 +24,7 @@ from rovlab.api.mapping import (
     to_physics_config,
 )
 from rovlab.api.routes import (
+    DepthQuery,
     _audit,  # pyright: ignore[reportPrivateUsage]
     _commit,  # pyright: ignore[reportPrivateUsage]
     _config_out,  # pyright: ignore[reportPrivateUsage]
@@ -49,6 +50,7 @@ from rovlab.physics.ballast_solver import (
     check,
     solve,
 )
+from rovlab.physics.depth import at_depth
 from rovlab.physics.hydrostatics import HydrostaticResult
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
@@ -298,6 +300,7 @@ def compare(
     environment_id: int | None = None,
     rho: Annotated[float | None, Query(gt=0)] = None,
     g: Annotated[float | None, Query(gt=0)] = None,
+    depth_m: DepthQuery = 0.0,
 ) -> CompareOut:
     """Compara de 2 a 4 configuraciones; la primera es la referencia."""
     if len(set(ids)) != len(ids):
@@ -312,6 +315,7 @@ def compare(
         [to_physics_config(c) for c in configs],
         [[schemas.ComponentOut(**component_to_dict(r)) for r in c.components] for c in configs],
         env,
+        depth_m=depth_m,
     )
 
 
@@ -328,6 +332,8 @@ def compare_out(
     physics: list[RovConfiguration],
     components: list[list[schemas.ComponentOut]],
     env: Environment,
+    *,
+    depth_m: float = 0.0,
 ) -> CompareOut:
     """Comparación a partir solo de entradas (lo usa también el informe)."""
     out_configs: list[CompareConfigOut] = []
@@ -335,7 +341,7 @@ def compare_out(
         result: ResultSummaryOut | None = None
         error: str | None = None
         try:
-            result = _summary(compute(cfg, env))
+            result = _summary(compute(at_depth(cfg, depth_m)[0], env))
         except InputError as exc:
             error = str(exc)
         out_configs.append(
@@ -405,12 +411,14 @@ def ballast_solve(
     environment_id: int | None = None,
     rho: Annotated[float | None, Query(gt=0)] = None,
     g: Annotated[float | None, Query(gt=0)] = None,
+    depth_m: DepthQuery = 0.0,
 ) -> SolveOut:
-    """Busca alternativas para llegar al objetivo. No guarda nada."""
+    """Busca alternativas para llegar al objetivo (a `depth_m`, con las espumas comprimidas).
+    No guarda nada."""
     config = _get_config(session, config_id)
     env = _environment(session, environment_id, rho, g)
-    physics = to_physics_config(config)
     try:
+        physics, _ = at_depth(to_physics_config(config), depth_m)
         inp = _solver_input(config, body)
         result = solve(physics, env, inp)
     except InputError as exc:

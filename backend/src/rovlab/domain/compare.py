@@ -23,6 +23,7 @@ COMPARED_FIELDS = (
     "cg_m",
     "cb_m",
     "group",
+    "compression",
 )
 
 

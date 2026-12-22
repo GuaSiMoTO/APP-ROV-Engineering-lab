@@ -34,7 +34,7 @@ import { ReportModal } from "../components/ReportModal";
 import { useAuth } from "../lib/auth";
 import { WaterBar } from "../components/WaterBar";
 import { fmt, fmtQ } from "../lib/units";
-import { useWater, waterName } from "../lib/water";
+import { useDepth, useWater, waterName } from "../lib/water";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -54,6 +54,7 @@ const FIELD_LABEL: Record<string, string> = {
   cg_m: "CG",
   cb_m: "CB",
   group: "grupo",
+  compression: "compresión",
 };
 
 /** Filas de cifras clave: cómo sacar el valor, decimales, unidad y si «más» es mejor. */
@@ -114,12 +115,13 @@ export function ComparePage() {
   const [params] = useSearchParams();
   const ids = parseIds(params.get("ids"));
   const [water, setWater] = useWater();
+  const [depth, setDepth] = useDepth();
   const { canEdit } = useAuth();
   const [reportOpen, reportHandlers] = useDisclosure(false);
   const environments = useQuery({ queryKey: ["environments"], queryFn: api.environments });
   const comparison = useQuery({
-    queryKey: ["compare", ids, water],
-    queryFn: () => api.compare(ids, water!),
+    queryKey: ["compare", ids, water, depth],
+    queryFn: () => api.compare(ids, water!, depth),
     enabled: water !== null && ids.length >= 2,
     retry: false,
   });
@@ -148,7 +150,13 @@ export function ComparePage() {
           </Button>
         )}
       </Group>
-      <WaterBar environments={environments.data ?? []} water={water} onWater={setWater} />
+      <WaterBar
+        environments={environments.data ?? []}
+        water={water}
+        onWater={setWater}
+        depth={depth}
+        onDepth={setDepth}
+      />
 
       {ids.length < 2 && (
         <Alert color="blue">

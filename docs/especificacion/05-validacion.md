@@ -23,6 +23,8 @@
 | REF-15 | Caja de 0,6 × 0,3 × 0,2 m flotando con 80 mm de calado | Calado, área de flotación y GM = BM − BG exactos para la rejilla (`test_surface.py`) |
 | REF-16 | La misma caja con el CG 10 mm a popa | Trimado proa arriba = atan(Δx / GM_L) |
 | REF-17 | Caja con el CG alto (GM < 0 derecha) | Escora de equilibrio según la fórmula de costado recto, tan φ = √(−2·GM/BM) |
+| REF-18 | Espuma de 2 L con curva (1000 m: 99 %, 3000 m: 96 %), a 2000 m en ρ = 1025 | Volumen 97,5 %; flotabilidad perdida = 1025 · 0,002 · 0,025 = 0,051 kg (`test_depth.py`) |
+| REF-19 | TEOS-10: 35 PSU y 15 °C en superficie; 0 PSU y 20 °C | 1025,97 kg/m³ y 998,21 kg/m³ |
 
 ### Tests de propiedades (hypothesis)
 - Trasladar todos los componentes un vector **t** desplaza CG y CB exactamente **t**, y no cambia `d`, pitch, roll ni `m_eq`.

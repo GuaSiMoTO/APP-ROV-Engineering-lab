@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from rovlab.db.models import ConfigurationStatus
-from rovlab.physics import DisplacementType, Severity, Source
+from rovlab.physics import DisplacementType, InputError, Severity, Source
+from rovlab.physics.model import validate_compression
 
 Vec3 = tuple[float, float, float]
 
@@ -26,6 +27,7 @@ class RovIn(BaseModel):
     rov_type: str = ""
     notes: str = ""
     frame_origin_description: str = ""
+    working_depth_m: float | None = Field(default=None, ge=0, le=11_000)
 
 
 class RovPatch(BaseModel):
@@ -34,6 +36,8 @@ class RovPatch(BaseModel):
     rov_type: str | None = None
     notes: str | None = None
     frame_origin_description: str | None = None
+    working_depth_m: float | None = Field(default=None, ge=0, le=11_000)
+    """`null` la quita."""
 
 
 class ConfigurationSummary(_Out):
@@ -57,12 +61,27 @@ class RovOut(_Out):
     rov_type: str
     notes: str
     frame_origin_description: str
+    working_depth_m: float | None = None
     created_at: datetime
     updated_at: datetime
     configurations: list[ConfigurationSummary] = []
 
 
 # --- componentes y cargas ----------------------------------------------------------------
+
+
+CompressionCurve = list[tuple[float, float]]
+"""Curva de compresión: [[profundidad m, volumen / volumen en superficie], ...]."""
+
+
+def _valid_curve(v: CompressionCurve | None) -> CompressionCurve | None:
+    if v is None:
+        return None
+    try:
+        validate_compression(tuple(v), "Curva de compresión")
+    except InputError as exc:
+        raise ValueError(str(exc)) from exc
+    return v
 
 
 class ComponentFields(BaseModel):
@@ -82,7 +101,13 @@ class ComponentFields(BaseModel):
     cb_m: Vec3 | None = None
     position_source: Source | None = None
     position_sigma_m: float | None = Field(default=None, ge=0)
+    compression: CompressionCurve | None = None
     notes: str = ""
+
+    @field_validator("compression")
+    @classmethod
+    def _check_curve(cls, v: CompressionCurve | None) -> CompressionCurve | None:
+        return _valid_curve(v)
 
 
 class ComponentIn(ComponentFields):
@@ -108,8 +133,15 @@ class ComponentPatch(BaseModel):
     cb_m: Vec3 | None = None
     position_source: Source | None = None
     position_sigma_m: float | None = Field(default=None, ge=0)
+    compression: CompressionCurve | None = None
+    """`null` quita la curva."""
     notes: str | None = None
     sort_order: int | None = None
+
+    @field_validator("compression")
+    @classmethod
+    def _check_curve(cls, v: CompressionCurve | None) -> CompressionCurve | None:
+        return _valid_curve(v)
 
 
 class ComponentOut(ComponentFields):
@@ -211,6 +243,8 @@ class ResultOut(BaseModel):
     engine_version: str
     input_hash: str
     environment: EnvironmentUsed
+    depth_m: float = 0.0
+    """Profundidad a la que se ha calculado (compresión de espumas y carcasas)."""
     total_mass_kg: float
     displaced_volume_m3: float
     buoyancy_n: float

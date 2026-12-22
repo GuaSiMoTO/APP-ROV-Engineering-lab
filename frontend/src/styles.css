@@ -31,6 +31,12 @@ body {
   color: var(--mantine-color-orange-8);
 }
 
+.cell-link {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
 .row-uninstalled {
   opacity: 0.45;
 }

@@ -26,8 +26,17 @@ def _rounded(value: Any) -> Any:
     return value
 
 
+# Campos añadidos después de publicar informes: si están vacíos no entran en la huella, para
+# que las huellas de antes sigan siendo las mismas.
+_OPTIONAL_FIELDS = ("compression",)
+
+
 def _canonical(obj: Any) -> str:
-    return json.dumps(_rounded(dataclasses.asdict(obj)), sort_keys=True)
+    data = dataclasses.asdict(obj)
+    for name in _OPTIONAL_FIELDS:
+        if data.get(name, 0) is None:
+            del data[name]
+    return json.dumps(_rounded(data), sort_keys=True)
 
 
 def _canonical_content(config: RovConfiguration) -> dict[str, list[str]]:

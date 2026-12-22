@@ -60,6 +60,32 @@ def _require_vec3(name: str, value: Vec3) -> None:
         _require_finite(f"{name}.{axis}", coord)
 
 
+MAX_COMPRESSION_POINTS = 50
+MAX_DEPTH_M = 11_000.0
+
+
+def validate_compression(curve: tuple[tuple[float, float], ...], label: str = "Curva") -> None:
+    """Profundidades crecientes entre 0 y 11 000 m y fracciones de volumen entre 0,5 y 1,1."""
+    if not 1 <= len(curve) <= MAX_COMPRESSION_POINTS:
+        raise InputError(f"{label}: la curva de compresión necesita de 1 a 50 puntos")
+    previous = -1.0
+    for point in curve:
+        if len(point) != 2:
+            raise InputError(f"{label}: cada punto de la curva es (profundidad, fracción)")
+        depth, ratio = point
+        _require_finite(f"{label}: profundidad de la curva", depth)
+        _require_finite(f"{label}: fracción de la curva", ratio)
+        if not 0 <= depth <= MAX_DEPTH_M:
+            raise InputError(f"{label}: profundidad fuera de 0 a 11 000 m ({depth:g})")
+        if depth <= previous:
+            raise InputError(f"{label}: las profundidades de la curva deben ser crecientes")
+        if not 0.5 <= ratio <= 1.1:
+            raise InputError(
+                f"{label}: la fracción de volumen debe estar entre 0,5 y 1,1 ({ratio:g})"
+            )
+        previous = depth
+
+
 @dataclass(frozen=True, slots=True)
 class Component:
     """Componente instalado en el ROV.
@@ -86,9 +112,13 @@ class Component:
     mass_sigma_kg: float | None = None
     volume_sigma_m3: float | None = None
     position_sigma_m: float | None = None
+    # Curva de compresión: (profundidad m, volumen / volumen en superficie), ver depth.py.
+    compression: tuple[tuple[float, float], ...] | None = None
 
     def __post_init__(self) -> None:
         label = f"Componente '{self.name}'"
+        if self.compression is not None:
+            validate_compression(self.compression, label)
         if not self.name.strip():
             raise InputError("Todo componente necesita un nombre")
         _require_non_negative(f"{label}: masa", self.mass_kg)

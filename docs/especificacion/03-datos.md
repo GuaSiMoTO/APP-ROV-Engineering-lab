@@ -10,11 +10,12 @@ Rov 1───* Configuration 1───* Component
               ├───* ExternalLoad
               └───* TestSession ───* Measurement
 Environment (preajustes de agua)       User, AuditEvent, Attachment
+Material, CatalogItem (biblioteca común a todos los ROV)
 ```
 
 | Entidad | Campos clave |
 |---|---|
-| `Rov` | `id`, `code`, `name`, `type`, `notes`, `frame_origin_description` (dónde está el origen físico), `cad_transform` (de CAD al marco del ROV; incremento 5) |
+| `Rov` | `id`, `code`, `name`, `type`, `notes`, `frame_origin_description` (dónde está el origen físico), `working_depth_m?` (profundidad de trabajo, §2.12), `solver_settings` |
 | `Configuration` | `id`, `rov_id`, `name`, `parent_id` (de qué deriva), `status` (`draft` \| `frozen`), `content_hash`, `created_by/at`, `frozen_at`, `notes` |
 | `Component` | Ver 3.2 |
 | `ExternalLoad` | `configuration_id`, `name`, `force_z_n`, `point_xyz_m`, `source` |
@@ -24,6 +25,9 @@ Environment (preajustes de agua)       User, AuditEvent, Attachment
 | `Attachment` | `test_session_id`, `sha256`, `filename`, `mime`, `size_bytes`, `caption`, `uploaded_by/at`. El fichero se guarda una vez por contenido en `DATOS\attachments\<sha256[:2]>\<sha256>` |
 | `Report` | `rov_id`, `kind` (`configuration`, `test_session`, `comparison`), `title`, `notes`, `configuration_id?`, `test_session_id?`, `engine_version`, `content` (JSON con entradas y resultados), `content_sha256`, `attachment_sha256s`, `created_by/at` |
 | `Component.shape_sha256` | Forma para la flotación en superficie (§2.11): fichero por contenido en `DATOS\attachments`. Se copia al derivar y se conserva por nombre al reimportar el CSV |
+| `Component.compression` | Curva de compresión `[[profundidad m, fracción], …]` (§2.12); se copia al derivar, al copiar desde otro ROV y desde el catálogo |
+| `Material` | `name`, `density_kg_m3`, `displacement_type`, `density_source`, `compression?`, `notes`. La migración 0006 crea ocho con valores de tablas (PLA, espuma R-3318 a 288 kg/m³, aluminio, acero inoxidable, latón, plomo, PMMA y POM) |
+| `CatalogItem` | Componente reutilizable sin posición: masa, volumen, tipo, fuentes, σ, `cb_offset_m?` (CB respecto al CG), `compression?`, `shape_sha256?`, `notes`, `created_by/at`. Al añadirlo a un ROV se indica el CG, y la posición queda como estimada |
 | `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `configuration_id?`, `rov_id?` (para la línea temporal), `action`, `diff` |
 
 Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un informe los usa, guarda una copia completa de las entradas y de los resultados, con `engine_version` y su huella ([ADR 0006](../decisions/0006-informes-autocontenidos.md)). Así se puede comprobar en cualquier momento que el motor da lo mismo.
@@ -37,6 +41,7 @@ Los **resultados no se almacenan como fuente de verdad**: se recalculan al momen
 | Masa | `mass_kg`, `mass_source`, `mass_sigma_kg?` |
 | Volumen | `displacement_type`, `volume_m3` **o** `apparent_mass_in_water_kg` + `measurement_density`, `volume_source`, `volume_sigma_m3?` |
 | Posición | `cg_xyz_m`, `cb_xyz_m?` (si falta, toma el valor de `cg`), `position_source`, `position_sigma_m?` |
+| Profundidad | `compression?` (curva de compresión, §2.12) |
 | Notas | `notes`, `attachments` |
 
 **Fuentes** (`*_source`): `measured`, `solidworks`, `openscad`, `manufacturer`, `estimated`. Este campo es obligatorio: no se puede guardar una masa sin fuente.
@@ -48,7 +53,7 @@ Los **resultados no se almacenan como fuente de verdad**: se recalculan al momen
 | `solid` | Volumen de material | Si no se indica, se calcula `m/ρ_material` con un aviso. |
 | `watertight` | Volumen exterior de la envolvente cerrada | La masa incluye todo su contenido. El CB está en el centro de la envolvente. |
 | `flooded` | Solo el material estructural | La cavidad inundada no cuenta. |
-| `foam` | Volumen exterior | Densidad aparente; curva de compresión en el incremento 6. |
+| `foam` | Volumen exterior | Densidad aparente. Con curva de compresión, pierde volumen a profundidad (§2.12); sin ella, se avisa. |
 | `ballast` | Volumen de material (plomo, acero…) | Lo usa el solver. |
 | `cable` | Longitud × sección | Tramo considerado dentro del sistema. |
 | `trapped_air` | Volumen de aire | Siempre con **aviso**: puede variar y desplazarse. |

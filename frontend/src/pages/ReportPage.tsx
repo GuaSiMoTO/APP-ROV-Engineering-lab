@@ -270,6 +270,7 @@ function ConfigurationHeading({ section, title }: { section: ConfigurationSectio
       </Text>
       <Text size="sm" c="dimmed">
         Agua: {section.environment.name}, ρ = {fmt(section.environment.water_density_kg_m3, 1)} kg/m³
+        {(section.depth_m ?? 0) > 0 && ` · a ${fmt(section.depth_m ?? 0, 0)} m de profundidad`}
         {section.bg_min_m !== null && section.bg_min_m !== undefined &&
           ` · BG mínimo exigido ${fmt(section.bg_min_m * 1000, 0)} mm`}
         {" · "}Monte Carlo: {section.samples.toLocaleString("es-ES")} muestras, semilla {section.seed}

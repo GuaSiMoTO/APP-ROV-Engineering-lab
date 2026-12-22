@@ -92,6 +92,12 @@ POST            /api/v1/configurations/{id}/reports | /test-sessions/{id}/report
 GET             /api/v1/rovs/{id}/reports ;  GET /api/v1/reports/{id} ;  POST /api/v1/reports/{id}/verify
 GET             /api/v1/reports/{id}/files/{sha256} ;  DELETE /api/v1/reports/{id}?confirm=true (admin)
 GET             /api/v1/rovs/{id}/timeline                  línea temporal (auditoría agrupada)
+GET/POST        /api/v1/materials · PUT/DELETE /materials/{id}   materiales (densidad, tipo, curva)
+GET             /api/v1/catalog · PUT/DELETE /catalog/{id}        catálogo de componentes
+POST            /api/v1/catalog/from-component              guardar en el catálogo un componente
+POST            /api/v1/configurations/{id}/components/from-catalog | from-material | copy
+                                                            añadir desde el catálogo, un material u otra configuración
+GET             /api/v1/water-density                       densidad TEOS-10 (salinidad, temperatura, profundidad)
 POST/DELETE     /api/v1/configurations/{id}/shapes          importar el .rovformas (multipart) o quitar las formas (borrador)
 GET             /api/v1/configurations/{id}/surface         flotación en superficie (calado, trimado, escora, GM, siluetas)
 GET/POST        /api/v1/environments

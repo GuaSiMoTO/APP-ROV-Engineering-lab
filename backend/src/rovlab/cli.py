@@ -24,6 +24,7 @@ from rovlab.physics import (
     Severity,
     compute,
 )
+from rovlab.physics.depth import at_depth
 from rovlab.physics.surface import SurfaceResult
 from rovlab.units import parse_number
 
@@ -270,6 +271,31 @@ def _import_file(path: Path) -> ImportResult:
     return import_csv_text(decode_bytes(raw), name=path.stem)
 
 
+def _cmd_water(args: argparse.Namespace) -> int:
+    from rovlab.physics.water import DEFAULT_LATITUDE, DEFAULT_LONGITUDE, seawater_density
+
+    lat = DEFAULT_LATITUDE if args.latitud is None else args.latitud
+    lon = DEFAULT_LONGITUDE if args.longitud is None else args.longitud
+    try:
+        w = seawater_density(args.salinidad, args.temperatura, args.profundidad, lat, lon)
+    except InputError as exc:
+        print(f"No se puede calcular: {exc}", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    print(f"Densidad: {num(w.density_kg_m3, 2)} kg/m³  ({w.method})")
+    print(
+        f"  Salinidad absoluta {num(w.absolute_salinity_g_kg, 3)} g/kg · "
+        f"temperatura conservativa {num(w.conservative_temperature_c, 3)} °C · "
+        f"presión {num(w.pressure_dbar, 1)} dbar"
+    )
+    if args.latitud is None:
+        print(
+            f"  Posición supuesta: {num(lat, 1)}° N, {num(lon, 1)}° (cambia con --latitud y "
+            "--longitud; afecta a centésimas)"
+        )
+    print(f"Para calcular con ella:  rovlab calc componentes.csv --rho {num(w.density_kg_m3, 2)}")
+    return 0
+
+
 def _cmd_calc(args: argparse.Namespace) -> int:
     path: Path = args.fichero
     if not path.is_file():
@@ -291,7 +317,9 @@ def _cmd_calc(args: argparse.Namespace) -> int:
     bg_min_m = args.bg_min / 1000 if args.bg_min is not None else None
     try:
         environment = Environment(water_density_kg_m3=rho, gravity_m_s2=args.g, name=env_name)
-        result = compute(config, environment, bg_min_m=bg_min_m)
+        deep, depth_notices = at_depth(config, args.profundidad)
+        result = compute(deep, environment, bg_min_m=bg_min_m)
+        result = dataclasses.replace(result, notices=depth_notices + result.notices)
     except InputError as exc:
         print(f"No se puede calcular: {exc}", file=sys.stderr)
         return EXIT_INPUT_ERROR
@@ -739,7 +767,26 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="fichero .rovformas (de importar-step): calcula también la flotación en superficie",
     )
+    calc.add_argument(
+        "--profundidad",
+        type=_decimal,
+        default=0.0,
+        metavar="M",
+        help="calcula a esa profundidad, con los volúmenes de la columna «compresion»",
+    )
     calc.set_defaults(handler=_cmd_calc)
+
+    water_cmd = sub.add_parser(
+        "agua", help="Densidad del agua con TEOS-10 (salinidad y temperatura)"
+    )
+    water_cmd.add_argument(
+        "--salinidad", type=_decimal, required=True, help="salinidad práctica (PSU); dulce = 0"
+    )
+    water_cmd.add_argument("--temperatura", type=_decimal, required=True, help="°C")
+    water_cmd.add_argument("--profundidad", type=_decimal, default=0.0, metavar="M")
+    water_cmd.add_argument("--latitud", type=_decimal, default=None)
+    water_cmd.add_argument("--longitud", type=_decimal, default=None)
+    water_cmd.set_defaults(handler=_cmd_water)
 
     template = sub.add_parser("plantilla", help="Crea una plantilla CSV o Excel de componentes")
     template.add_argument(

@@ -29,6 +29,7 @@ TEMPLATE_HEADER = [
     "sigma_volumen [L]",
     "sigma_posicion [mm]",
     "fuerza_z [N]",
+    "compresion",
     "instalado",
     "notas",
 ]
@@ -40,6 +41,8 @@ _INSTRUCTIONS = [
     "fuentes: medido, cad, solidworks, openscad, fabricante, estimado.",
     "# Volumen: rellena 'volumen', o bien 'masa_aparente_agua' + 'densidad_medicion' "
     "(pesada sumergida), o 'densidad_material'. cb_* solo si difiere del CG (carcasas, espuma).",
+    "# compresion (opcional, espumas): profundidad en m y fracción del volumen en superficie, "
+    "p. ej. 1000:0,99; 3000:0,96.",
     "# Las filas que empiezan por # se ignoran. Borra los ejemplos y añade tus componentes.",
 ]
 

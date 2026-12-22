@@ -12,6 +12,12 @@ export function useWater(): [WaterChoice | null, (w: WaterChoice) => void] {
   return [water, setWater];
 }
 
+/** Profundidad de cálculo en m (0 = sin compresión). Se recuerda en este navegador. */
+export function useDepth(): [number, (v: number) => void] {
+  const [value, setValue] = useLocalStorage<number>({ key: "rovlab.depthM", defaultValue: 0 });
+  return [value, setValue];
+}
+
 export function useBgMin(): [number | null, (v: number | null) => void] {
   const [value, setValue] = useLocalStorage<number | null>({
     key: "rovlab.bgMinMm",

@@ -29,6 +29,7 @@ from rovlab.physics import (
     Source,
     volume_from_apparent_mass,
 )
+from rovlab.physics.model import validate_compression
 from rovlab.units import Quantity, UnitError, factor, parse_number
 
 
@@ -90,6 +91,7 @@ COLUMNS: dict[str, Quantity | None] = {
     "instalado": None,
     "grupo": None,
     "categoria": None,
+    "compresion": None,
     "notas": None,
 }
 REQUIRED_COLUMNS = ("nombre", "tipo", "masa", "fuente_masa", "cg_x", "cg_y", "cg_z")
@@ -400,7 +402,37 @@ def _parse_row(
         mass_sigma_kg=_number(values, columns, "sigma_masa"),
         volume_sigma_m3=_number(values, columns, "sigma_volumen"),
         position_sigma_m=_number(values, columns, "sigma_posicion"),
+        compression=parse_compression(values.get("compresion", "")),
     )
+
+
+_CURVE_POINT_RE = re.compile(r"^\s*([-+0-9.,]+)\s*m?\s*:\s*([-+0-9.,]+)\s*$")
+
+
+def parse_compression(text: str) -> tuple[tuple[float, float], ...] | None:
+    """«1000:0,99; 3000:0,96» (profundidad en m : fracción de volumen) o vacío."""
+    if not text.strip():
+        return None
+    points: list[tuple[float, float]] = []
+    for part in re.split(r"[;|]", text):
+        if not part.strip():
+            continue
+        match = _CURVE_POINT_RE.match(part)
+        if match is None:
+            raise _RowError(
+                f"compresión '{part.strip()}' no válida: usa «profundidad:fracción», "
+                "por ejemplo «1000:0,99; 3000:0,96»"
+            )
+        try:
+            depth, ratio = (float(g.replace(",", ".")) for g in match.groups())
+        except ValueError as exc:
+            raise _RowError(f"compresión '{part.strip()}' no válida") from exc
+        points.append((depth, ratio))
+    try:
+        validate_compression(tuple(points), "compresión")
+    except InputError as exc:
+        raise _RowError(str(exc)) from exc
+    return tuple(points)
 
 
 def _resolve_volume(

@@ -58,6 +58,8 @@ class Rov(Base):
     rov_type: Mapped[str] = mapped_column(String(100), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     frame_origin_description: Mapped[str] = mapped_column(Text, default="")
+    working_depth_m: Mapped[float | None] = mapped_column(default=None)
+    """Profundidad de trabajo (m): la que se propone al calcular a profundidad."""
     solver_settings: Mapped[dict[str, Any] | None] = mapped_column(default=None)
     """Puntos de montaje, componentes movibles y objetivo del solver (son del bastidor,
     comunes a todas sus configuraciones). Formato: `api.scenarios.SolverSettings`."""
@@ -137,6 +139,8 @@ class ComponentRow(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     # Forma para la flotación en superficie: fichero por contenido en DATOS/attachments.
     shape_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    # Curva de compresión [[profundidad m, fracción de volumen], ...] (incremento 6).
+    compression: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
 
     configuration: Mapped[Configuration] = relationship(back_populates="components")
 
@@ -158,6 +162,49 @@ class ExternalLoadRow(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
 
     configuration: Mapped[Configuration] = relationship(back_populates="external_loads")
+
+
+class CatalogItem(Base):
+    """Componente reutilizable entre ROV (incremento 6). La posición la pone cada ROV: aquí
+    solo va el desplazamiento del CB respecto al CG."""
+
+    __tablename__ = "catalog_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    category: Mapped[str] = mapped_column(String(50), default="")
+    group: Mapped[str] = mapped_column("group_name", String(100), default="")
+    displacement_type: Mapped[str] = mapped_column(String(20))
+    mass_kg: Mapped[float]
+    mass_source: Mapped[str] = mapped_column(String(20))
+    mass_sigma_kg: Mapped[float | None] = mapped_column(default=None)
+    volume_m3: Mapped[float]
+    volume_source: Mapped[str] = mapped_column(String(20))
+    volume_sigma_m3: Mapped[float | None] = mapped_column(default=None)
+    cb_offset_x_m: Mapped[float | None] = mapped_column(default=None)
+    cb_offset_y_m: Mapped[float | None] = mapped_column(default=None)
+    cb_offset_z_m: Mapped[float | None] = mapped_column(default=None)
+    compression: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
+    shape_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, onupdate=utcnow)
+
+
+class Material(Base):
+    """Material con su densidad, para crear componentes a partir de su volumen."""
+
+    __tablename__ = "material"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    density_kg_m3: Mapped[float]
+    displacement_type: Mapped[str] = mapped_column(String(20))
+    density_source: Mapped[str] = mapped_column(String(20))
+    compression: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, onupdate=utcnow)
 
 
 class EnvironmentPreset(Base):

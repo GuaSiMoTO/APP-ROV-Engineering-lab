@@ -18,6 +18,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconArrowsDiff,
+  IconBooks,
   IconCopy,
   IconScale,
   IconDots,
@@ -46,7 +47,9 @@ import {
 } from "../api/client";
 import { AuditDrawer } from "../components/AuditDrawer";
 import { ComponentGrid } from "../components/ComponentGrid";
+import { CompressionModal } from "../components/CompressionModal";
 import { ImportDialog } from "../components/ImportDialog";
+import { LibraryModal } from "../components/LibraryModal";
 import { LoadsCard } from "../components/LoadsCard";
 import { ReportModal } from "../components/ReportModal";
 import { ResultsPanel } from "../components/ResultsPanel";
@@ -56,7 +59,8 @@ import { TrimTable } from "../components/TrimTable";
 import { UncertaintyCard } from "../components/UncertaintyCard";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
-import { useBgMin, useWater, waterName } from "../lib/water";
+import { useBgMin, useDepth, useWater, waterName } from "../lib/water";
+import { fmt } from "../lib/units";
 import { WaterBar } from "../components/WaterBar";
 import { StatusBadge } from "./RovPage";
 import { SessionModal } from "./TestSessionPage";
@@ -82,7 +86,10 @@ export function ConfigurationPage() {
   const navigate = useNavigate();
   const [water, setWater] = useWater();
   const [bgMin, setBgMin] = useBgMin();
+  const [depth, setDepth] = useDepth();
   const { canEdit } = useAuth();
+  const [libraryOpen, libraryHandlers] = useDisclosure(false);
+  const [curveOf, setCurveOf] = useState<Component | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [importOpen, importHandlers] = useDisclosure(false);
   const [auditOpen, auditHandlers] = useDisclosure(false);
@@ -93,17 +100,23 @@ export function ConfigurationPage() {
   const configKey = ["configuration", configId] as const;
   const config = useQuery({ queryKey: configKey, queryFn: () => api.configuration(configId) });
   const environments = useQuery({ queryKey: ["environments"], queryFn: api.environments });
+  const rovId = config.data?.rov_id;
+  const rov = useQuery({
+    queryKey: ["rov", rovId],
+    queryFn: () => api.rov(rovId!),
+    enabled: rovId !== undefined,
+  });
   const result = useQuery({
-    queryKey: ["result", configId, water, bgMin, config.data?.content_hash ?? null],
-    queryFn: () => api.result(configId, water!, bgMin),
+    queryKey: ["result", configId, water, bgMin, depth, config.data?.content_hash ?? null],
+    queryFn: () => api.result(configId, water!, bgMin, depth),
     enabled: water !== null && (config.data?.components.length ?? 0) > 0,
     placeholderData: keepPreviousData,
     retry: false,
   });
 
   const uncertainty = useQuery({
-    queryKey: ["uncertainty", configId, water, config.data?.content_hash ?? null],
-    queryFn: () => api.uncertainty(configId, water!),
+    queryKey: ["uncertainty", configId, water, depth, config.data?.content_hash ?? null],
+    queryFn: () => api.uncertainty(configId, water!, depth),
     enabled: water !== null && (config.data?.components.length ?? 0) > 0,
     placeholderData: keepPreviousData,
     retry: false,
@@ -164,6 +177,17 @@ export function ConfigurationPage() {
     },
     [],
   );
+
+  const toCatalog = useMutation({
+    mutationFn: (c: Component) => api.catalogFromComponent(configId, c.id),
+    onSuccess: (item) => {
+      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      notifyOk(`«${item.name}» guardado en el catálogo (Biblioteca).`);
+    },
+    onError: (e) => notifyError(e),
+  });
+  const onToCatalog = useCallback((c: Component) => toCatalog.mutate(c), []);
+  const onCompression = useCallback((c: Component) => setCurveOf(c), []);
 
   const createLoad = useMutation({
     mutationFn: (body: ExternalLoadIn) => api.createLoad(configId, body),
@@ -244,6 +268,9 @@ export function ConfigurationPage() {
             <>
               <Button size="xs" leftSection={<IconPlus size={14} />} variant="light" onClick={() => createComponent.mutate()}>
                 Añadir componente
+              </Button>
+              <Button size="xs" leftSection={<IconBooks size={14} />} variant="light" onClick={libraryHandlers.open}>
+                Añadir desde la biblioteca
               </Button>
               <Button size="xs" leftSection={<IconFileImport size={14} />} variant="light" onClick={importHandlers.open}>
                 Importar
@@ -358,6 +385,9 @@ export function ConfigurationPage() {
         onWater={setWater}
         bgMin={bgMin}
         onBgMin={setBgMin}
+        depth={depth}
+        onDepth={setDepth}
+        workingDepth={rov.data?.working_depth_m ?? null}
       />
 
       {data.status === "frozen" && (
@@ -380,6 +410,8 @@ export function ConfigurationPage() {
                 onSelect={setSelectedId}
                 onPatch={onPatch}
                 onDelete={onDelete}
+                onCompression={onCompression}
+                onToCatalog={canEdit ? onToCatalog : undefined}
               />
               <Text size="xs" c="dimmed" px="sm" py={4}>
                 Doble clic para editar. Los valores admiten unidad: «250 g», «1,2 L», «173 cm³»,
@@ -446,6 +478,25 @@ export function ConfigurationPage() {
         }}
       />
       <AuditDrawer configId={configId} opened={auditOpen} onClose={auditHandlers.close} />
+      <LibraryModal
+        opened={libraryOpen}
+        onClose={libraryHandlers.close}
+        configId={configId}
+        onAdded={(cs) => {
+          refresh();
+          if (cs.length === 1) setSelectedId(cs[0]!.id);
+        }}
+      />
+      <CompressionModal
+        opened={curveOf !== null}
+        onClose={() => setCurveOf(null)}
+        title={`Curva de compresión · ${curveOf?.name ?? ""}`}
+        curve={curveOf?.compression as [number, number][] | null | undefined}
+        readOnly={!editable}
+        onSave={(curve) =>
+          patchComponent.mutateAsync({ id: curveOf!.id, patch: { compression: curve } })
+        }
+      />
       <DeriveModal config={data} opened={deriveOpen} onClose={deriveHandlers.close} />
       {water !== null && (
         <ReportModal
@@ -453,11 +504,19 @@ export function ConfigurationPage() {
           onClose={reportHandlers.close}
           defaultTitle={`${data.rov_code} · ${data.name}`}
           description={`Resultado de «${data.name}» con ${waterName(water, environments.data ?? [])}${
+            depth > 0 ? ` a ${fmt(depth, 0)} m de profundidad` : ""
+          }${
             bgMin !== null ? ` y BG mínimo de ${bgMin} mm` : ""
           }: actitud, centros, incertidumbre, vistas y tabla de componentes.`}
           willFreeze={data.status === "draft" ? [data.name] : []}
           onCreate={(title, notes) =>
-            api.configurationReport(configId, { title, notes, bg_min_mm: bgMin, ...waterBody(water) })
+            api.configurationReport(configId, {
+              title,
+              notes,
+              bg_min_mm: bgMin,
+              depth_m: depth,
+              ...waterBody(water),
+            })
           }
         />
       )}

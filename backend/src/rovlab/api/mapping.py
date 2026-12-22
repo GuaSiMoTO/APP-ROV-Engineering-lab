@@ -19,6 +19,7 @@ from rovlab.physics import (
     Vec3,
     compute,
 )
+from rovlab.physics.depth import at_depth
 from rovlab.physics.hashing import content_hash
 from rovlab.physics.uncertainty import Band, UncertaintyResult
 
@@ -40,6 +41,7 @@ _SCALAR_FIELDS = (
     "position_source",
     "position_sigma_m",
     "notes",
+    "compression",
 )
 
 
@@ -119,7 +121,14 @@ def to_physics_component(row: ComponentRow) -> Component:
         mass_sigma_kg=row.mass_sigma_kg,
         volume_sigma_m3=row.volume_sigma_m3,
         position_sigma_m=row.position_sigma_m,
+        compression=_curve(row.compression),
     )
+
+
+def _curve(value: Any) -> tuple[tuple[float, float], ...] | None:
+    if not value:
+        return None
+    return tuple((float(d), float(r)) for d, r in value)
 
 
 def to_physics_load(row: ExternalLoadRow) -> ExternalLoad:
@@ -227,9 +236,15 @@ def compute_out(
     bg_min_m: float | None = None,
     component_ids: list[int | None] | None = None,
     load_ids: list[int | None] | None = None,
+    depth_m: float = 0.0,
 ) -> schemas.ResultOut:
-    result = compute(config, env, bg_min_m=bg_min_m)
-    return result_out(result, config, component_ids=component_ids, load_ids=load_ids)
+    """Resultado a la profundidad `depth_m` (0 = sin compresión, como hasta el incremento 5)."""
+    deep, depth_notices = at_depth(config, depth_m)
+    result = compute(deep, env, bg_min_m=bg_min_m)
+    out = result_out(result, deep, component_ids=component_ids, load_ids=load_ids)
+    out.depth_m = depth_m
+    out.notices = [_notice(n) for n in depth_notices] + out.notices
+    return out
 
 
 def _band(b: Band) -> schemas.BandOut:
@@ -300,6 +315,7 @@ def physics_to_fields(c: Component, notes: str = "") -> schemas.ComponentFields:
         cb_m=c.cb_m,
         position_source=c.position_source,
         position_sigma_m=c.position_sigma_m,
+        compression=None if c.compression is None else [(d, r) for d, r in c.compression],
         notes=notes,
     )
 

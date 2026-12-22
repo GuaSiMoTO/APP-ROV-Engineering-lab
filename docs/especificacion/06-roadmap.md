@@ -62,10 +62,14 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - En lugar de recortar la malla se usan celdas: la malla del 10inchRov tiene 3,1 millones de triángulos. El resultado es exacto en cajas con solución analítica (REF-15 a REF-17).
 - Pendiente: comparar con el ROV flotando en el tanque (trimado y escora en superficie) cuando el técnico pueda (Q3).
 
-## Incremento 6 — Biblioteca y profundidad
-- Catálogo de componentes y materiales reutilizable entre ROV (copiar desde otro ROV o desde el catálogo).
-- Curvas de compresión de espuma frente a profundidad; cálculo a la profundidad de trabajo con aviso de extrapolación.
-- Calculadora de densidad del agua (TEOS-10).
+## Incremento 6 — Biblioteca y profundidad  ✅ implementado (22/12/2026; faltan la curva real de la espuma y la profundidad de trabajo de cada ROV, Q9)
+- ✅ **Biblioteca** (página «Biblioteca»), común a todos los ROV:
+  - materiales con densidad, tipo y curva; se crean ocho de tablas (PLA, R-3318, aluminio, acero inoxidable, latón, plomo, PMMA y POM);
+  - catálogo de componentes, que se llena desde la tabla de cualquier configuración (con su curva, su forma y el CB respecto al CG);
+  - en un borrador, «Añadir desde la biblioteca»: desde el catálogo (con el CG nuevo), desde un material y un volumen (masa = ρ·V) o copiando componentes de otra configuración, de este u otro ROV.
+- ✅ **Curvas de compresión** por componente (columna «Compresión» de la tabla, CSV y Excel con la columna `compresion`) y **cálculo a profundidad** (§2.12): resultado, Monte Carlo, comparador, solver e informe, con aviso de extrapolación y de espumas sin curva. Profundidad de trabajo por ROV.
+- ✅ **Densidad del agua con TEOS-10** (§2.10): en la web y en `rovlab agua`.
+- Los informes guardados antes de un cambio de esquema siguen comprobándose idénticos: los campos nuevos sin valor no cuentan como diferencia.
 
 ## Incremento 7 — Visor 3D
 - Three.js con glTF, selección de componentes, CG y CB en 3D.

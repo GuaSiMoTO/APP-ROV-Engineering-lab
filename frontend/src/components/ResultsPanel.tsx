@@ -51,7 +51,7 @@ export function ResultsPanel({ result, uncertainty: u }: Props) {
     <Stack gap="sm">
       <Card withBorder>
         <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-          Flotabilidad neta
+          Flotabilidad neta{(result.depth_m ?? 0) > 0 ? ` a ${fmt(result.depth_m ?? 0, 0)} m` : ""}
         </Text>
         <Group align="baseline" gap="xs">
           <Title order={2} className="num" c={floats ? "blue.8" : "red.8"}>

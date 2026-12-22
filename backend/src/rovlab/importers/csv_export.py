@@ -27,6 +27,13 @@ def fmt(value: float | None, decimals: int | None = None) -> str:
     return text.replace(".", ",")
 
 
+def format_compression(curve: tuple[tuple[float, float], ...] | None) -> str:
+    """Curva en el formato de la columna `compresion`: «1000:0,99; 3000:0,96»."""
+    if not curve:
+        return ""
+    return "; ".join(f"{fmt(d)}:{fmt(r)}" for d, r in curve)
+
+
 def _source(source: Source | None) -> str:
     return SOURCE_LABEL_ES[source] if source is not None else ""
 
@@ -67,6 +74,7 @@ def configuration_rows(
                 "sigma_masa [kg]": c.mass_sigma_kg,
                 "sigma_volumen [L]": _scaled(c.volume_sigma_m3, 1000),
                 "sigma_posicion [mm]": _scaled(c.position_sigma_m, 1000),
+                "compresion": format_compression(c.compression),
                 "instalado": "sí" if c.installed else "no",
                 "notas": notes[i] if notes is not None and i < len(notes) else "",
             }

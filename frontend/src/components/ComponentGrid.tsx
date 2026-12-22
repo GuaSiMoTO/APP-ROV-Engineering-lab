@@ -1,5 +1,5 @@
 import { ActionIcon, Tooltip } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { IconBookmarkPlus, IconTrash } from "@tabler/icons-react";
 import type {
   CellClassParams,
   ColDef,
@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Component, ComponentPatch, Contribution, Source, Vec3 } from "../api/client";
 import { SOURCE_LABEL, SOURCE_ORDER, TYPE_HELP, TYPE_LABEL, TYPE_ORDER } from "../lib/labels";
 import { notifyError } from "../lib/notify";
+import { curveSummary } from "./CompressionModal";
 import { fmt, ParseError, parseNumber, parseQuantity, toDisplay, type Quantity } from "../lib/units";
 
 const gridTheme = themeQuartz.withParams({
@@ -36,6 +37,10 @@ export interface ComponentGridProps {
   onSelect: (id: number | null) => void;
   onPatch: (id: number, patch: ComponentPatch) => void;
   onDelete: (component: Component) => void;
+  /** Abre el editor de la curva de compresión (también para verla en una congelada). */
+  onCompression?: (component: Component) => void;
+  /** Guarda el componente en el catálogo (no cambia la configuración). */
+  onToCatalog?: (component: Component) => void;
 }
 
 type Row = Component;
@@ -55,7 +60,7 @@ function parseOrNotify(text: unknown, quantity: Quantity): number | null | undef
 
 export function ComponentGrid(props: ComponentGridProps) {
   const gridRef = useRef<AgGridReact<Row>>(null);
-  const { onPatch, onDelete, contributions, editable } = props;
+  const { onPatch, onDelete, onCompression, onToCatalog, contributions, editable } = props;
 
   const columnDefs = useMemo<(Col | ColGroupDef<Row>)[]>(() => {
     const patch = (p: ValueSetterParams<Row>, body: ComponentPatch): boolean => {
@@ -291,6 +296,26 @@ export function ComponentGrid(props: ComponentGridProps) {
         ],
       },
       {
+        headerName: "Compresión",
+        colId: "compression",
+        editable: false,
+        width: 150,
+        headerTooltip:
+          "Volumen frente a profundidad (espumas). Clic para ver o editar la curva.",
+        valueGetter: (p) => (p.data?.compression?.length ? curveSummary(p.data.compression) : ""),
+        onCellClicked: (p) => {
+          if (p.data && onCompression) onCompression(p.data);
+        },
+        valueFormatter: (p) =>
+          p.value ? String(p.value) : p.data?.displacement_type === "foam" ? "sin curva…" : "—",
+        cellClassRules: {
+          "cell-link": (p: CellClassParams<Row>) =>
+            p.data?.displacement_type === "foam" || !!p.data?.compression?.length,
+          "cell-estimated": (p: CellClassParams<Row>) =>
+            p.data?.displacement_type === "foam" && !p.data?.compression?.length,
+        },
+      },
+      {
         headerName: "Notas",
         field: "notes",
         cellDataType: "text",
@@ -301,31 +326,52 @@ export function ComponentGrid(props: ComponentGridProps) {
       {
         headerName: "",
         colId: "actions",
-        width: 46,
+        width: editable && onToCatalog ? 70 : 46,
         editable: false,
         sortable: false,
         pinned: "right",
-        hide: !editable,
+        hide: !editable && !onToCatalog,
         cellRenderer: (p: ICellRendererParams<Row>) =>
           p.data ? (
-            <Tooltip label="Borrar componente">
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                size="sm"
-                mt={3}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (p.data) onDelete(p.data);
-                }}
-              >
-                <IconTrash size={15} />
-              </ActionIcon>
-            </Tooltip>
+            <span style={{ display: "inline-flex", gap: 2 }}>
+              {onToCatalog && (
+                <Tooltip label="Guardar en el catálogo">
+                  <ActionIcon
+                    variant="subtle"
+                    size="sm"
+                    mt={3}
+                    aria-label="Guardar en el catálogo"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (p.data) onToCatalog(p.data);
+                    }}
+                  >
+                    <IconBookmarkPlus size={15} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+              {editable && (
+                <Tooltip label="Borrar componente">
+                  <ActionIcon
+                    variant="subtle"
+                    color="red"
+                    size="sm"
+                    mt={3}
+                    aria-label="Borrar componente"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (p.data) onDelete(p.data);
+                    }}
+                  >
+                    <IconTrash size={15} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </span>
           ) : null,
       },
     ];
-  }, [onPatch, onDelete, contributions, editable]);
+  }, [onPatch, onDelete, onCompression, onToCatalog, contributions, editable]);
 
   const defaultColDef = useMemo<Col>(
     () => ({

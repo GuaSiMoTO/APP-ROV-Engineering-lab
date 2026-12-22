@@ -45,6 +45,7 @@ from rovlab.importers.xlsx import (
     template_xlsx_bytes,
 )
 from rovlab.physics import ENGINE_VERSION, Environment, InputError
+from rovlab.physics.depth import at_depth
 from rovlab.physics.uncertainty import DEFAULT_SAMPLES, propagate
 
 # Todo lo de este router exige sesión iniciada; las escrituras, además, rol editor o admin.
@@ -543,6 +544,11 @@ def delete_load(config_id: int, load_id: int, session: SessionDep, user: UserDep
 # --- resultados -------------------------------------------------------------------------------
 
 
+DepthQuery = Annotated[
+    float, Query(ge=0, le=11_000, description="Profundidad de cálculo en m (compresión)")
+]
+
+
 def _environment(
     session: Session, environment_id: int | None, rho: float | None, g: float | None
 ) -> Environment:
@@ -573,6 +579,7 @@ def configuration_result(
     rho: Annotated[float | None, Query(gt=0, description="kg/m³")] = None,
     g: Annotated[float | None, Query(gt=0, description="m/s²")] = None,
     bg_min_mm: Annotated[float | None, Query(ge=0)] = None,
+    depth_m: DepthQuery = 0.0,
 ) -> schemas.ResultOut:
     config = _get_config(session, config_id)
     env = _environment(session, environment_id, rho, g)
@@ -584,6 +591,7 @@ def configuration_result(
             bg_min_m=None if bg_min_mm is None else bg_min_mm / 1000,
             component_ids=[c.id for c in config.components],
             load_ids=[x.id for x in config.external_loads],
+            depth_m=depth_m,
         )
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -597,12 +605,13 @@ def configuration_uncertainty(
     rho: Annotated[float | None, Query(gt=0, description="kg/m³")] = None,
     g: Annotated[float | None, Query(gt=0, description="m/s²")] = None,
     samples: Annotated[int, Query(ge=100, le=100_000)] = DEFAULT_SAMPLES,
+    depth_m: DepthQuery = 0.0,
 ) -> schemas.UncertaintyOut:
     """Monte Carlo (σ propias o por defecto según la fuente): bandas ±2σ y sensibilidad."""
     config = _get_config(session, config_id)
     env = _environment(session, environment_id, rho, g)
-    physics_config = to_physics_config(config)
     try:
+        physics_config, _ = at_depth(to_physics_config(config), depth_m)
         result = propagate(physics_config, env, samples=samples)
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc

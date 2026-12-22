@@ -19,7 +19,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rovlab.db.models import Attachment, ComponentRow, Report
+from rovlab.db.models import Attachment, CatalogItem, ComponentRow, Report
 
 ATTACHMENTS_DIRNAME = "attachments"
 CHUNK = 1024 * 1024
@@ -106,6 +106,10 @@ def unreferenced(session: Session, sha256s: set[str]) -> set[str]:
         select(ComponentRow.shape_sha256).where(ComponentRow.shape_sha256.in_(sha256s))
     )
     used.update(sha for sha in shapes if sha is not None)
+    catalog = session.scalars(
+        select(CatalogItem.shape_sha256).where(CatalogItem.shape_sha256.in_(sha256s))
+    )
+    used.update(sha for sha in catalog if sha is not None)
     for refs in session.scalars(select(Report.attachment_sha256s)):
         used.update(refs.get("sha256", []))
     return sha256s - used

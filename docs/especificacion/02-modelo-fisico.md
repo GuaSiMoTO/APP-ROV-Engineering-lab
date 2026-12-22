@@ -74,7 +74,7 @@ K    = B · BG                  rigidez restauradora (N·m/rad)
 **Cuándo NO valen estas fórmulas** (el motor emite un aviso y el resultado se marca "fuera de hipótesis"):
 - ROV en superficie o parcialmente sumergido. Para eso está la flotación en superficie (§2.11), que necesita la forma de los componentes.
 - Aire atrapado o volúmenes parcialmente inundados con superficie libre.
-- Espumas o elementos compresibles a profundidad (incremento 6).
+- Espumas o elementos compresibles a profundidad sin curva de compresión (§2.12): se avisa y se usa su volumen en superficie.
 - Tether con tensión significativa o fuerzas externas declaradas.
 
 ## 2.6 Cargas externas
@@ -198,7 +198,13 @@ La sensibilidad se obtiene por regresión lineal de cada resultado sobre las per
 
 ## 2.10 Densidad del agua
 
-En el MVP, ρ se introduce directamente, con preajustes editables (agua dulce de tanque o agua de mar) y la opción de indicarla medida. Más adelante se podrá añadir una calculadora por temperatura y salinidad (TEOS-10), que deberá indicar el método usado.
+ρ se elige entre preajustes editables (agua dulce de tanque o agua de mar) o se indica medida. Desde el incremento 6 también se calcula con **TEOS-10** (`physics/water.py`, librería oficial GSW-Python), a partir de lo que se mide:
+
+- salinidad práctica del conductímetro (PSU; 0 en agua dulce), temperatura in situ y profundidad;
+- con la latitud y la longitud se pasa a salinidad absoluta y a presión; sin ellas se supone una posición atlántica (cambia centésimas de kg/m³);
+- el resultado indica el método y la versión de GSW. Por ejemplo, 35 PSU y 15 °C en superficie dan 1025,97 kg/m³, y 20 °C en agua dulce, 998,21 kg/m³.
+
+Está en la web (botón «TEOS-10» junto al agua) y en `rovlab agua --salinidad 35 --temperatura 15`.
 
 ## 2.11 Flotación en superficie
 
@@ -225,6 +231,20 @@ Se resuelve con Newton amortiguado desde el ROV nivelado, como si se soltara der
 
 **Hipótesis.** Agua quieta, sin olas ni viento. Cuerpo rígido sin superficies libres internas: el agua de los volúmenes inundados que quedan fuera se ha escurrido, porque solo cuenta su material. Las piezas no giran al moverlas, solo se trasladan con su CB. La precisión la limita la celda (4 mm por defecto).
 
-## 2.12 Fuera de alcance del motor en esta versión
+## 2.12 Cálculo a profundidad
 
-Dinámica, propulsores, arrastre (CFD), estructura (FEM), olas y compresión de espuma con la profundidad (incremento 6).
+Implementado en el incremento 6 (`physics/depth.py`). Las espumas sintácticas (y, en menor medida, las carcasas) pierden volumen con la presión, y con él flotabilidad.
+
+- Cada componente puede tener una **curva de compresión**: puntos (profundidad en m, volumen a esa profundidad / volumen en superficie). Si no empieza en 0 m, se supone (0 m, 100 %). Entre puntos se interpola linealmente.
+- Más allá del último punto se extrapola con la pendiente del último tramo y se avisa (`compression_extrapolated`): el fabricante no ha dado datos a esa profundidad.
+- La compresión se supone uniforme: cambia el volumen y no se mueve el centro de volumen. La σ del volumen se escala igual que el volumen; la incertidumbre de la propia curva no se modela.
+- A una profundidad `z`, el motor calcula con `V_i(z) = V_i · r_i(z)` y el resto igual (§2.2 a 2.5). Se informa del volumen perdido (`at_depth`) y de las espumas sin curva (`foam_without_curve`).
+- Se puede calcular a profundidad el resultado, el Monte Carlo, el comparador, el solver de lastre (que equilibra con las espumas comprimidas) y el informe de configuración, que guarda la profundidad. La flotación en superficie (§2.11) se calcula siempre sin compresión.
+- La curva se guarda en el componente, en el material (para los componentes que se creen con él) y en el catálogo, y en el CSV va en la columna `compresion` («1000:0,99; 3000:0,96»).
+- Cada ROV puede tener su **profundidad de trabajo**, que la web propone con un botón.
+
+Para el agua a profundidad, la densidad in situ de TEOS-10 (§2.10) ya incluye la compresión del agua.
+
+## 2.13 Fuera de alcance del motor en esta versión
+
+Dinámica, propulsores, arrastre (CFD), estructura (FEM), olas, compresión no uniforme y dependencia de la compresión con la temperatura o el tiempo (fluencia de la espuma).

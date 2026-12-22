@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.1",
     "scipy>=1.14",
+    "gsw>=3.6",
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "sqlalchemy>=2.0.36",

@@ -16,6 +16,7 @@ import {
   ThemeIcon,
   Timeline,
   Title,
+  NumberInput,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
@@ -38,6 +39,43 @@ import { ReportKindBadge } from "./ReportPage";
 import { ValidationBadge } from "./TestSessionPage";
 import { notifyError } from "../lib/notify";
 import { useAuth } from "../lib/auth";
+
+/** Profundidad de trabajo del ROV: la que se propone al calcular a profundidad. */
+function WorkingDepth(props: { rovId: number; value: number | null; editable: boolean }) {
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<number | null>(props.value);
+  const save = useMutation({
+    mutationFn: (v: number | null) => api.updateRov(props.rovId, { working_depth_m: v }),
+    onSuccess: (rov) => queryClient.setQueryData(["rov", props.rovId], rov),
+    onError: (e) => notifyError(e),
+  });
+  if (!props.editable) {
+    return props.value === null ? null : (
+      <Text size="sm">
+        <b>Profundidad de trabajo:</b> {props.value.toLocaleString("es-ES")} m
+      </Text>
+    );
+  }
+  return (
+    <Group gap="xs" align="flex-end">
+      <NumberInput
+        size="xs"
+        w={190}
+        label="Profundidad de trabajo [m]"
+        description="Para calcular con las espumas comprimidas"
+        decimalSeparator=","
+        min={0}
+        max={11000}
+        placeholder="sin indicar"
+        value={draft ?? ""}
+        onChange={(v) => setDraft(typeof v === "number" ? v : null)}
+        onBlur={() => {
+          if (draft !== props.value) save.mutate(draft);
+        }}
+      />
+    </Group>
+  );
+}
 
 const dateFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" });
 
@@ -93,6 +131,7 @@ export function RovPage() {
         </Text>
       )}
       {data.notes && <Text size="sm">{data.notes}</Text>}
+      <WorkingDepth rovId={data.id} value={data.working_depth_m ?? null} editable={canEdit} />
 
       <Card withBorder p={0}>
         <Table highlightOnHover verticalSpacing="sm">
