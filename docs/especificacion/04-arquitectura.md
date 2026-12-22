@@ -86,6 +86,12 @@ GET/PATCH/DELETE /api/v1/test-sessions/{id}
 POST/PATCH/DELETE /api/v1/test-sessions/{id}/measurements[/{mid}]   P1–P4 (unión por `kind`)
 GET             /api/v1/test-sessions/{id}/analysis?tol_net_kg&tol_pitch_deg   modelo frente a medido y correcciones (2.8)
 POST            /api/v1/test-sessions/{id}/corrected-configuration   → borrador hijo con las correcciones elegidas
+POST            /api/v1/test-sessions/{id}/attachments      foto, vídeo o documento (multipart, hasta 500 MB)
+GET             /api/v1/attachments/{id}/file  ;  PATCH/DELETE /api/v1/attachments/{id}
+POST            /api/v1/configurations/{id}/reports | /test-sessions/{id}/reports | /reports/comparison   → informe (congela)
+GET             /api/v1/rovs/{id}/reports ;  GET /api/v1/reports/{id} ;  POST /api/v1/reports/{id}/verify
+GET             /api/v1/reports/{id}/files/{sha256} ;  DELETE /api/v1/reports/{id}?confirm=true (admin)
+GET             /api/v1/rovs/{id}/timeline                  línea temporal (auditoría agrupada)
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 ```
@@ -98,7 +104,7 @@ Cada resultado incluye `value`, `unit`, `sigma`, `warnings[]`, `engine_version` 
 - La aplicación se instala como **servicio de Windows** con WinSW, que ejecuta `rovlab serve --host 0.0.0.0 --puerto 8080 --datos D:\rovlab-data`. Lo instala `scripts\servicio\instalar-servicio.ps1`; el servicio se reinicia solo si falla y deja el registro en `D:\rovlab-data\logs`.
 - **Regla del firewall de Windows** para el puerto 8080, limitada al perfil de red privada o dominio.
 - **Carpeta de datos** fuera del código: `D:\rovlab-data\` (contiene `rovlab.db`, `attachments/` y `backups/`).
-- **Copia de seguridad diaria hecha por el propio servidor** ([ADR 0005](../decisions/0005-copias-y-migraciones-en-el-servidor.md)). Usa la API `backup` de SQLite (segura con la base de datos en uso) y comprueba la integridad de cada copia. Retención de 30 días más una copia mensual, y duplicado en otra unidad o NAS con `--copia-externa`. Los adjuntos, cuando existan, deberán entrar en la misma copia.
+- **Copia de seguridad diaria hecha por el propio servidor** ([ADR 0005](../decisions/0005-copias-y-migraciones-en-el-servidor.md)). Usa la API `backup` de SQLite (segura con la base de datos en uso) y comprueba la integridad de cada copia. Retención de 30 días más una copia mensual, y duplicado en otra unidad o NAS con `--copia-externa`. Los adjuntos no cambian nunca (se guardan por contenido): cada copia copia a `backups\attachments` y al espejo los que falten, y `rovlab restaurar` recupera los que falten en los datos.
 - **Actualización:** `git pull` y luego `scripts\servicio\actualizar.ps1`, que para el servicio, reinstala el backend, compila el frontend y vuelve a arrancar. Las migraciones de Alembic se aplican solas al arrancar, después de una copia `antes-de-migrar`.
 - Prueba de restauración documentada y ejecutada al menos una vez antes de usar la herramienta en producción. Se hizo un simulacro el 21/12/2026 sobre una copia de los datos de desarrollo: se borraron todos los ROV, se restauró la copia diaria con `rovlab restaurar` y el 10inchRov volvió con el mismo resultado. Queda repetirlo en el PC servidor definitivo.
 

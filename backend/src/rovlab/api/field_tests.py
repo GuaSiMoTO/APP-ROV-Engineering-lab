@@ -7,14 +7,20 @@
   diagnóstico en texto.
 - `POST /test-sessions/{id}/corrected-configuration`: versión derivada (borrador) con las
   correcciones elegidas, para seguir con el solver (P5).
+- `POST /test-sessions/{id}/attachments`, `GET /attachments/{id}/file`, `PATCH|DELETE
+  /attachments/{id}`: fotos, vídeos y documentos del ensayo.
 """
 
 from __future__ import annotations
 
+import mimetypes
+from collections.abc import AsyncIterator
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,8 +37,9 @@ from rovlab.api.routes import (
     derive_copy,
     freeze,
 )
-from rovlab.db.models import Configuration, MeasurementRow, TestSession
-from rovlab.physics import ENGINE_VERSION, Environment, InputError
+from rovlab.db.attachments import AttachmentError, AttachmentStore, TooLargeError, unreferenced
+from rovlab.db.models import Attachment, Configuration, MeasurementRow, TestSession
+from rovlab.physics import ENGINE_VERSION, Environment, InputError, RovConfiguration
 from rovlab.physics import identification as ident
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
@@ -44,6 +51,7 @@ DEFAULT_TOL_NET_KG = 0.2
 DEFAULT_TOL_PITCH_DEG = 1.0
 MIN_SCORE_SHOWN = 0.1
 MAX_ADJUSTMENTS_SHOWN = 15
+MAX_ATTACHMENT_MB = 500
 
 
 # --- datos de cada medición ------------------------------------------------------------------
@@ -229,6 +237,21 @@ class TestSessionSummary(BaseModel):
     """Criterio de §5.4 con las tolerancias por defecto (None si falta medir algo)."""
 
 
+class AttachmentOut(BaseModel):
+    id: int
+    sha256: str
+    filename: str
+    mime: str
+    size_bytes: int
+    caption: str
+    uploaded_by: str
+    uploaded_at: datetime
+
+
+class AttachmentPatch(BaseModel):
+    caption: str
+
+
 class TestSessionOut(TestSessionSummary):
     water_density_kg_m3: float
     water_density_sigma_kg_m3: float | None
@@ -238,6 +261,7 @@ class TestSessionOut(TestSessionSummary):
     created_by: str
     created_at: datetime
     measurements: list[MeasurementOut]
+    attachments: list[AttachmentOut] = []
 
 
 class RovTestsOut(BaseModel):
@@ -426,6 +450,20 @@ def _session_out(row: TestSession) -> TestSessionOut:
         created_by=row.created_by,
         created_at=row.created_at,
         measurements=[_measurement_out(m) for m in row.measurements],
+        attachments=[_attachment_out(a) for a in row.attachments],
+    )
+
+
+def _attachment_out(a: Attachment) -> AttachmentOut:
+    return AttachmentOut(
+        id=a.id,
+        sha256=a.sha256,
+        filename=a.filename,
+        mime=a.mime,
+        size_bytes=a.size_bytes,
+        caption=a.caption,
+        uploaded_by=a.uploaded_by,
+        uploaded_at=a.uploaded_at,
     )
 
 
@@ -608,14 +646,18 @@ def update_test_session(
 
 
 @router.delete("/test-sessions/{session_id}", status_code=204)
-def delete_test_session(session_id: int, session: SessionDep, user: UserDep) -> Response:
+def delete_test_session(
+    session_id: int, request: Request, session: SessionDep, user: UserDep
+) -> Response:
     """Borra el ensayo y sus mediciones. La configuración sigue congelada."""
     row = _get_session(session, session_id)
     _audit(
         session, user, "test_session", row.id, "delete", {"name": row.name}, row.configuration_id
     )
+    shas = {a.sha256 for a in row.attachments}
     session.delete(row)
     _commit(session)
+    _remove_unused_files(request, session, shas)
     return Response(status_code=204)
 
 
@@ -701,12 +743,38 @@ def analysis(
 ) -> AnalysisOut:
     row = _get_session(session, session_id)
     try:
-        result = _analyze(row, tol_net_kg, tol_pitch_deg)
+        if not row.measurements:
+            raise InputError("Añade al menos una medición para comparar con el modelo")
+        return analysis_out(
+            to_physics_config(row.configuration),
+            _environment(row),
+            [_data(m) for m in row.measurements],
+            [m.id for m in row.measurements],
+            [c.id for c in row.configuration.components],
+            tol_net_kg,
+            tol_pitch_deg,
+        )
     except InputError as exc:
         raise HTTPException(422, str(exc)) from exc
-    components = row.configuration.components
-    measurement_ids = [m.id for m in row.measurements]
-    env = _environment(row)
+
+
+def analysis_out(
+    config: RovConfiguration,
+    env: Environment,
+    data: list[MeasurementData],
+    measurement_ids: list[int],
+    component_ids: list[int],
+    tol_net_kg: float = DEFAULT_TOL_NET_KG,
+    tol_pitch_deg: float = DEFAULT_TOL_PITCH_DEG,
+) -> AnalysisOut:
+    """Modelo frente a medido a partir solo de entradas (lo usa también el informe)."""
+    result = ident.identify(
+        config,
+        env,
+        [to_physics(d) for d in data],
+        tolerance_net_buoyancy_kg=tol_net_kg,
+        tolerance_pitch_deg=tol_pitch_deg,
+    )
     comparisons = [
         ComparisonOut(
             quantity=c.observation.quantity,
@@ -728,7 +796,7 @@ def analysis(
     ]
     adjustments = [
         AdjustmentOut(
-            component_id=components[a.parameter.component].id,
+            component_id=component_ids[a.parameter.component],
             component_name=a.parameter.name,
             variable=a.parameter.variable,  # type: ignore[arg-type]
             nominal=a.parameter.nominal,
@@ -847,3 +915,128 @@ def corrected_configuration(
     _commit(session)
     session.refresh(child)
     return _config_out(child)
+
+
+# --- adjuntos ------------------------------------------------------------------------------------
+
+
+def attachment_store(request: Request) -> AttachmentStore:
+    store: AttachmentStore | None = request.app.state.attachments
+    if store is None:
+        raise HTTPException(503, "Este servidor no tiene carpeta de adjuntos")
+    return store
+
+
+def _remove_unused_files(request: Request, session: Session, shas: set[str]) -> None:
+    store: AttachmentStore | None = request.app.state.attachments
+    if store is not None:
+        for sha in unreferenced(session, shas):
+            store.delete(sha)
+
+
+def _get_attachment(session: Session, attachment_id: int) -> Attachment:
+    row = session.get(Attachment, attachment_id)
+    if row is None:
+        raise HTTPException(404, "El adjunto no existe")
+    return row
+
+
+@router.post(
+    "/test-sessions/{session_id}/attachments", response_model=AttachmentOut, status_code=201
+)
+async def upload_attachment(
+    session_id: int,
+    request: Request,
+    file: UploadFile,
+    session: SessionDep,
+    user: UserDep,
+    caption: Annotated[str, Form()] = "",
+) -> AttachmentOut:
+    """Foto, vídeo o documento del ensayo (hasta 500 MB). Se guarda una vez por contenido."""
+    row = _get_session(session, session_id)
+    store = attachment_store(request)
+
+    async def chunks() -> AsyncIterator[bytes]:
+        while chunk := await file.read(1024 * 1024):
+            yield chunk
+
+    try:
+        stored = await store.put_stream(chunks(), MAX_ATTACHMENT_MB * 1024 * 1024)
+    except TooLargeError as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except (AttachmentError, OSError) as exc:
+        raise HTTPException(500, f"No se ha podido guardar el adjunto: {exc}") from exc
+    filename = Path(file.filename or "adjunto").name[:255]
+    mime = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    if mime == "application/octet-stream":
+        mime = mimetypes.guess_type(filename)[0] or mime
+    a = Attachment(
+        sha256=stored.sha256,
+        filename=filename,
+        mime=mime[:100],
+        size_bytes=stored.size_bytes,
+        caption=caption,
+        uploaded_by=user,
+    )
+    row.attachments.append(a)
+    _commit(session, flush_only=True)
+    _audit(
+        session, user, "attachment", a.id, "create",
+        {"session_id": row.id, "filename": filename, "sha256": stored.sha256},
+        row.configuration_id,
+    )  # fmt: skip
+    _commit(session)
+    return _attachment_out(a)
+
+
+@router.get("/attachments/{attachment_id}/file", response_class=FileResponse)
+def attachment_file(attachment_id: int, request: Request, session: SessionDep) -> FileResponse:
+    a = _get_attachment(session, attachment_id)
+    return file_response(attachment_store(request), a.sha256, a.filename, a.mime)
+
+
+def file_response(store: AttachmentStore, sha256: str, filename: str, mime: str) -> FileResponse:
+    path = store.path(sha256)
+    if not path.is_file():
+        raise HTTPException(404, "Falta el fichero del adjunto en la carpeta de datos")
+    inline = mime.startswith(("image/", "video/")) or mime == "application/pdf"
+    return FileResponse(
+        path,
+        media_type=mime,
+        filename=filename,
+        content_disposition_type="inline" if inline else "attachment",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.patch("/attachments/{attachment_id}", response_model=AttachmentOut)
+def update_attachment(
+    attachment_id: int, body: AttachmentPatch, session: SessionDep, user: UserDep
+) -> AttachmentOut:
+    a = _get_attachment(session, attachment_id)
+    if a.caption != body.caption:
+        row = _get_session(session, a.test_session_id)
+        _audit(
+            session, user, "attachment", a.id, "update",
+            {"session_id": row.id, "caption": [a.caption, body.caption]}, row.configuration_id,
+        )  # fmt: skip
+        a.caption = body.caption
+        _commit(session)
+    return _attachment_out(a)
+
+
+@router.delete("/attachments/{attachment_id}", status_code=204)
+def delete_attachment(
+    attachment_id: int, request: Request, session: SessionDep, user: UserDep
+) -> Response:
+    a = _get_attachment(session, attachment_id)
+    row = _get_session(session, a.test_session_id)
+    _audit(
+        session, user, "attachment", a.id, "delete",
+        {"session_id": row.id, "filename": a.filename, "sha256": a.sha256},
+        row.configuration_id,
+    )  # fmt: skip
+    row.attachments.remove(a)
+    _commit(session)
+    _remove_unused_files(request, session, {a.sha256})
+    return Response(status_code=204)

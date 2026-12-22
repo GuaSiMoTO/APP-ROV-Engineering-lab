@@ -54,6 +54,7 @@ export function RovViews(props: Props) {
         <Group gap="md">
           <Legend />
           <SegmentedControl
+            className="no-print"
             size="xs"
             value={mode}
             onChange={(v) => setMode(v as "level" | "rest")}
@@ -64,7 +65,7 @@ export function RovViews(props: Props) {
           />
         </Group>
       </Group>
-      <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xs">
+      <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xs" className="rov-views-grid">
         {(["profile", "plan", "stern"] as const).map((view) => (
           <ViewSvg key={view} view={view} mode={mode} maxMass={maxMass} {...props} />
         ))}

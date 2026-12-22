@@ -416,6 +416,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 
 
 def _cmd_backup(args: argparse.Namespace) -> int:
+    from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentError, sync_attachments
     from rovlab.db.backup import MANUAL, BackupError, backup_database, list_backups
     from rovlab.db.session import DB_FILENAME, default_data_dir
 
@@ -431,14 +432,18 @@ def _cmd_backup(args: argparse.Namespace) -> int:
         return EXIT_OK
     try:
         copy = backup_database(data_dir / DB_FILENAME, dest, MANUAL)
-    except BackupError as exc:
+        copied = sync_attachments(data_dir / ATTACHMENTS_DIRNAME, dest / ATTACHMENTS_DIRNAME)
+    except (BackupError, AttachmentError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return EXIT_INPUT_ERROR
     print(f"Copia creada y verificada: {copy.path}")
+    if copied:
+        print(f"Adjuntos nuevos copiados a {dest / ATTACHMENTS_DIRNAME}: {copied}")
     return EXIT_OK
 
 
 def _cmd_restore(args: argparse.Namespace) -> int:
+    from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentError, sync_attachments
     from rovlab.db.backup import BackupError, ServerLock, restore_database
     from rovlab.db.migrate import known_revisions
     from rovlab.db.session import DB_FILENAME, default_data_dir
@@ -464,10 +469,16 @@ def _cmd_restore(args: argparse.Namespace) -> int:
             safety = restore_database(
                 data_dir / DB_FILENAME, args.fichero, _backup_dir(args, data_dir), known_revisions()
             )
-        except BackupError as exc:
+            # Los adjuntos que falten (carpeta perdida) se recuperan de las copias
+            recovered = sync_attachments(
+                args.fichero.parent / ATTACHMENTS_DIRNAME, data_dir / ATTACHMENTS_DIRNAME
+            )
+        except (BackupError, AttachmentError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return EXIT_INPUT_ERROR
     print(f"Restaurada {args.fichero.name} en {data_dir / DB_FILENAME}")
+    if recovered:
+        print(f"Adjuntos recuperados de las copias: {recovered}")
     if safety:
         print(f"El estado anterior se ha guardado en {safety.path}")
     print("Arranca de nuevo el servidor; si la copia es de una versión anterior, se migrará sola.")

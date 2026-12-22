@@ -48,3 +48,57 @@ body {
 .rov-view .component:hover circle {
   stroke-width: 2.5;
 }
+
+/* Informes: «Imprimir o guardar como PDF» desde el navegador */
+.report-page .report-meta td {
+  padding: 1px 12px 1px 0;
+  vertical-align: top;
+}
+
+.report-photo {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  background: var(--mantine-color-gray-1);
+  border-radius: 4px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 10mm;
+  }
+  html,
+  body,
+  #root {
+    height: auto;
+    background: white;
+  }
+  .mantine-AppShell-header,
+  .mantine-Notifications-root,
+  .no-print {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  .report-page {
+    max-width: none !important;
+    font-size: 11px;
+  }
+  .report-page .mantine-Card-root,
+  .report-page table tr,
+  .report-photo-card {
+    break-inside: avoid;
+  }
+  .report-page .mantine-Card-root {
+    box-shadow: none;
+  }
+  .print-break {
+    break-before: page;
+  }
+  .report-page .rov-views-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}

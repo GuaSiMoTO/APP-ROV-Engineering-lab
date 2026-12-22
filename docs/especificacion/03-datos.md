@@ -20,11 +20,12 @@ Environment (preajustes de agua)       User, AuditEvent, Attachment
 | `ExternalLoad` | `configuration_id`, `name`, `force_z_n`, `point_xyz_m`, `source` |
 | `Environment` | `name`, `water_density_kg_m3`, `temperature_c?`, `salinity?`, `gravity_m_s2`, `source` |
 | `TestSession` | `configuration_id` (**congelada**), `name`, `performed_at`, `operator`, `location`, agua del ensayo (`water_density_kg_m3`, σ, `water_temperature_c`), `notes`, `content_hash` de la configuración al ensayarla |
-| `Measurement` | `session_id`, `sort_order`, `kind` (`air_weight`, `supports`, `submerged`, `attitude`, `inclining`; ver 2.8), `data` (JSON con las lecturas y sus σ, distinto por `kind`), `instrument`, `notes`. Adjuntos: pendiente (incremento 4) |
-| `Attachment` | `sha256`, `filename`, `mime`, `size`, `uploaded_by/at` (almacenamiento por contenido) |
-| `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `action`, `diff` |
+| `Measurement` | `session_id`, `sort_order`, `kind` (`air_weight`, `supports`, `submerged`, `attitude`, `inclining`; ver 2.8), `data` (JSON con las lecturas y sus σ, distinto por `kind`), `instrument`, `notes`. Los adjuntos van en el ensayo (`Attachment`) |
+| `Attachment` | `test_session_id`, `sha256`, `filename`, `mime`, `size_bytes`, `caption`, `uploaded_by/at`. El fichero se guarda una vez por contenido en `DATOS\attachments\<sha256[:2]>\<sha256>` |
+| `Report` | `rov_id`, `kind` (`configuration`, `test_session`, `comparison`), `title`, `notes`, `configuration_id?`, `test_session_id?`, `engine_version`, `content` (JSON con entradas y resultados), `content_sha256`, `attachment_sha256s`, `created_by/at` |
+| `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `configuration_id?`, `rov_id?` (para la línea temporal), `action`, `diff` |
 
-Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un ensayo o un informe usa un resultado, se guarda un `ResultSnapshot` (entradas congeladas, `engine_version`, salida) para garantizar la reproducibilidad.
+Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un informe los usa, guarda una copia completa de las entradas y de los resultados, con `engine_version` y su huella ([ADR 0006](../decisions/0006-informes-autocontenidos.md)). Así se puede comprobar en cualquier momento que el motor da lo mismo.
 
 ## 3.2 Componente
 

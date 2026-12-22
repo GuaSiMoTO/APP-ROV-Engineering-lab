@@ -47,9 +47,12 @@ No hay plazos. Cada incremento cierra cuando cumple su criterio "Hecho cuando" y
 - Con el 10inchRov provisional el diagnóstico dice, con razón, que no se puede localizar nada: la incertidumbre del modelo (cabeceo ± 70° a 2σ) es mayor que cualquier discrepancia. Primero hay que medir las masas reales.
 - **Hecho cuando:** tras un ensayo real, la herramienta localiza la discrepancia y la corrección aplicada lleva el ROV a la tolerancia (criterio de [5.4](05-validacion.md)).
 
-## Incremento 4 — Informes e historial
-- Informe imprimible de configuración, ensayo y comparación. Incluye entradas, fuentes, hipótesis, avisos, `engine_version` y hashes.
-- Línea temporal por ROV: configuraciones, ensayos y cambios.
+## Incremento 4 — Informes e historial  🚧 implementado (22/12/2026; falta comprobarlo con el paso del tiempo)
+- ✅ Informes de configuración, de ensayo y de comparación, con el botón «Informe» de cada página. Incluyen las entradas (componentes con fuentes y σ), las hipótesis, los avisos, la versión del motor y las huellas. Generar uno congela las configuraciones que usa.
+- ✅ El informe guarda sus entradas y sus resultados ([ADR 0006](../decisions/0006-informes-autocontenidos.md)). «Comprobar que se reproduce» lo recalcula con el motor actual y dice si salen los mismos números, si el contenido guardado está intacto y qué ha pasado desde entonces con las configuraciones de origen.
+- ✅ Imprimir o guardar en PDF desde el navegador, con hoja de estilos para A4.
+- ✅ Fotos, vídeos y documentos de los ensayos (pasado desde el incremento 3). Se guardan por contenido en `DATOS\attachments`, entran en las copias diarias y en el espejo, y `rovlab restaurar` recupera los que falten. Los informes de ensayo los muestran aunque después se borren del ensayo.
+- ✅ Línea temporal del ROV, sacada de la auditoría: configuraciones, versiones, escenarios, congelados, ensayos, mediciones, informes y ediciones. Las ediciones seguidas se agrupan.
 - **Hecho cuando:** un informe generado meses después reproduce exactamente los mismos números.
 
 ## Incremento 5 — Geometría

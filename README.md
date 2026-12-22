@@ -53,6 +53,8 @@ cd ..\backend
   - Se añaden las mediciones con formularios guiados: P1 pesada en aire o en apoyos, P2 pesada sumergida, P3 actitud en reposo y P4 inclinación con masa conocida.
   - Se ve el modelo frente a lo medido, qué diferencias son significativas y qué datos de los componentes las explican mejor. Con «Crear versión corregida» se aplican en un borrador nuevo.
   - En la página del ROV aparece «Modelo validado» cuando dos configuraciones distintas quedan dentro de tolerancia.
+- **Informes** (botón «Informe» de una configuración, de un ensayo o del comparador): guardan una copia de todas sus entradas y resultados, se imprimen o se guardan en PDF desde el navegador, y «Comprobar que se reproduce» los recalcula con el motor actual. Generar uno congela las configuraciones que usa. Los ensayos admiten fotos, vídeos y documentos, que entran en las copias de seguridad.
+- **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
 - Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.
@@ -61,7 +63,7 @@ cd ..\backend
 
 - `rovlab serve` hace **una copia diaria** en `DATOS\backups`: se guardan las 30 últimas y una por mes. Con `--copia-externa \\NAS\carpeta` (o `ROVLAB_BACKUP_MIRROR`) se duplica cada copia en otra unidad. El administrador las ve en el menú de usuario → «Usuarios y copias».
 - Copia manual, también con el servidor en marcha: `rovlab copia --datos ..\rovlab-data`. Para listarlas: `rovlab copia --lista`.
-- **Restaurar**, con el servidor parado: `rovlab restaurar ..\rovlab-data\backups\rovlab_AAAAMMDD-HHMMSS_diaria.db --datos ..\rovlab-data --si`. Antes de restaurar se guarda una copia del estado actual.
+- **Restaurar**, con el servidor parado: `rovlab restaurar ..\rovlab-data\backups\rovlab_AAAAMMDD-HHMMSS_diaria.db --datos ..\rovlab-data --si`. Antes de restaurar se guarda una copia del estado actual. Los adjuntos de los ensayos se copian en `backups\attachments` (y en el espejo); al restaurar se recuperan los que falten.
 - Las **migraciones del esquema** (Alembic) se aplican solas al arrancar, después de una copia `antes-de-migrar`. `rovlab migraciones estado` muestra la versión del esquema; si cambias los modelos, `rovlab migraciones nueva "descripción"` genera la migración, que debes revisar.
 
 ## Servicio de Windows (PC servidor)

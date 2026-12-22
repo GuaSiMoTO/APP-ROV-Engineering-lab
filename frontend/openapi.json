@@ -1117,6 +1117,569 @@
         }
       }
     },
+    "/api/v1/test-sessions/{session_id}/attachments": {
+      "post": {
+        "summary": "Upload Attachment",
+        "description": "Foto, vídeo o documento del ensayo (hasta 500 MB). Se guarda una vez por contenido.",
+        "operationId": "upload_attachment_api_v1_test_sessions__session_id__attachments_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attachments/{attachment_id}/file": {
+      "get": {
+        "summary": "Attachment File",
+        "operationId": "attachment_file_api_v1_attachments__attachment_id__file_get",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attachment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/attachments/{attachment_id}": {
+      "patch": {
+        "summary": "Update Attachment",
+        "operationId": "update_attachment_api_v1_attachments__attachment_id__patch",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attachment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Attachment",
+        "operationId": "delete_attachment_api_v1_attachments__attachment_id__delete",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Attachment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/reports": {
+      "post": {
+        "summary": "Create Configuration Report",
+        "description": "Informe de una configuración con el agua indicada. La configuración queda congelada.",
+        "operationId": "create_configuration_report_api_v1_configurations__config_id__reports_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurationReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/test-sessions/{session_id}/reports": {
+      "post": {
+        "summary": "Create Test Session Report",
+        "description": "Informe del ensayo: mediciones, fotos, modelo frente a medido y diagnóstico.",
+        "operationId": "create_test_session_report_api_v1_test_sessions__session_id__reports_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSessionReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/comparison": {
+      "post": {
+        "summary": "Create Comparison Report",
+        "description": "Informe de una comparación; la primera configuración es la referencia. Congela todas.",
+        "operationId": "create_comparison_report_api_v1_reports_comparison_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparisonReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rovs/{rov_id}/reports": {
+      "get": {
+        "summary": "List Reports",
+        "operationId": "list_reports_api_v1_rovs__rov_id__reports_get",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportSummary"
+                  },
+                  "title": "Response List Reports Api V1 Rovs  Rov Id  Reports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}": {
+      "get": {
+        "summary": "Get Report",
+        "operationId": "get_report_api_v1_reports__report_id__get",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Report",
+        "description": "Solo el administrador; las configuraciones siguen congeladas.",
+        "operationId": "delete_report_api_v1_reports__report_id__delete",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "confirm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Confirma el borrado",
+              "default": false,
+              "title": "Confirm"
+            },
+            "description": "Confirma el borrado"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/verify": {
+      "post": {
+        "summary": "Verify Report",
+        "description": "Recalcula el informe con el motor actual a partir de sus entradas guardadas.",
+        "operationId": "verify_report_api_v1_reports__report_id__verify_post",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/files/{sha256}": {
+      "get": {
+        "summary": "Report File",
+        "description": "Un adjunto que muestra el informe (sigue disponible aunque se borre del ensayo).",
+        "operationId": "report_file_api_v1_reports__report_id__files__sha256__get",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rovs/{rov_id}/timeline": {
+      "get": {
+        "summary": "Rov Timeline",
+        "description": "Lo que ha pasado en el ROV, lo más reciente primero.",
+        "operationId": "rov_timeline_api_v1_rovs__rov_id__timeline_get",
+        "parameters": [
+          {
+            "name": "rov_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rov Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 300,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEntry"
+                  },
+                  "title": "Response Rov Timeline Api V1 Rovs  Rov Id  Timeline Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -2692,6 +3255,68 @@
         ],
         "title": "AnalysisOut"
       },
+      "AttachmentOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "mime": {
+            "type": "string",
+            "title": "Mime"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "title": "Uploaded By"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sha256",
+          "filename",
+          "mime",
+          "size_bytes",
+          "caption",
+          "uploaded_by",
+          "uploaded_at"
+        ],
+        "title": "AttachmentOut"
+      },
+      "AttachmentPatch": {
+        "properties": {
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caption"
+        ],
+        "title": "AttachmentPatch"
+      },
       "AttitudeData": {
         "properties": {
           "kind": {
@@ -2985,6 +3610,26 @@
         ],
         "title": "Body_import_preview_api_v1_configurations__config_id__import_preview_post"
       },
+      "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post"
+      },
       "CompareConfigOut": {
         "properties": {
           "id": {
@@ -3153,6 +3798,101 @@
           "with_added_items"
         ],
         "title": "ComparisonOut"
+      },
+      "ComparisonReportIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "configuration_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Configuration Ids"
+          },
+          "environment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Id"
+          },
+          "rho": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rho"
+          },
+          "g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "configuration_ids"
+        ],
+        "title": "ComparisonReportIn"
+      },
+      "ComparisonSection": {
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationOut"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompareOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment",
+          "configurations"
+        ],
+        "title": "ComparisonSection"
       },
       "ComponentDiffOut": {
         "properties": {
@@ -4088,6 +4828,142 @@
         "type": "object",
         "title": "ConfigurationPatch"
       },
+      "ConfigurationReportIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "environment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Id"
+          },
+          "rho": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rho"
+          },
+          "g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G"
+          },
+          "bg_min_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Min Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ConfigurationReportIn"
+      },
+      "ConfigurationSection": {
+        "properties": {
+          "configuration": {
+            "$ref": "#/components/schemas/ConfigurationOut"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "bg_min_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Min M"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples",
+            "default": 10000
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "default": 20261221
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UncertaintyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration",
+          "environment"
+        ],
+        "title": "ConfigurationSection",
+        "description": "Entradas (configuración, agua, BG mínimo, Monte Carlo) y resultados."
+      },
       "ConfigurationStatus": {
         "type": "string",
         "enum": [
@@ -4290,6 +5166,27 @@
           "name"
         ],
         "title": "DeriveIn"
+      },
+      "Difference": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "stored": {
+            "title": "Stored"
+          },
+          "recomputed": {
+            "title": "Recomputed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "stored",
+          "recomputed"
+        ],
+        "title": "Difference"
       },
       "DisplacementType": {
         "type": "string",
@@ -5256,6 +6153,272 @@
         ],
         "title": "Quantity"
       },
+      "ReportContent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "configuration",
+              "test_session",
+              "comparison"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "rov": {
+            "$ref": "#/components/schemas/RovInfo"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "generated_by": {
+            "type": "string",
+            "title": "Generated By"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "hypotheses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hypotheses"
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfigurationSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "test_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestSessionSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "rov",
+          "generated_at",
+          "generated_by",
+          "engine_version",
+          "hypotheses"
+        ],
+        "title": "ReportContent"
+      },
+      "ReportOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "configuration",
+              "test_session",
+              "comparison"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "configuration_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Id"
+          },
+          "test_session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Session Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "content_sha256": {
+            "type": "string",
+            "title": "Content Sha256"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ReportContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "notes",
+          "rov_id",
+          "configuration_id",
+          "test_session_id",
+          "subject",
+          "engine_version",
+          "content_sha256",
+          "created_by",
+          "created_at",
+          "content"
+        ],
+        "title": "ReportOut"
+      },
+      "ReportSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "configuration",
+              "test_session",
+              "comparison"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "configuration_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Id"
+          },
+          "test_session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Session Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "content_sha256": {
+            "type": "string",
+            "title": "Content Sha256"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "notes",
+          "rov_id",
+          "configuration_id",
+          "test_session_id",
+          "subject",
+          "engine_version",
+          "content_sha256",
+          "created_by",
+          "created_at"
+        ],
+        "title": "ReportSummary"
+      },
       "ResultOut": {
         "properties": {
           "engine_version": {
@@ -5620,6 +6783,39 @@
           "name"
         ],
         "title": "RovIn"
+      },
+      "RovInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rov_type": {
+            "type": "string",
+            "title": "Rov Type"
+          },
+          "frame_origin_description": {
+            "type": "string",
+            "title": "Frame Origin Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "rov_type",
+          "frame_origin_description"
+        ],
+        "title": "RovInfo"
       },
       "RovOut": {
         "properties": {
@@ -6304,6 +7500,14 @@
             },
             "type": "array",
             "title": "Measurements"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentOut"
+            },
+            "type": "array",
+            "title": "Attachments",
+            "default": []
           }
         },
         "type": "object",
@@ -6432,6 +7636,86 @@
         "type": "object",
         "title": "TestSessionPatch"
       },
+      "TestSessionReportIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "tol_net_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tol Net Kg",
+            "default": 0.2
+          },
+          "tol_pitch_deg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tol Pitch Deg",
+            "default": 1.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "TestSessionReportIn"
+      },
+      "TestSessionSection": {
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/TestSessionOut"
+          },
+          "tolerance_net_buoyancy_kg": {
+            "type": "number",
+            "title": "Tolerance Net Buoyancy Kg"
+          },
+          "tolerance_pitch_deg": {
+            "type": "number",
+            "title": "Tolerance Pitch Deg"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ConfigurationSection"
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "analysis_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "tolerance_net_buoyancy_kg",
+          "tolerance_pitch_deg",
+          "model"
+        ],
+        "title": "TestSessionSection",
+        "description": "Ensayo con sus mediciones y adjuntos; el modelo con el agua del ensayo y el análisis."
+      },
       "TestSessionSummary": {
         "properties": {
           "id": {
@@ -6502,6 +7786,99 @@
           "within_tolerance"
         ],
         "title": "TestSessionSummary"
+      },
+      "TimelineEntry": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rov",
+              "configuration",
+              "freeze",
+              "edit",
+              "test_session",
+              "measurements",
+              "report",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 1
+          },
+          "configuration_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Id"
+          },
+          "configuration_exists": {
+            "type": "boolean",
+            "title": "Configuration Exists",
+            "default": false
+          },
+          "test_session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Session Id"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "since",
+          "user",
+          "kind",
+          "action",
+          "title"
+        ],
+        "title": "TimelineEntry"
       },
       "UncertaintyOut": {
         "properties": {
@@ -6902,6 +8279,55 @@
           "tolerance_pitch_deg"
         ],
         "title": "ValidationOut"
+      },
+      "VerifyOut": {
+        "properties": {
+          "identical": {
+            "type": "boolean",
+            "title": "Identical"
+          },
+          "content_intact": {
+            "type": "boolean",
+            "title": "Content Intact"
+          },
+          "engine_version_stored": {
+            "type": "string",
+            "title": "Engine Version Stored"
+          },
+          "engine_version_now": {
+            "type": "string",
+            "title": "Engine Version Now"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Differences"
+          },
+          "difference_count": {
+            "type": "integer",
+            "title": "Difference Count"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identical",
+          "content_intact",
+          "engine_version_stored",
+          "engine_version_now",
+          "differences",
+          "difference_count",
+          "sources"
+        ],
+        "title": "VerifyOut"
       }
     }
   }

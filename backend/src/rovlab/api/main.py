@@ -17,8 +17,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
-from rovlab.api import admin, auth, field_tests, scenarios
+from rovlab.api import admin, auth, field_tests, history, reports, scenarios
 from rovlab.api.routes import public_router, router
+from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentStore, sync_attachments
 from rovlab.db.backup import DAILY, backup_database, last_backup, mirror, prune
 from rovlab.db.migrate import database_file
 from rovlab.db.session import default_data_dir, engine_for_dir, init_db
@@ -48,7 +49,11 @@ class BackupSettings:
 
 
 def run_daily_backup(db_file: Path, settings: BackupSettings) -> Path | None:
-    """Hace la copia diaria si toca, aplica la retención y la duplica en el espejo."""
+    """Hace la copia diaria si toca, aplica la retención y la duplica en el espejo.
+
+    Los adjuntos (`DATOS/attachments`) se copian a `<copias>/attachments` y al espejo: solo
+    los que falten, porque no cambian nunca.
+    """
     last = last_backup(settings.directory, DAILY)
     if last is not None and datetime.now(UTC) - last.taken_at < settings.interval:
         return None
@@ -56,9 +61,14 @@ def run_daily_backup(db_file: Path, settings: BackupSettings) -> Path | None:
     log.info("Copia de seguridad diaria: %s", copy.path)
     for removed in prune(settings.directory):
         log.info("Copia antigua borrada: %s", removed.name)
+    attachments = db_file.parent / ATTACHMENTS_DIRNAME
+    copied = sync_attachments(attachments, settings.directory / ATTACHMENTS_DIRNAME)
+    if copied:
+        log.info("Adjuntos nuevos copiados: %d", copied)
     if settings.mirror_dir is not None:
         try:
             log.info("Copia duplicada en %s", mirror(copy, settings.mirror_dir))
+            sync_attachments(attachments, settings.mirror_dir / ATTACHMENTS_DIRNAME)
         except OSError as exc:  # NAS apagado o sin permisos: la copia local sigue valiendo
             log.warning("No se ha podido duplicar la copia en %s: %s", settings.mirror_dir, exc)
     return copy.path
@@ -108,12 +118,17 @@ def create_app(
         redoc_url=None,
     )
     app.state.session_factory = session_factory
+    # Adjuntos junto a la base de datos; sin ella (base de datos en memoria) no hay adjuntos
+    root = data_dir if data_dir is not None else (db_file.parent if db_file else None)
+    app.state.attachments = None if root is None else AttachmentStore(root / ATTACHMENTS_DIRNAME)
     app.state.backups = backups
     app.include_router(public_router)
     app.include_router(auth.router)
     app.include_router(admin.router)
     app.include_router(scenarios.router)  # antes: /configurations/compare frente a /{id}
     app.include_router(field_tests.router)
+    app.include_router(reports.router)
+    app.include_router(history.router)
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

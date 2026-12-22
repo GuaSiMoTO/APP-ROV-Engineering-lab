@@ -27,7 +27,10 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconChevronDown,
+  IconFileText,
   IconFlask,
+  IconPaperclip,
+  IconUpload,
   IconLock,
   IconPencil,
   IconPlus,
@@ -50,6 +53,7 @@ import {
   type TestSessionIn,
 } from "../api/client";
 import { Num } from "../components/Num";
+import { ReportModal } from "../components/ReportModal";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
 import { fmt } from "../lib/units";
@@ -58,7 +62,7 @@ const LEAD = 11340;
 const dateFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short" });
 
 /** Protocolos de spec §5.3: título e instrucciones para el formulario guiado. */
-const KINDS: Record<MeasurementKind, { code: string; title: string; help: string }> = {
+export const KINDS: Record<MeasurementKind, { code: string; title: string; help: string }> = {
   air_weight: {
     code: "P1",
     title: "Pesada en aire",
@@ -130,7 +134,7 @@ function defaultData(kind: MeasurementKind): MeasurementData {
   }
 }
 
-function summaryOf(d: MeasurementData): string {
+export function summaryOf(d: MeasurementData): string {
   switch (d.kind) {
     case "air_weight":
       return `${fmt(d.mass_kg, 3)} kg ± ${fmt(d.sigma_kg * 1000, 0)} g`;
@@ -164,6 +168,9 @@ export function TestSessionPage() {
   const session = useQuery({ queryKey: key, queryFn: () => api.testSession(sessionId) });
   const [editing, setEditing] = useState<{ kind: MeasurementKind; measurement?: Measurement } | null>(null);
   const [metaOpen, metaHandlers] = useDisclosure(false);
+  const [reportOpen, reportHandlers] = useDisclosure(false);
+  const [tolNet, setTolNet] = useState(0.2);
+  const [tolPitch, setTolPitch] = useState(1);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: key });
@@ -248,6 +255,15 @@ export function TestSessionPage() {
             </Button>
             <Button
               size="xs"
+              variant="default"
+              leftSection={<IconFileText size={14} />}
+              disabled={s.measurements.length === 0}
+              onClick={reportHandlers.open}
+            >
+              Informe
+            </Button>
+            <Button
+              size="xs"
               variant="subtle"
               color="red"
               leftSection={<IconTrash size={14} />}
@@ -306,10 +322,20 @@ export function TestSessionPage() {
                 </Group>
               </Card>
             ))}
+            <AttachmentsCard session={s} canEdit={canEdit} onChanged={refresh} />
           </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 7 }}>
-          {s.measurements.length > 0 && <AnalysisPanel session={s} canEdit={canEdit} />}
+          {s.measurements.length > 0 && (
+            <AnalysisPanel
+              session={s}
+              canEdit={canEdit}
+              tolNet={tolNet}
+              tolPitch={tolPitch}
+              onTolNet={setTolNet}
+              onTolPitch={setTolPitch}
+            />
+          )}
         </Grid.Col>
       </Grid>
 
@@ -325,6 +351,15 @@ export function TestSessionPage() {
           }}
         />
       )}
+      <ReportModal
+        opened={reportOpen}
+        onClose={reportHandlers.close}
+        defaultTitle={`Ensayo ${s.name}`}
+        description={`Ensayo «${s.name}» sobre «${s.configuration_name}»: mediciones, fotos, modelo frente a medido y correcciones, con tolerancias de ${fmt(tolNet, 2)} kg y ${fmt(tolPitch, 1)}°.`}
+        onCreate={(title, notes) =>
+          api.testSessionReport(sessionId, { title, notes, tol_net_kg: tolNet, tol_pitch_deg: tolPitch })
+        }
+      />
       <SessionModal
         opened={metaOpen}
         onClose={metaHandlers.close}
@@ -756,7 +791,7 @@ function signed(value: number, unit: string): string {
   return fmt(scaled, decimals, { sign: true });
 }
 
-const VARIABLE_LABEL: Record<AnalysisAdjustment["variable"], string> = {
+export const VARIABLE_LABEL: Record<AnalysisAdjustment["variable"], string> = {
   mass: "masa",
   volume: "volumen",
   x: "posición X",
@@ -764,15 +799,23 @@ const VARIABLE_LABEL: Record<AnalysisAdjustment["variable"], string> = {
   z: "posición Z",
 };
 
-function adjustmentValue(a: AnalysisAdjustment, value: number, sign = false): string {
+export function adjustmentValue(a: AnalysisAdjustment, value: number, sign = false): string {
   if (a.variable === "mass") return `${fmt(value, 3, { sign })} kg`;
   if (a.variable === "volume") return `${fmt(value * 1000, 3, { sign })} L`;
   return `${fmt(value * 1000, 1, { sign })} mm`;
 }
 
-function AnalysisPanel({ session, canEdit }: { session: TestSession; canEdit: boolean }) {
-  const [tolNet, setTolNet] = useState(0.2);
-  const [tolPitch, setTolPitch] = useState(1);
+function AnalysisPanel(props: {
+  session: TestSession;
+  canEdit: boolean;
+  tolNet: number;
+  tolPitch: number;
+  onTolNet: (v: number) => void;
+  onTolPitch: (v: number) => void;
+}) {
+  const { session, canEdit, tolNet, tolPitch } = props;
+  const setTolNet = props.onTolNet;
+  const setTolPitch = props.onTolPitch;
   const analysis = useQuery({
     queryKey: ["analysis", session.id, tolNet, tolPitch, session.measurements.length],
     queryFn: () => api.analysis(session.id, tolNet, tolPitch),
@@ -812,7 +855,7 @@ function AnalysisPanel({ session, canEdit }: { session: TestSession; canEdit: bo
   );
 }
 
-function ComparisonTable({ rows }: { rows: AnalysisComparison[] }) {
+export function ComparisonTable({ rows }: { rows: AnalysisComparison[] }) {
   return (
     <Table verticalSpacing={4} className="num" striped>
       <Table.Thead>
@@ -1019,6 +1062,115 @@ function AdjustmentsCard({ session, analysis, canEdit }: { session: TestSession;
           </Group>
         </Stack>
       </Modal>
+    </Card>
+  );
+}
+
+// --- fotos, vídeos y documentos ----------------------------------------------------------------
+
+function AttachmentsCard(props: { session: TestSession; canEdit: boolean; onChanged: () => void }) {
+  const { session, canEdit } = props;
+  const [busy, setBusy] = useState(0);
+  const upload = (files: FileList | null) => {
+    if (!files?.length) return;
+    const list = Array.from(files);
+    setBusy(list.length);
+    void Promise.all(
+      list.map((f) =>
+        api
+          .uploadAttachment(session.id, f)
+          .catch((e: unknown) => notifyError(e, `No se ha subido ${f.name}`))
+          .finally(() => setBusy((n) => n - 1)),
+      ),
+    ).then(props.onChanged);
+  };
+  const remove = useMutation({
+    mutationFn: (id: number) => api.deleteAttachment(id),
+    onSuccess: props.onChanged,
+    onError: (e) => notifyError(e),
+  });
+  const caption = useMutation({
+    mutationFn: ({ id, text }: { id: number; text: string }) => api.updateAttachment(id, text),
+    onSuccess: props.onChanged,
+    onError: (e) => notifyError(e),
+  });
+  return (
+    <Card withBorder p="sm">
+      <Group justify="space-between">
+        <Group gap={6}>
+          <IconPaperclip size={16} />
+          <Text size="sm" fw={600}>
+            Fotos y adjuntos
+          </Text>
+        </Group>
+        {canEdit && (
+          <Button size="compact-xs" variant="light" component="label" leftSection={<IconUpload size={12} />} loading={busy > 0}>
+            Subir
+            <input
+              type="file"
+              multiple
+              hidden
+              accept="image/*,video/*,application/pdf,.xlsx,.csv,.txt,.log"
+              onChange={(e) => {
+                upload(e.currentTarget.files);
+                e.currentTarget.value = "";
+              }}
+            />
+          </Button>
+        )}
+      </Group>
+      {session.attachments.length === 0 ? (
+        <Text size="xs" c="dimmed" mt={4}>
+          Fotos del montaje y de la actitud (P3), vídeos o registros de la IMU. Se guardan en la
+          carpeta de datos y entran en las copias de seguridad.
+        </Text>
+      ) : (
+        <Stack gap={6} mt="xs">
+          {session.attachments.map((a) => (
+            <Group key={a.id} gap="xs" wrap="nowrap" align="flex-start">
+              {a.mime.startsWith("image/") ? (
+                <Anchor href={api.attachmentUrl(a.id)} target="_blank">
+                  <img src={api.attachmentUrl(a.id)} alt={a.filename} style={{ width: 72, height: 54, objectFit: "cover", borderRadius: 4 }} />
+                </Anchor>
+              ) : (
+                <IconPaperclip size={20} />
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Anchor href={api.attachmentUrl(a.id)} target="_blank" size="sm" lineClamp={1}>
+                  {a.filename}
+                </Anchor>
+                {canEdit ? (
+                  <TextInput
+                    size="xs"
+                    variant="unstyled"
+                    placeholder="Añade un pie de foto…"
+                    defaultValue={a.caption}
+                    onBlur={(e) => {
+                      const text = e.currentTarget.value;
+                      if (text !== a.caption) caption.mutate({ id: a.id, text });
+                    }}
+                  />
+                ) : (
+                  a.caption && <Text size="xs">{a.caption}</Text>
+                )}
+                <Text size="xs" c="dimmed">
+                  {a.size_bytes >= 1024 * 1024 ? `${fmt(a.size_bytes / 1048576, 1)} MB` : `${fmt(a.size_bytes / 1024, 0)} KB`} · {a.uploaded_by}
+                </Text>
+              </div>
+              {canEdit && (
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  aria-label={`Borrar ${a.filename}`}
+                  onClick={() => window.confirm(`¿Borrar «${a.filename}» del ensayo?`) && remove.mutate(a.id)}
+                >
+                  <IconTrash size={14} />
+                </ActionIcon>
+              )}
+            </Group>
+          ))}
+        </Stack>
+      )}
     </Card>
   );
 }

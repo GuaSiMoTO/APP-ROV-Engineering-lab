@@ -13,15 +13,28 @@ import {
   Table,
   Text,
   TextInput,
+  ThemeIcon,
+  Timeline,
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsDiff, IconPlus } from "@tabler/icons-react";
+import {
+  IconArrowsDiff,
+  IconFileText,
+  IconFlask,
+  IconLock,
+  IconPencil,
+  IconPlus,
+  IconRobot,
+  IconStack2,
+  IconTimeline,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { api } from "../api/client";
+import { api, type TimelineEntry } from "../api/client";
+import { ReportKindBadge } from "./ReportPage";
 import { ValidationBadge } from "./TestSessionPage";
 import { notifyError } from "../lib/notify";
 import { useAuth } from "../lib/auth";
@@ -129,6 +142,8 @@ export function RovPage() {
         </Table>
       </Card>
       <TestsCard rovId={rovId} />
+      <ReportsCard rovId={rovId} />
+      <TimelineCard rovId={rovId} />
       {configs.length > 1 && (
         <Text size="xs" c="dimmed">
           Marca de 2 a 4 configuraciones para compararlas; la primera que marques es la referencia.
@@ -136,6 +151,126 @@ export function RovPage() {
       )}
       <NewConfigurationModal rovId={rovId} opened={opened} onClose={close} />
     </Stack>
+  );
+}
+
+function ReportsCard({ rovId }: { rovId: number }) {
+  const reports = useQuery({ queryKey: ["rov-reports", rovId], queryFn: () => api.rovReports(rovId) });
+  if (!reports.data) return null;
+  return (
+    <Card withBorder p={0}>
+      <div style={{ padding: "var(--mantine-spacing-sm)" }}>
+        <Title order={5}>Informes</Title>
+        <Text size="xs" c="dimmed">
+          Se generan con el botón «Informe» de una configuración, de un ensayo o del comparador.
+          Cada uno guarda sus datos y se puede imprimir o guardar en PDF.
+        </Text>
+      </div>
+      {reports.data.length > 0 && (
+        <Table highlightOnHover verticalSpacing="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Informe</Table.Th>
+              <Table.Th>Tipo</Table.Th>
+              <Table.Th>De</Table.Th>
+              <Table.Th w={150}>Fecha</Table.Th>
+              <Table.Th>Autor</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {reports.data.map((r) => (
+              <Table.Tr key={r.id}>
+                <Table.Td>
+                  <Anchor component={Link} to={`/informes/${r.id}`} fw={600}>
+                    {r.title}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>
+                  <ReportKindBadge kind={r.kind} />
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{r.subject}</Text>
+                </Table.Td>
+                <Table.Td>{dateFmt.format(new Date(r.created_at))}</Table.Td>
+                <Table.Td>{r.created_by}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+const TIMELINE_ICON: Record<TimelineEntry["kind"], { icon: typeof IconPlus; color: string }> = {
+  rov: { icon: IconRobot, color: "gray" },
+  configuration: { icon: IconStack2, color: "blue" },
+  freeze: { icon: IconLock, color: "dark" },
+  edit: { icon: IconPencil, color: "gray" },
+  test_session: { icon: IconFlask, color: "grape" },
+  measurements: { icon: IconFlask, color: "grape" },
+  report: { icon: IconFileText, color: "teal" },
+  other: { icon: IconPencil, color: "gray" },
+};
+
+const SHOWN = 12;
+
+function TimelineCard({ rovId }: { rovId: number }) {
+  const timeline = useQuery({ queryKey: ["timeline", rovId], queryFn: () => api.timeline(rovId) });
+  const [all, setAll] = useState(false);
+  if (!timeline.data || timeline.data.length === 0) return null;
+  const entries = all ? timeline.data : timeline.data.slice(0, SHOWN);
+  return (
+    <Card withBorder p="sm">
+      <Group gap={6} mb="sm">
+        <IconTimeline size={18} />
+        <Title order={5}>Historial del ROV</Title>
+      </Group>
+      <Timeline bulletSize={22} lineWidth={2}>
+        {entries.map((e, i) => {
+          const { icon: Icon, color } = TIMELINE_ICON[e.kind];
+          const when = dateFmt.format(new Date(e.at));
+          const link = e.report_id
+            ? `/informes/${e.report_id}`
+            : e.test_session_id
+              ? `/ensayos/${e.test_session_id}`
+              : e.configuration_exists && e.configuration_id
+                ? `/configurations/${e.configuration_id}`
+                : null;
+          return (
+            <Timeline.Item
+              key={`${e.at}-${i}`}
+              bullet={
+                <ThemeIcon size={22} radius="xl" color={color} variant="light">
+                  <Icon size={13} />
+                </ThemeIcon>
+              }
+              title={
+                link ? (
+                  <Anchor component={Link} to={link} size="sm" fw={500}>
+                    {e.title}
+                  </Anchor>
+                ) : (
+                  <Text size="sm" fw={500}>
+                    {e.title}
+                  </Text>
+                )
+              }
+            >
+              <Text size="xs" c="dimmed">
+                {when}
+                {e.user && ` · ${e.user}`}
+              </Text>
+            </Timeline.Item>
+          );
+        })}
+      </Timeline>
+      {timeline.data.length > SHOWN && (
+        <Button size="compact-xs" variant="subtle" mt="xs" onClick={() => setAll(!all)}>
+          {all ? "Ver menos" : `Ver todo (${timeline.data.length})`}
+        </Button>
+      )}
+    </Card>
   );
 }
 

@@ -388,6 +388,219 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/test-sessions/{session_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Attachment
+         * @description Foto, vídeo o documento del ensayo (hasta 500 MB). Se guarda una vez por contenido.
+         */
+        post: operations["upload_attachment_api_v1_test_sessions__session_id__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{attachment_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attachment File */
+        get: operations["attachment_file_api_v1_attachments__attachment_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Attachment */
+        delete: operations["delete_attachment_api_v1_attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Attachment */
+        patch: operations["update_attachment_api_v1_attachments__attachment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Configuration Report
+         * @description Informe de una configuración con el agua indicada. La configuración queda congelada.
+         */
+        post: operations["create_configuration_report_api_v1_configurations__config_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-sessions/{session_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Test Session Report
+         * @description Informe del ensayo: mediciones, fotos, modelo frente a medido y diagnóstico.
+         */
+        post: operations["create_test_session_report_api_v1_test_sessions__session_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Comparison Report
+         * @description Informe de una comparación; la primera configuración es la referencia. Congela todas.
+         */
+        post: operations["create_comparison_report_api_v1_reports_comparison_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rovs/{rov_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_v1_rovs__rov_id__reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Report
+         * @description Solo el administrador; las configuraciones siguen congeladas.
+         */
+        delete: operations["delete_report_api_v1_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Report
+         * @description Recalcula el informe con el motor actual a partir de sus entradas guardadas.
+         */
+        post: operations["verify_report_api_v1_reports__report_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/files/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report File
+         * @description Un adjunto que muestra el informe (sigue disponible aunque se borre del ensayo).
+         */
+        get: operations["report_file_api_v1_reports__report_id__files__sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rovs/{rov_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rov Timeline
+         * @description Lo que ha pasado en el ROV, lo más reciente primero.
+         */
+        get: operations["rov_timeline_api_v1_rovs__rov_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -871,6 +1084,33 @@ export interface components {
             /** Diagnosis */
             diagnosis: string[];
         };
+        /** AttachmentOut */
+        AttachmentOut: {
+            /** Id */
+            id: number;
+            /** Sha256 */
+            sha256: string;
+            /** Filename */
+            filename: string;
+            /** Mime */
+            mime: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Caption */
+            caption: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** AttachmentPatch */
+        AttachmentPatch: {
+            /** Caption */
+            caption: string;
+        };
         /**
          * AttitudeData
          * @description P3: actitud en reposo, sumergido (lecturas repetidas).
@@ -990,6 +1230,19 @@ export interface components {
              */
             file: string;
         };
+        /** Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post */
+        Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+        };
         /** CompareConfigOut */
         CompareConfigOut: {
             /** Id */
@@ -1045,6 +1298,31 @@ export interface components {
             derived: boolean;
             /** With Added Items */
             with_added_items: boolean;
+        };
+        /** ComparisonReportIn */
+        ComparisonReportIn: {
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Configuration Ids */
+            configuration_ids: number[];
+            /** Environment Id */
+            environment_id?: number | null;
+            /** Rho */
+            rho?: number | null;
+            /** G */
+            g?: number | null;
+        };
+        /** ComparisonSection */
+        ComparisonSection: {
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Configurations */
+            configurations: components["schemas"]["ConfigurationOut"][];
+            comparison?: components["schemas"]["CompareOut"] | null;
         };
         /** ComponentDiffOut */
         ComponentDiffOut: {
@@ -1342,6 +1620,48 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** ConfigurationReportIn */
+        ConfigurationReportIn: {
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Environment Id */
+            environment_id?: number | null;
+            /** Rho */
+            rho?: number | null;
+            /** G */
+            g?: number | null;
+            /** Bg Min Mm */
+            bg_min_mm?: number | null;
+        };
+        /**
+         * ConfigurationSection
+         * @description Entradas (configuración, agua, BG mínimo, Monte Carlo) y resultados.
+         */
+        ConfigurationSection: {
+            configuration: components["schemas"]["ConfigurationOut"];
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Bg Min M */
+            bg_min_m?: number | null;
+            /**
+             * Samples
+             * @default 10000
+             */
+            samples: number;
+            /**
+             * Seed
+             * @default 20261221
+             */
+            seed: number;
+            result?: components["schemas"]["ResultOut"] | null;
+            uncertainty?: components["schemas"]["UncertaintyOut"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /**
          * ConfigurationStatus
          * @enum {string}
@@ -1417,6 +1737,15 @@ export interface components {
              * @default
              */
             notes: string;
+        };
+        /** Difference */
+        Difference: {
+            /** Path */
+            path: string;
+            /** Stored */
+            stored: unknown;
+            /** Recomputed */
+            recomputed: unknown;
         };
         /**
          * DisplacementType
@@ -1758,6 +2087,103 @@ export interface components {
          * @enum {string}
          */
         Quantity: "mass" | "cg_x" | "cg_y" | "net_buoyancy" | "pitch" | "roll" | "bg" | "volume";
+        /** ReportContent */
+        ReportContent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "configuration" | "test_session" | "comparison";
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            rov: components["schemas"]["RovInfo"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Hypotheses */
+            hypotheses: string[];
+            configuration?: components["schemas"]["ConfigurationSection"] | null;
+            test_session?: components["schemas"]["TestSessionSection"] | null;
+            comparison?: components["schemas"]["ComparisonSection"] | null;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "configuration" | "test_session" | "comparison";
+            /** Title */
+            title: string;
+            /** Notes */
+            notes: string;
+            /** Rov Id */
+            rov_id: number;
+            /** Configuration Id */
+            configuration_id: number | null;
+            /** Test Session Id */
+            test_session_id: number | null;
+            /** Subject */
+            subject: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            content: components["schemas"]["ReportContent"];
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "configuration" | "test_session" | "comparison";
+            /** Title */
+            title: string;
+            /** Notes */
+            notes: string;
+            /** Rov Id */
+            rov_id: number;
+            /** Configuration Id */
+            configuration_id: number | null;
+            /** Test Session Id */
+            test_session_id: number | null;
+            /** Subject */
+            subject: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ResultOut */
         ResultOut: {
             /** Engine Version */
@@ -1881,6 +2307,19 @@ export interface components {
              * Frame Origin Description
              * @default
              */
+            frame_origin_description: string;
+        };
+        /** RovInfo */
+        RovInfo: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Rov Type */
+            rov_type: string;
+            /** Frame Origin Description */
             frame_origin_description: string;
         };
         /** RovOut */
@@ -2182,6 +2621,11 @@ export interface components {
             created_at: string;
             /** Measurements */
             measurements: components["schemas"]["MeasurementOut"][];
+            /**
+             * Attachments
+             * @default []
+             */
+            attachments: components["schemas"]["AttachmentOut"][];
         };
         /** TestSessionPatch */
         TestSessionPatch: {
@@ -2201,6 +2645,41 @@ export interface components {
             water_temperature_c?: number | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** TestSessionReportIn */
+        TestSessionReportIn: {
+            /** Title */
+            title: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Tol Net Kg
+             * @default 0.2
+             */
+            tol_net_kg: number;
+            /**
+             * Tol Pitch Deg
+             * @default 1
+             */
+            tol_pitch_deg: number;
+        };
+        /**
+         * TestSessionSection
+         * @description Ensayo con sus mediciones y adjuntos; el modelo con el agua del ensayo y el análisis.
+         */
+        TestSessionSection: {
+            session: components["schemas"]["TestSessionOut"];
+            /** Tolerance Net Buoyancy Kg */
+            tolerance_net_buoyancy_kg: number;
+            /** Tolerance Pitch Deg */
+            tolerance_pitch_deg: number;
+            model: components["schemas"]["ConfigurationSection"];
+            analysis?: components["schemas"]["AnalysisOut"] | null;
+            /** Analysis Error */
+            analysis_error?: string | null;
         };
         /** TestSessionSummary */
         TestSessionSummary: {
@@ -2229,6 +2708,46 @@ export interface components {
             measurement_count: number;
             /** Within Tolerance */
             within_tolerance: boolean | null;
+        };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** User */
+            user: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rov" | "configuration" | "freeze" | "edit" | "test_session" | "measurements" | "report" | "other";
+            /** Action */
+            action: string;
+            /** Title */
+            title: string;
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Configuration Id */
+            configuration_id?: number | null;
+            /**
+             * Configuration Exists
+             * @default false
+             */
+            configuration_exists: boolean;
+            /** Test Session Id */
+            test_session_id?: number | null;
+            /** Report Id */
+            report_id?: number | null;
         };
         /** UncertaintyOut */
         UncertaintyOut: {
@@ -2352,6 +2871,23 @@ export interface components {
             tolerance_net_buoyancy_kg: number;
             /** Tolerance Pitch Deg */
             tolerance_pitch_deg: number;
+        };
+        /** VerifyOut */
+        VerifyOut: {
+            /** Identical */
+            identical: boolean;
+            /** Content Intact */
+            content_intact: boolean;
+            /** Engine Version Stored */
+            engine_version_stored: string;
+            /** Engine Version Now */
+            engine_version_now: string;
+            /** Differences */
+            differences: components["schemas"]["Difference"][];
+            /** Difference Count */
+            difference_count: number;
+            /** Sources */
+            sources: string[];
         };
     };
     responses: never;
@@ -3159,6 +3695,425 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigurationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_attachment_api_v1_test_sessions__session_id__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_attachment_api_v1_test_sessions__session_id__attachments_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_file_api_v1_attachments__attachment_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_attachment_api_v1_attachments__attachment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_attachment_api_v1_attachments__attachment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_configuration_report_api_v1_configurations__config_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurationReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_test_session_report_api_v1_test_sessions__session_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSessionReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_comparison_report_api_v1_reports_comparison_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparisonReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_rovs__rov_id__reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_v1_reports__report_id__delete: {
+        parameters: {
+            query?: {
+                /** @description Confirma el borrado */
+                confirm?: boolean;
+            };
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_report_api_v1_reports__report_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_file_api_v1_reports__report_id__files__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rov_timeline_api_v1_rovs__rov_id__timeline_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                rov_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEntry"][];
                 };
             };
             /** @description Validation Error */

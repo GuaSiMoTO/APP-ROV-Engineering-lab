@@ -52,6 +52,13 @@ export type Analysis = S["AnalysisOut"];
 export type AnalysisComparison = S["ComparisonOut"];
 export type AnalysisAdjustment = S["AdjustmentOut"];
 export type AddedItem = S["AddedItemIn"];
+export type Attachment = S["AttachmentOut"];
+export type Report = S["ReportOut"];
+export type ReportSummary = S["ReportSummary"];
+export type ReportContent = S["ReportContent"];
+export type ReportKind = ReportSummary["kind"];
+export type ReportVerification = S["VerifyOut"];
+export type TimelineEntry = S["TimelineEntry"];
 export type Vec3 = [number, number, number];
 
 /** Evento que se lanza cuando la API responde 401 (sesión caducada o cerrada). */
@@ -116,6 +123,11 @@ function query(params: Record<string, string | number | null | undefined>): stri
 export type WaterChoice = { environmentId: number } | { rho: number };
 
 function waterParams(water: WaterChoice): Record<string, number> {
+  return "environmentId" in water ? { environment_id: water.environmentId } : { rho: water.rho };
+}
+
+/** Agua para el cuerpo de un informe: `environment_id` o `rho`. */
+export function waterBody(water: WaterChoice): Partial<Record<"environment_id" | "rho", number>> {
   return "environmentId" in water ? { environment_id: water.environmentId } : { rho: water.rho };
 }
 
@@ -243,6 +255,39 @@ export const api = {
     sessionId: number,
     body: { name: string; adjustments?: { component_id: number; variable: AnalysisAdjustment["variable"] }[] },
   ) => request<Configuration>("POST", `/test-sessions/${sessionId}/corrected-configuration`, body),
+
+  uploadAttachment: (sessionId: number, file: File, caption = "") => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("caption", caption);
+    return request<Attachment>("POST", `/test-sessions/${sessionId}/attachments`, form);
+  },
+  updateAttachment: (id: number, caption: string) =>
+    request<Attachment>("PATCH", `/attachments/${id}`, { caption }),
+  deleteAttachment: (id: number) => request<void>("DELETE", `/attachments/${id}`),
+  attachmentUrl: (id: number) => `/api/v1/attachments/${id}/file`,
+
+  configurationReport: (
+    configId: number,
+    body: { title: string; notes?: string; bg_min_mm?: number | null } & Partial<
+      Record<"environment_id" | "rho", number>
+    >,
+  ) => request<Report>("POST", `/configurations/${configId}/reports`, body),
+  testSessionReport: (
+    sessionId: number,
+    body: { title: string; notes?: string; tol_net_kg: number; tol_pitch_deg: number },
+  ) => request<Report>("POST", `/test-sessions/${sessionId}/reports`, body),
+  comparisonReport: (
+    body: { title: string; notes?: string; configuration_ids: number[] } & Partial<
+      Record<"environment_id" | "rho", number>
+    >,
+  ) => request<Report>("POST", "/reports/comparison", body),
+  rovReports: (rovId: number) => request<ReportSummary[]>("GET", `/rovs/${rovId}/reports`),
+  report: (id: number) => request<Report>("GET", `/reports/${id}`),
+  verifyReport: (id: number) => request<ReportVerification>("POST", `/reports/${id}/verify`),
+  deleteReport: (id: number) => request<void>("DELETE", `/reports/${id}?confirm=true`),
+  reportFileUrl: (id: number, sha256: string) => `/api/v1/reports/${id}/files/${sha256}`,
+  timeline: (rovId: number) => request<TimelineEntry[]>("GET", `/rovs/${rovId}/timeline`),
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),

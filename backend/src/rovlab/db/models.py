@@ -177,6 +177,9 @@ class AuditEvent(Base):
     entity: Mapped[str] = mapped_column(String(50))
     entity_id: Mapped[int]
     configuration_id: Mapped[int | None] = mapped_column(index=True, default=None)
+    rov_id: Mapped[int | None] = mapped_column(index=True, default=None)
+    """ROV al que pertenece lo cambiado (para su línea temporal). Sin clave foránea, como
+    `configuration_id`: el historial sigue aunque se borre lo que describe."""
     action: Mapped[str] = mapped_column(String(20))
     diff: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
@@ -249,6 +252,9 @@ class TestSession(Base):
         cascade="all, delete-orphan",
         order_by="(MeasurementRow.sort_order, MeasurementRow.id)",
     )
+    attachments: Mapped[list[Attachment]] = relationship(
+        cascade="all, delete-orphan", order_by="Attachment.id"
+    )
 
 
 class MeasurementRow(Base):
@@ -269,3 +275,53 @@ class MeasurementRow(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     session: Mapped[TestSession] = relationship(back_populates="measurements")
+
+
+class Attachment(Base):
+    """Foto, vídeo o documento de un ensayo. El fichero se guarda una vez por contenido en
+    `DATOS/attachments/<sha256[:2]>/<sha256>` (ver `db.attachments`)."""
+
+    __tablename__ = "attachment"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    test_session_id: Mapped[int] = mapped_column(
+        ForeignKey("test_session.id", ondelete="CASCADE"), index=True
+    )
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    mime: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int]
+    caption: Mapped[str] = mapped_column(Text, default="")
+    uploaded_by: Mapped[str] = mapped_column(String(100), default="")
+    uploaded_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Report(Base):
+    """Informe: copia completa y congelada de las entradas y los resultados de un cálculo.
+
+    `content` contiene un `api.reports.ReportContent` en JSON. Se puede recalcular con el
+    motor actual a partir de sus propias entradas para comprobar que da los mismos números,
+    aunque se hayan borrado las configuraciones o el ensayo de los que salió.
+    """
+
+    __tablename__ = "report"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rov_id: Mapped[int] = mapped_column(ForeignKey("rov.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str] = mapped_column(Text, default="")
+    configuration_id: Mapped[int | None] = mapped_column(
+        ForeignKey("configuration.id", ondelete="SET NULL"), index=True, default=None
+    )
+    test_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("test_session.id", ondelete="SET NULL"), index=True, default=None
+    )
+    engine_version: Mapped[str] = mapped_column(String(20))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    content: Mapped[dict[str, Any]]
+    attachment_sha256s: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    """{"sha256": [...]}: ficheros adjuntos que el informe muestra (no se borran mientras
+    exista el informe)."""
+    created_by: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from rovlab.api.auth import require_admin
+from rovlab.db.attachments import ATTACHMENTS_DIRNAME, AttachmentError, sync_attachments
 from rovlab.db.backup import MANUAL, BackupError, BackupFile, backup_database, list_backups
 from rovlab.db.migrate import current_revision, database_file
 
@@ -56,6 +57,11 @@ async def backup_now(request: Request) -> BackupOut:
         raise HTTPException(409, "Las copias no están configuradas en este servidor")
     try:
         copy = await asyncio.to_thread(backup_database, db_file, settings.directory, MANUAL)
-    except BackupError as exc:
+        await asyncio.to_thread(
+            sync_attachments,
+            db_file.parent / ATTACHMENTS_DIRNAME,
+            settings.directory / ATTACHMENTS_DIRNAME,
+        )
+    except (BackupError, AttachmentError) as exc:
         raise HTTPException(500, str(exc)) from exc
     return _out(copy)

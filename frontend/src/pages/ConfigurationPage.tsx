@@ -22,6 +22,7 @@ import {
   IconScale,
   IconDots,
   IconDownload,
+  IconFileText,
   IconFlask,
   IconFileImport,
   IconHistory,
@@ -41,18 +42,20 @@ import {
   type Contribution,
   type ExternalLoad,
   type ExternalLoadIn,
+  waterBody,
 } from "../api/client";
 import { AuditDrawer } from "../components/AuditDrawer";
 import { ComponentGrid } from "../components/ComponentGrid";
 import { ImportDialog } from "../components/ImportDialog";
 import { LoadsCard } from "../components/LoadsCard";
+import { ReportModal } from "../components/ReportModal";
 import { ResultsPanel } from "../components/ResultsPanel";
 import { RovViews } from "../components/RovViews";
 import { TrimTable } from "../components/TrimTable";
 import { UncertaintyCard } from "../components/UncertaintyCard";
 import { useAuth } from "../lib/auth";
 import { notifyError, notifyOk } from "../lib/notify";
-import { useBgMin, useWater } from "../lib/water";
+import { useBgMin, useWater, waterName } from "../lib/water";
 import { WaterBar } from "../components/WaterBar";
 import { StatusBadge } from "./RovPage";
 import { SessionModal } from "./TestSessionPage";
@@ -84,6 +87,7 @@ export function ConfigurationPage() {
   const [auditOpen, auditHandlers] = useDisclosure(false);
   const [deriveOpen, deriveHandlers] = useDisclosure(false);
   const [testOpen, testHandlers] = useDisclosure(false);
+  const [reportOpen, reportHandlers] = useDisclosure(false);
 
   const configKey = ["configuration", configId] as const;
   const config = useQuery({ queryKey: configKey, queryFn: () => api.configuration(configId) });
@@ -281,6 +285,17 @@ export function ConfigurationPage() {
               Registrar ensayo
             </Button>
           )}
+          {canEdit && (
+            <Button
+              size="xs"
+              leftSection={<IconFileText size={14} />}
+              variant="default"
+              disabled={data.components.length === 0 || water === null}
+              onClick={reportHandlers.open}
+            >
+              Informe
+            </Button>
+          )}
           {data.parent_id && (
             <Button
               size="xs"
@@ -424,6 +439,20 @@ export function ConfigurationPage() {
       />
       <AuditDrawer configId={configId} opened={auditOpen} onClose={auditHandlers.close} />
       <DeriveModal config={data} opened={deriveOpen} onClose={deriveHandlers.close} />
+      {water !== null && (
+        <ReportModal
+          opened={reportOpen}
+          onClose={reportHandlers.close}
+          defaultTitle={`${data.rov_code} · ${data.name}`}
+          description={`Resultado de «${data.name}» con ${waterName(water, environments.data ?? [])}${
+            bgMin !== null ? ` y BG mínimo de ${bgMin} mm` : ""
+          }: actitud, centros, incertidumbre, vistas y tabla de componentes.`}
+          willFreeze={data.status === "draft" ? [data.name] : []}
+          onCreate={(title, notes) =>
+            api.configurationReport(configId, { title, notes, bg_min_mm: bgMin, ...waterBody(water) })
+          }
+        />
+      )}
       <SessionModal
         opened={testOpen}
         onClose={testHandlers.close}

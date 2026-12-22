@@ -304,9 +304,34 @@ def compare(
         raise HTTPException(422, "Hay configuraciones repetidas en la comparación")
     configs = [_get_config(session, i) for i in ids]
     env = _environment(session, environment_id, rho, g)
-    physics = [to_physics_config(c) for c in configs]
+    return compare_out(
+        [
+            CompareMeta(id=c.id, name=c.name, rov_id=c.rov_id, rov_code=c.rov.code, status=c.status)
+            for c in configs
+        ],
+        [to_physics_config(c) for c in configs],
+        [[schemas.ComponentOut(**component_to_dict(r)) for r in c.components] for c in configs],
+        env,
+    )
+
+
+class CompareMeta(BaseModel):
+    id: int
+    name: str
+    rov_id: int
+    rov_code: str
+    status: str
+
+
+def compare_out(
+    metas: list[CompareMeta],
+    physics: list[RovConfiguration],
+    components: list[list[schemas.ComponentOut]],
+    env: Environment,
+) -> CompareOut:
+    """Comparación a partir solo de entradas (lo usa también el informe)."""
     out_configs: list[CompareConfigOut] = []
-    for row, cfg in zip(configs, physics, strict=True):
+    for meta, cfg in zip(metas, physics, strict=True):
         result: ResultSummaryOut | None = None
         error: str | None = None
         try:
@@ -315,11 +340,11 @@ def compare(
             error = str(exc)
         out_configs.append(
             CompareConfigOut(
-                id=row.id,
-                name=row.name,
-                rov_id=row.rov_id,
-                rov_code=row.rov.code,
-                status=str(row.status),
+                id=meta.id,
+                name=meta.name,
+                rov_id=meta.rov_id,
+                rov_code=meta.rov_code,
+                status=str(meta.status),
                 result=result,
                 error=error,
             )
@@ -331,12 +356,7 @@ def compare(
             name=d.name,
             status=d.status.value,
             changed_fields=list(d.changed_fields),
-            components=[
-                None
-                if i is None
-                else schemas.ComponentOut(**component_to_dict(configs[ci].components[i]))
-                for ci, i in enumerate(d.indexes)
-            ],
+            components=[None if i is None else components[ci][i] for ci, i in enumerate(d.indexes)],
         )
         for d in diffs
     ]

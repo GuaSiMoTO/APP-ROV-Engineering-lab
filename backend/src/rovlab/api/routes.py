@@ -71,13 +71,21 @@ def _audit(
     action: str,
     diff: dict[str, Any] | None = None,
     configuration_id: int | None = None,
+    rov_id: int | None = None,
 ) -> None:
+    if rov_id is None:
+        if entity == "rov":
+            rov_id = entity_id
+        elif configuration_id is not None:
+            config = session.get(Configuration, configuration_id)
+            rov_id = config.rov_id if config is not None else None
     session.add(
         AuditEvent(
             user=user,
             entity=entity,
             entity_id=entity_id,
             configuration_id=configuration_id,
+            rov_id=rov_id,
             action=action,
             diff=_jsonable(diff or {}),
         )

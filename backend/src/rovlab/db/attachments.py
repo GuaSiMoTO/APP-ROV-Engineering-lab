@@ -1,0 +1,147 @@
+"""Ficheros adjuntos guardados por contenido: `<carpeta>/<sha256[:2]>/<sha256>`.
+
+Un mismo fichero subido dos veces se guarda una sola vez. Los ficheros no cambian nunca, así
+que copiarlos a las copias de seguridad es incremental: basta con copiar los que falten.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import os
+import re
+import shutil
+import tempfile
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from rovlab.db.models import Attachment, Report
+
+ATTACHMENTS_DIRNAME = "attachments"
+CHUNK = 1024 * 1024
+_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+class AttachmentError(Exception):
+    pass
+
+
+class TooLargeError(AttachmentError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Stored:
+    sha256: str
+    size_bytes: int
+
+
+def is_sha256(text: str) -> bool:
+    return bool(_SHA_RE.match(text))
+
+
+class AttachmentStore:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def path(self, sha256: str) -> Path:
+        if not is_sha256(sha256):
+            raise AttachmentError("Huella de adjunto no válida")
+        return self.root / sha256[:2] / sha256
+
+    def exists(self, sha256: str) -> bool:
+        return self.path(sha256).is_file()
+
+    async def put_stream(self, chunks: AsyncIterator[bytes], max_bytes: int) -> Stored:
+        """Guarda el contenido mientras calcula su huella; si ya existía, no lo duplica."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256()
+        size = 0
+        fd, tmp_name = tempfile.mkstemp(dir=self.root, prefix=".subida-")
+        tmp = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                async for chunk in chunks:
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise TooLargeError(f"El fichero pasa de {max_bytes // (1024 * 1024)} MB")
+                    digest.update(chunk)
+                    fh.write(chunk)
+            sha = digest.hexdigest()
+            target = self.path(sha)
+            if target.is_file():
+                tmp.unlink()
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(tmp, target)
+            return Stored(sha, size)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
+            raise
+
+    def put_bytes(self, data: bytes) -> Stored:
+        sha = hashlib.sha256(data).hexdigest()
+        target = self.path(sha)
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        return Stored(sha, len(data))
+
+    def delete(self, sha256: str) -> None:
+        with contextlib.suppress(FileNotFoundError):
+            self.path(sha256).unlink()
+
+
+def unreferenced(session: Session, sha256s: set[str]) -> set[str]:
+    """De `sha256s`, los que ya no usa ningún adjunto ni ningún informe (se pueden borrar)."""
+    if not sha256s:
+        return set()
+    used = set(session.scalars(select(Attachment.sha256).where(Attachment.sha256.in_(sha256s))))
+    for refs in session.scalars(select(Report.attachment_sha256s)):
+        used.update(refs.get("sha256", []))
+    return sha256s - used
+
+
+def _files(root: Path) -> Iterator[Path]:
+    if not root.is_dir():
+        return
+    for sub in sorted(root.iterdir()):
+        if sub.is_dir() and len(sub.name) == 2:
+            for f in sorted(sub.iterdir()):
+                if f.is_file() and is_sha256(f.name) and f.name.startswith(sub.name):
+                    yield f
+
+
+def _sha_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sync_attachments(source: Path, dest: Path) -> int:
+    """Copia a `dest` los adjuntos de `source` que falten y comprueba cada copia.
+
+    No borra nada en `dest`: una copia de seguridad antigua puede necesitar un adjunto que
+    ya no existe en los datos actuales. Devuelve cuántos ficheros ha copiado.
+    """
+    copied = 0
+    for f in _files(source):
+        target = dest / f.parent.name / f.name
+        if target.is_file() and target.stat().st_size == f.stat().st_size:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f".{target.name}.copia")
+        shutil.copy2(f, tmp)
+        if _sha_of(tmp) != f.name:
+            tmp.unlink()
+            raise AttachmentError(f"La copia de {f.name} no coincide con el original")
+        os.replace(tmp, target)
+        copied += 1
+    return copied
