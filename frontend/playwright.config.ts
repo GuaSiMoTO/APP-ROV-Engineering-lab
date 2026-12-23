@@ -38,6 +38,8 @@ export default defineConfig({
         launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
       },
     },
+    // Copias de seguridad: subir y restaurar cambia los datos, así que va la última.
+    { name: "copias", testMatch: "copias.spec.ts", dependencies: ["principal", "STEP", "taller", "visor 3D"] },
   ],
   webServer: {
     command: "node e2e/serve.mjs",

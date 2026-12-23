@@ -150,6 +150,15 @@ En «Mover piezas», que la aplicación diga cuánto mover un componente para de
 - ✅ Pruebas: vitest (nivelado exacto, solo cabeceo, límite, pieza neutra, orden de la lista) y de extremo a extremo (lista, nivelar y límite).
 - **Hecho cuando:** el técnico confirma que una colocación propuesta así cabe en el ROV y lo nivela al montarla.
 
+## Incremento 15 — Copias de seguridad desde la web  ✅ implementado (23/12/2026)
+Para no depender de la consola del PC servidor ni de pararlo ([ADR 0009](../decisions/0009-restaurar-desde-la-web.md)).
+- ✅ **Descargar**: cada copia de la lista (.db) y «Descargar todo (.zip)», con una copia de la base de datos hecha en ese momento, los adjuntos que usa y un LEEME con cómo restaurarla. Con los datos de prueba del 10inchRov (52 adjuntos, 115 MB) sale un .zip de 52 MB en unos 2,5 s.
+- ✅ **Subir una copia** (.db o .zip): se comprueba (SQLite, integridad y esquema no más nuevo) y queda en la lista como «Subida», con sus adjuntos en las copias. Avisa si es de una versión anterior y de los adjuntos que le falten.
+- ✅ **Restaurar** con el servidor en marcha: confirmación, copia «Antes de restaurar» para deshacerlo, modo de mantenimiento (503 al resto de la API), migraciones si la copia es antigua y recuperación de adjuntos. Si el administrador está en la copia, sigue con su sesión. Se rechaza si hay un STEP procesándose.
+- ✅ La sección de copias pasa a `components/BackupsSection.tsx`, en la misma página «Usuarios y copias».
+- ✅ Pruebas: de la API (ida y vuelta con el .zip, recuperar un adjunto perdido, deshacer, ficheros no válidos, copia de una versión más nueva, copia antigua que se migra y obliga a entrar de nuevo, permisos y 503) y de extremo a extremo (descargar todo, subir, restaurar y descargar una copia). El servidor de las pruebas e2e arranca ahora con copias.
+- **Hecho cuando:** se hace el simulacro de restauración en el PC servidor definitivo desde la web (pendiente de Q6).
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).

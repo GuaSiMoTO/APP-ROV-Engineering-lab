@@ -2,7 +2,7 @@
 // (`npm run gen-api` tras `rovlab openapi -o openapi.json`).
 import type { components } from "./schema";
 
-type S = components["schemas"];
+export type S = components["schemas"];
 
 export type Rov = S["RovOut"];
 export type RovIn = S["RovIn"];
@@ -157,7 +157,7 @@ export function waterBody(water: WaterChoice): Partial<Record<"environment_id" |
   return "environmentId" in water ? { environment_id: water.environmentId } : { rho: water.rho };
 }
 
-/** Sube un STEP con el progreso de la subida (fetch no lo da). */
+/** Sube un fichero (un STEP, una copia) con el progreso de la subida (fetch no lo da). */
 function uploadWithProgress<T>(path: string, form: FormData, onProgress: (fraction: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -440,4 +440,13 @@ export const api = {
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),
+  backupDownloadUrl: (name: string) => `/api/v1/admin/backups/${encodeURIComponent(name)}/download`,
+  exportZipUrl: "/api/v1/admin/backups/export.zip",
+  uploadBackup: (file: File, onProgress: (fraction: number) => void) => {
+    const form = new FormData();
+    form.append("file", file);
+    return uploadWithProgress<S["UploadOut"]>("/admin/backups/upload", form, onProgress);
+  },
+  restoreBackup: (name: string) =>
+    request<S["RestoreOut"]>("POST", `/admin/backups/${encodeURIComponent(name)}/restore`, { confirm: name }),
 };

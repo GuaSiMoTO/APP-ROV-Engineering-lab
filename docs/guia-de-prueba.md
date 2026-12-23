@@ -47,6 +47,8 @@ Abre <http://127.0.0.1:8081>. Para terminar, pulsa Ctrl+C en la consola y borra 
 | 20 | Arriba, «Preguntas» (con el número de abiertas). | Las 8 preguntas para el técnico (Q2 a Q9). Contesta una: pasa a «Respondida», con tu nombre y la fecha. Con «Descargar (Markdown)» salen todas con sus respuestas. Un usuario de solo consulta también puede responder. |
 | 21 | En «Base», «Vista 3D» → «Mover piezas». Elige `Bateria _Simu` en la tabla y escribe 25 en «Mover X proa» y 10 en «Mover Y babor». | Una esfera naranja con flechas en el CG de la batería (no tiene forma: va dentro del POD). La comparación: proa arriba de +14,2° a **+0,7°**, escora de +5,6° a **+0,1°**, BG de 15,7 a 15,2 mm y «Nivelado». Arrastra la flecha roja: el CG y las flechas de fuerza se mueven a la vez y, al soltar, el ROV se inclina. «Guardar como escenario» crea un borrador con la nota «Movido (+25, +10, +0) mm en el visor 3D.» en la batería. |
 | 22 | Vuelve a «Base» (el escenario ya tiene la batería movida), «Vista 3D» → «Mover piezas» → «¿Con qué pieza hay que mover menos?». Elige `Bateria _Simu` y pulsa «Nivelar con esta pieza». | La lista empieza por el POD y la batería. Al nivelar: «Movida (+26,2, +10,2, 0,0) mm desde su sitio: 0,0° de proa y 0,0° de escora», «Nivelado» y el ROV en la misma vertical («no gira»). Pon 10 en «Como mucho [mm]» y vuelve a pulsar: «Con ±10 mm no llega» y cuánto haría falta. |
+| 23 | Menú de usuario → «Usuarios y copias» → «Descargar todo (.zip)». Después crea un ROV cualquiera, vuelve y pulsa «Subir una copia» con ese .zip. | Un .zip con `rovlab.db`, la carpeta `attachments` y `LEEME.txt`. Al subirlo: «Copia subida y comprobada… Es de esta versión de la aplicación». |
+| 24 | «Restaurar esta copia», marca «Entiendo que…» y «Restaurar». | «Copia restaurada» y dónde quedó el estado anterior («Antes de restaurar»). Al volver a cargar sigues dentro, el ROV que creaste ya no está y en la lista aparece la copia «Antes de restaurar»: restaurándola vuelve el ROV. |
 
 Si un número no coincide, apúntalo con una captura: es justo lo que hay que revisar.
 
@@ -83,7 +85,7 @@ Además del CSV, genera `10inchRov.rovformas`. Importa el CSV en una configuraci
 # Motor, API y web (unos 2 minutos): lint, tipos y unas 300 pruebas
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 
-# Recorrido en Chrome, como los pasos 1 a 22 (unos 4 minutos más). -Ver abre el informe al terminar
+# Recorrido en Chrome, como los pasos 1 a 24 (unos 4 minutos más). -Ver abre el informe al terminar
 powershell -ExecutionPolicy Bypass -File scripts\e2e.ps1
 ```
 

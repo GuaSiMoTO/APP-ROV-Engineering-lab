@@ -179,6 +179,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups/export.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Zip
+         * @description Todos los datos en un .zip: una copia coherente de la base de datos (hecha ahora) y los
+         *     adjuntos que usa. Sirve para guardarla fuera o para llevarla a otro PC.
+         */
+        get: operations["export_zip_api_v1_admin_backups_export_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{name}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Backup
+         * @description Descarga una copia de la lista (el fichero .db).
+         */
+        get: operations["download_backup_api_v1_admin_backups__name__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Backup
+         * @description Sube una copia (.db de la lista de copias o .zip de «Descargar todo»). Se comprueba y
+         *     queda en la carpeta de copias como `subida`, lista para restaurarla.
+         */
+        post: operations["upload_backup_api_v1_admin_backups_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/{name}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Backup
+         * @description Sustituye los datos por los de la copia `name`, con el servidor en marcha.
+         */
+        post: operations["restore_backup_api_v1_admin_backups__name__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/configurations/compare": {
         parameters: {
             query?: never;
@@ -1919,6 +2001,14 @@ export interface components {
              */
             caption: string;
         };
+        /** Body_upload_backup_api_v1_admin_backups_upload_post */
+        Body_upload_backup_api_v1_admin_backups_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_step_model_api_v1_rovs__rov_id__step_models_post */
         Body_upload_step_model_api_v1_rovs__rov_id__step_models_post: {
             /**
@@ -3366,6 +3456,27 @@ export interface components {
              */
             created_at: string;
         };
+        /** RestoreIn */
+        RestoreIn: {
+            /** Confirm */
+            confirm: string;
+        };
+        /** RestoreOut */
+        RestoreOut: {
+            /** Restored */
+            restored: string;
+            safety: components["schemas"]["BackupOut"] | null;
+            /** Schema From */
+            schema_from: string | null;
+            /** Schema To */
+            schema_to: string | null;
+            /** Attachments Recovered */
+            attachments_recovered: number;
+            /** Attachments Missing */
+            attachments_missing: number;
+            /** Relogin */
+            relogin: boolean;
+        };
         /** ResultOut */
         ResultOut: {
             /** Engine Version */
@@ -4329,6 +4440,18 @@ export interface components {
             /** Sigmas */
             sigmas: components["schemas"]["UsedSigmaOut"][];
         };
+        /** UploadOut */
+        UploadOut: {
+            backup: components["schemas"]["BackupOut"];
+            /** Schema Revision */
+            schema_revision: string | null;
+            /** Current Schema */
+            current_schema: string | null;
+            /** Attachments Added */
+            attachments_added: number;
+            /** Attachments Missing */
+            attachments_missing: number;
+        };
         /** UsedSigmaOut */
         UsedSigmaOut: {
             /** Component Id */
@@ -4856,6 +4979,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupOut"];
+                };
+            };
+        };
+    };
+    export_zip_api_v1_admin_backups_export_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    download_backup_api_v1_admin_backups__name__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_backup_api_v1_admin_backups_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_backup_api_v1_admin_backups_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_backup_api_v1_admin_backups__name__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -33,7 +33,8 @@ for (const name of readdirSync(tmpdir())) {
 const data = mkdtempSync(join(tmpdir(), "rovlab-e2e-"));
 console.log(`Datos de prueba en ${data}`);
 
-const child = spawn(exe, ["serve", "--datos", data, "--puerto", port, "--sin-copias"], {
+// Con copias (en DATOS/backups), para probar descargarlas, subirlas y restaurarlas (copias.spec.ts).
+const child = spawn(exe, ["serve", "--datos", data, "--puerto", port], {
   stdio: "inherit",
 });
 const cleanup = () => {

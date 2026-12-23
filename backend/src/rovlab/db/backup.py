@@ -6,8 +6,8 @@ por buena.
 
 Nombres: `rovlab_AAAAMMDD-HHMMSS_<tipo>.db` (hora UTC). Solo las de tipo `diaria` se borran
 solas: se conservan las 30 más recientes y, de las anteriores, la última de cada mes durante
-24 meses. Las demás (`manual`, `antes-de-migrar`, `antes-de-restaurar`) no se borran nunca
-automáticamente.
+24 meses. Las demás (`manual`, `antes-de-migrar`, `antes-de-restaurar` y `subida`, las que
+se suben desde la web) no se borran nunca automáticamente.
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ DAILY = "diaria"
 MANUAL = "manual"
 BEFORE_MIGRATION = "antes-de-migrar"
 BEFORE_RESTORE = "antes-de-restaurar"
+UPLOADED = "subida"
+SQLITE_MAGIC = b"SQLite format 3\x00"
 KEEP_DAILY = 30
 KEEP_MONTHLY = 24
 LOCK_FILENAME = "rovlab.lock"
@@ -115,6 +117,30 @@ def list_backups(dest_dir: Path) -> list[BackupFile]:
     return [item[2] for item in found]
 
 
+def find_backup(dest_dir: Path, name: str) -> BackupFile | None:
+    """La copia `name` de la carpeta (solo nombres de copia válidos, sin rutas)."""
+    if not _NAME_RE.match(name):
+        return None
+    return next((b for b in list_backups(dest_dir) if b.path.name == name), None)
+
+
+def check_restorable(path: Path, known_revisions: set[str]) -> str | None:
+    """Comprueba que `path` es una base de datos de ROV Lab sana y de esta versión o de una
+    anterior. Devuelve su revisión del esquema."""
+    with path.open("rb") as fh:
+        if fh.read(len(SQLITE_MAGIC)) != SQLITE_MAGIC:
+            raise BackupError(f"{path.name} está dañada o no es una base de datos de ROV Lab")
+    if not integrity_ok(path):
+        raise BackupError(f"{path.name} está dañada o no es una base de datos de ROV Lab")
+    revision = schema_revision(path)
+    if revision is not None and revision not in known_revisions:
+        raise BackupError(
+            f"La copia es de una versión más nueva de la aplicación (esquema {revision}): "
+            "actualiza la aplicación antes de restaurarla"
+        )
+    return revision
+
+
 def last_backup(dest_dir: Path, kind: str = DAILY) -> BackupFile | None:
     return next((b for b in list_backups(dest_dir) if b.kind == kind), None)
 
@@ -158,21 +184,17 @@ def restore_database(
     """
     if not backup_file.is_file():
         raise BackupError(f"No existe {backup_file}")
-    if not integrity_ok(backup_file):
-        raise BackupError(f"{backup_file.name} está dañada o no es una base de datos de ROV Lab")
-    revision = schema_revision(backup_file)
-    if revision is not None and revision not in known_revisions:
-        raise BackupError(
-            f"La copia es de una versión más nueva de la aplicación (esquema {revision}): "
-            "actualiza la aplicación antes de restaurarla"
-        )
+    check_restorable(backup_file, known_revisions)
     safety = backup_database(db_file, safety_dir, BEFORE_RESTORE) if db_file.is_file() else None
     db_file.parent.mkdir(parents=True, exist_ok=True)
-    with (
-        contextlib.closing(_connect_readonly(backup_file)) as source,
-        contextlib.closing(sqlite3.connect(db_file)) as target,
-    ):
-        source.backup(target)
+    try:
+        with (
+            contextlib.closing(_connect_readonly(backup_file)) as source,
+            contextlib.closing(sqlite3.connect(db_file, timeout=30)) as target,
+        ):
+            source.backup(target)
+    except sqlite3.Error as exc:
+        raise BackupError(f"No se ha podido restaurar: {exc}") from exc
     if not integrity_ok(db_file):
         raise BackupError("La base de datos restaurada no supera la comprobación de integridad")
     return safety

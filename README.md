@@ -79,7 +79,8 @@ cd ..\backend
 
 - `rovlab serve` hace **una copia diaria** en `DATOS\backups`: se guardan las 30 últimas y una por mes. Con `--copia-externa \\NAS\carpeta` (o `ROVLAB_BACKUP_MIRROR`) se duplica cada copia en otra unidad. El administrador las ve en el menú de usuario → «Usuarios y copias».
 - Copia manual, también con el servidor en marcha: `rovlab copia --datos ..\rovlab-data`. Para listarlas: `rovlab copia --lista`.
-- **Restaurar**, con el servidor parado: `rovlab restaurar ..\rovlab-data\backups\rovlab_AAAAMMDD-HHMMSS_diaria.db --datos ..\rovlab-data --si`. Antes de restaurar se guarda una copia del estado actual. Los adjuntos de los ensayos se copian en `backups\attachments` (y en el espejo); al restaurar se recuperan los que falten.
+- **Desde la web** (menú de usuario → «Usuarios y copias», solo administradores): descargar cualquier copia, «Descargar todo (.zip)» con la base de datos y los adjuntos (para guardarla fuera o llevarla a otro PC), «Subir una copia» (.db o .zip) y «Restaurar» con el servidor en marcha. Antes de restaurar se guarda el estado actual, así que siempre se puede deshacer; mientras dura, unos segundos, el resto de usuarios ven «en mantenimiento» ([ADR 0009](docs/decisions/0009-restaurar-desde-la-web.md)).
+- **Restaurar desde la consola**, con el servidor parado (por ejemplo, si no arranca): `rovlab restaurar ..\rovlab-data\backups\rovlab_AAAAMMDD-HHMMSS_diaria.db --datos ..\rovlab-data --si`. Antes de restaurar se guarda una copia del estado actual. Los adjuntos de los ensayos se copian en `backups\attachments` (y en el espejo); al restaurar se recuperan los que falten.
 - Las **migraciones del esquema** (Alembic) se aplican solas al arrancar, después de una copia `antes-de-migrar`. `rovlab migraciones estado` muestra la versión del esquema; si cambias los modelos, `rovlab migraciones nueva "descripción"` genera la migración, que debes revisar.
 
 ## Servicio de Windows (PC servidor)

@@ -139,6 +139,16 @@ def create_app(
     root = data_dir if data_dir is not None else (db_file.parent if db_file else None)
     app.state.attachments = None if root is None else AttachmentStore(root / ATTACHMENTS_DIRNAME)
     app.state.backups = backups
+    # Mientras se restaura una copia (api/admin.py), el resto de la API responde 503.
+    app.state.maintenance = None
+
+    @app.middleware("http")
+    async def maintenance(request: Request, call_next):  # type: ignore[no-untyped-def]  # pyright: ignore[reportUnusedFunction]
+        message = request.app.state.maintenance
+        if message and request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": message}, status_code=503, headers={"Retry-After": "5"})
+        return await call_next(request)
+
     app.state.step_jobs = (
         None
         if root is None

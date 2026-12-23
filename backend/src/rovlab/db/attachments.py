@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 import os
 import re
 import shutil
+import sqlite3
 import tempfile
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
@@ -95,6 +97,49 @@ class AttachmentStore:
     def delete(self, sha256: str) -> None:
         with contextlib.suppress(FileNotFoundError):
             self.path(sha256).unlink()
+
+
+# Columnas con huellas de adjuntos, para leerlas de cualquier base de datos (también de una
+# copia con un esquema anterior, a la que le pueden faltar tablas o columnas).
+_HASH_COLUMNS = (
+    ("attachment", "sha256"),
+    ("component", "shape_sha256"),
+    ("component", "mesh_sha256"),
+    ("catalog_item", "shape_sha256"),
+    ("catalog_item", "mesh_sha256"),
+    ("step_model", "sha256"),
+    ("step_model", "result_csv_sha256"),
+    ("step_model", "result_shapes_sha256"),
+)
+
+
+def referenced_in_file(db_file: Path) -> set[str]:
+    """Huellas de todos los adjuntos que usa la base de datos `db_file` (sin abrirla con el
+    modelo: vale para copias de versiones anteriores)."""
+    used: set[str] = set()
+    uri = f"file:{db_file.as_posix()}?mode=ro"
+    with contextlib.closing(sqlite3.connect(uri, uri=True)) as conn:
+        for table, column in _HASH_COLUMNS:
+            try:
+                rows = conn.execute(
+                    f'SELECT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL'
+                )
+            except sqlite3.OperationalError:  # tabla o columna de una versión posterior
+                continue
+            used.update(str(r[0]) for r in rows)
+        try:
+            for (refs,) in conn.execute("SELECT attachment_sha256s FROM report"):
+                with contextlib.suppress(ValueError, TypeError, AttributeError):
+                    used.update(json.loads(refs).get("sha256", []))
+        except sqlite3.OperationalError:
+            pass
+    return {sha for sha in used if is_sha256(sha)}
+
+
+def missing_attachments(db_file: Path, *roots: Path) -> set[str]:
+    """Adjuntos que usa `db_file` y que no están en ninguna de las carpetas `roots`."""
+    stores = [AttachmentStore(r) for r in roots]
+    return {sha for sha in referenced_in_file(db_file) if not any(s.exists(sha) for s in stores)}
 
 
 def unreferenced(session: Session, sha256s: set[str]) -> set[str]:

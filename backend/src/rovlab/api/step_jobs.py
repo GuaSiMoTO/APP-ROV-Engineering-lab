@@ -81,6 +81,11 @@ class StepJobs:
             jobs = [j for j in self._jobs.values() if j.step_model_id == step_model_id]
         return max(jobs, key=lambda j: j.created_at) if jobs else None
 
+    def any_active(self) -> bool:
+        """Si hay algún trabajo en cola o en marcha (de cualquier STEP)."""
+        with self._lock:
+            return any(j.active for j in self._jobs.values())
+
     def active(self, step_model_id: int) -> Job | None:
         job = self.latest(step_model_id)
         return job if job is not None and job.active else None
