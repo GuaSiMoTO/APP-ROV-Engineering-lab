@@ -167,3 +167,25 @@ def test_viewer_can_solve_but_not_save(client: TestClient, tmp_path: Path) -> No
     body = {"name": "x", "additions": [{"point": SETTINGS["points"][0], "amount": 0.1}]}
     r = viewer.post(f"{API}/configurations/{config_id}/scenarios", json=body)
     assert r.status_code == 403
+
+
+def test_scenario_with_pieces_moved_in_3d(client: TestClient) -> None:
+    rov_id, config_id = _rov_with_example(client)
+    config = client.get(f"{API}/configurations/{config_id}").json()
+    battery = next(c for c in config["components"] if c["name"] == "Batería")
+    body = {
+        "name": "batería a proa",
+        "origin": "3d",
+        "moves": [{"component_id": battery["id"], "shift_m": [0.08, 0, 0]}],
+    }
+    created = client.post(f"{API}/configurations/{config_id}/scenarios", json=body)
+    assert created.status_code == 201, created.text
+    moved = next(c for c in created.json()["components"] if c["name"] == "Batería")
+    assert moved["cg_m"] == pytest.approx([-0.07, 0, -0.12])
+    assert moved["cb_m"] == pytest.approx([-0.07, 0, -0.11])  # el CB se mueve con el CG
+    assert "Movido (+80, +0, +0) mm en el visor 3D." in moved["notes"]
+
+    timeline = client.get(f"{API}/rovs/{rov_id}/timeline").json()
+    assert any("creado moviendo piezas en el 3D" in str(e) for e in timeline), timeline
+    bad = {**body, "origin": "a mano"}
+    assert client.post(f"{API}/configurations/{config_id}/scenarios", json=bad).status_code == 422

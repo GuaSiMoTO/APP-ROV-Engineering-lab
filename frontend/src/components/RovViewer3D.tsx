@@ -4,9 +4,12 @@
 //
 // Todo lo que cambia se anima hacia su valor nuevo (postura, CG, CB, piezas movidas y
 // piezas añadidas por el solver), y las flechas de fuerza siguen siempre la vertical.
-import { Html, Line, OrbitControls, useGLTF } from "@react-three/drei";
+//
+// Con `move` (incremento 13), la pieza seleccionada lleva unas flechas para arrastrarla en los
+// ejes del ROV; cada cambio de posición se avisa con `onMove` para recalcular al momento.
+import { Html, Line, OrbitControls, TransformControls, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 
 import type { DisplacementType } from "../api/client";
@@ -51,6 +54,19 @@ export interface ViewerProps {
   hoveredId: number | null;
   onSelect: (id: number | null) => void;
   onHover: (id: number | null, name: string | null) => void;
+  /** Mover piezas: flechas sobre la pieza seleccionada (si está en `movable`). */
+  move?: MoveOptions;
+}
+
+export interface MoveOptions {
+  /** Componentes que se pueden mover (los instalados), con su CG: las flechas van en el centro
+   * de su pieza 3D o, si no tiene (volumen nulo, como una batería dentro de una carcasa), en su CG. */
+  movable: ReadonlyMap<number, Vec>;
+  /** Paso de las flechas, en m. */
+  snapM: number;
+  /** Desplazamiento nuevo de la pieza (m, marco del ROV) mientras se arrastra. */
+  onMove: (id: number, shift: Vec) => void;
+  onDragChange: (dragging: boolean) => void;
 }
 
 const TYPE_COLOR: Record<DisplacementType, string> = {
@@ -88,8 +104,14 @@ function step(dt: number): number {
   return 1 - Math.exp(-SPEED * Math.min(dt, 0.1));
 }
 
-/** Grupo que se desliza hasta `position` (la primera vez se coloca directamente). */
-function DampedGroup(props: { position: Vec; children?: ReactNode; groupRef?: React.RefObject<THREE.Group | null> }) {
+/** Grupo que se desliza hasta `position` (la primera vez se coloca directamente). Con `hold`
+ * se queda donde esté: lo mueven las flechas al arrastrar. */
+function DampedGroup(props: {
+  position: Vec;
+  children?: ReactNode;
+  groupRef?: React.RefObject<THREE.Group | null>;
+  hold?: boolean;
+}) {
   const own = useRef<THREE.Group>(null);
   const ref = props.groupRef ?? own;
   const placed = useRef(false);
@@ -100,7 +122,7 @@ function DampedGroup(props: { position: Vec; children?: ReactNode; groupRef?: Re
     if (!placed.current) {
       g.position.copy(target);
       placed.current = true;
-    } else if (g.position.distanceToSquared(target) > 1e-12) {
+    } else if (!props.hold && g.position.distanceToSquared(target) > 1e-12) {
       g.position.lerp(target, step(dt));
     }
   });
@@ -309,8 +331,12 @@ function PartMesh(props: {
 const ABOVE_WATER = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)];
 const BELOW_WATER = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)];
 
-function Scene(props: ViewerProps) {
+function Scene(props: ViewerProps & { dragGuard: React.RefObject<boolean> }) {
   const gltf = useGLTF(props.url, false, false);
+  const partRefs = useRef(new Map<number, THREE.Group>());
+  const [dragging, setDragging] = useState(false);
+  const moveId =
+    props.move && props.selectedId !== null && props.move.movable.has(props.selectedId) ? props.selectedId : null;
   const parts = useMemo(() => {
     const out: Part[] = [];
     gltf.scene.traverse((o) => {
@@ -346,6 +372,29 @@ function Scene(props: ViewerProps) {
     const size = box.getSize(new THREE.Vector3()).length();
     return { box, center: box.getCenter(new THREE.Vector3()), size };
   }, [parts]);
+
+  // Las mallas llevan coordenadas absolutas (marco del ROV) y su grupo está en el origen: las
+  // flechas van en un punto de agarre en el centro de la pieza, y lo que se arrastra se
+  // convierte en desplazamiento y se aplica a la pieza en el mismo fotograma.
+  const handle = useRef<THREE.Group>(null);
+  const [handleReady, setHandleReady] = useState(false);
+  const moveCenter = useMemo(() => {
+    if (moveId === null) return null;
+    const part = parts.find((p) => p.id === moveId);
+    if (part) {
+      part.geometry.computeBoundingBox();
+      const c = part.geometry.boundingBox?.getCenter(new THREE.Vector3());
+      if (c) return { center: c, visible: true };
+    }
+    const cg = props.move?.movable.get(moveId);
+    return cg ? { center: new THREE.Vector3(...cg), visible: false } : null;
+  }, [moveId, parts, props.move?.movable]);
+  const moveShift = moveId === null ? ZERO : (props.offsets?.get(moveId) ?? ZERO);
+  useEffect(() => {
+    if (!handle.current || !moveCenter || dragging) return;
+    const c = moveCenter.center;
+    handle.current.position.set(c.x + moveShift[0], c.y + moveShift[1], c.z + moveShift[2]);
+  }, [moveCenter, moveShift, dragging, handleReady]);
 
   // Escala de colores: el mayor valor absoluto de lo que se colorea.
   const scaleMax = useMemo(() => {
@@ -417,11 +466,27 @@ function Scene(props: ViewerProps) {
               dimmed: props.selectedId !== null && p.id !== props.selectedId,
               hovered: p.id === props.hoveredId,
               ghost: props.ghost,
-              onSelect: props.onSelect,
+              // Al soltar las flechas, el clic cae en la pieza de debajo: no cambia la selección.
+              onSelect: (id: number) => {
+                if (!props.dragGuard.current) props.onSelect(id);
+              },
               onHover: props.onHover,
             };
             return (
-              <DampedGroup key={p.id} position={props.offsets?.get(p.id) ?? ZERO}>
+              <DampedGroup
+                key={p.id}
+                position={props.offsets?.get(p.id) ?? ZERO}
+                hold={dragging && p.id === moveId}
+                groupRef={{
+                  get current() {
+                    return partRefs.current.get(p.id) ?? null;
+                  },
+                  set current(g: THREE.Group | null) {
+                    if (g) partRefs.current.set(p.id, g);
+                    else partRefs.current.delete(p.id);
+                  },
+                }}
+              >
                 {floating ? (
                   // Flotando, la parte sumergida se tiñe de azul: la línea de flotación se ve
                   // sobre el casco.
@@ -435,6 +500,22 @@ function Scene(props: ViewerProps) {
               </DampedGroup>
             );
           })}
+          {moveCenter && (
+            <group
+              ref={(g) => {
+                handle.current = g;
+                setHandleReady(g !== null);
+              }}
+            >
+              {!moveCenter.visible && (
+                // Componente sin pieza 3D: una esfera en su CG para ver qué se mueve.
+                <mesh renderOrder={11}>
+                  <sphereGeometry args={[marker * 1.3, 20, 14]} />
+                  <meshBasicMaterial color="#fd7e14" depthTest={false} transparent opacity={0.9} />
+                </mesh>
+              )}
+            </group>
+          )}
           {(props.extras ?? []).map((piece) => (
             <ExtraMesh key={piece.key} piece={piece} minSide={bounds.size * 0.02} />
           ))}
@@ -499,6 +580,37 @@ function Scene(props: ViewerProps) {
           />
         )}
       </group>
+      {props.move && handleReady && handle.current && moveCenter && moveId !== null && (
+        // En la raíz de la escena: el gizmo lee la posición y el giro de la pieza en el mundo y,
+        // en «local», sus flechas van en los ejes del ROV aunque esté inclinado.
+        <TransformControls
+          object={handle.current}
+          mode="translate"
+          space="local"
+          size={1.1}
+          translationSnap={props.move.snapM}
+          onMouseDown={() => {
+            props.dragGuard.current = true;
+            setDragging(true);
+            props.move?.onDragChange(true);
+          }}
+          onMouseUp={() => {
+            setDragging(false);
+            props.move?.onDragChange(false);
+            window.setTimeout(() => {
+              props.dragGuard.current = false;
+            }, 250);
+          }}
+          onObjectChange={() => {
+            const h = handle.current;
+            if (!h) return;
+            const c = moveCenter.center;
+            const shift: Vec = [h.position.x - c.x, h.position.y - c.y, h.position.z - c.z];
+            partRefs.current.get(moveId)?.position.set(...shift);
+            props.move?.onMove(moveId, shift);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -528,11 +640,16 @@ function CgCbLine(props: {
 }
 
 export default function RovViewer3D(props: ViewerProps & { height: number }) {
+  // Al soltar las flechas, el navegador manda un clic que no da en ninguna pieza: no debe
+  // quitar la selección.
+  const dragGuard = useRef(false);
   return (
     <Canvas
       style={{ height: props.height, background: "linear-gradient(#f8f9fa, #e9ecef)" }}
       camera={{ fov: 40, position: [1, 0.7, 1.3] }}
-      onPointerMissed={() => props.onSelect(null)}
+      onPointerMissed={() => {
+        if (!dragGuard.current) props.onSelect(null);
+      }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true;
       }}
@@ -542,7 +659,7 @@ export default function RovViewer3D(props: ViewerProps & { height: number }) {
       <hemisphereLight args={["#ffffff", "#b0b8c4", 0.6]} />
       <directionalLight position={[3, 5, 2]} intensity={1.1} />
       <directionalLight position={[-3, 2, -2]} intensity={0.35} />
-      <Scene {...props} />
+      <Scene {...props} dragGuard={dragGuard} />
       <OrbitControls makeDefault enableDamping dampingFactor={0.15} />
     </Canvas>
   );

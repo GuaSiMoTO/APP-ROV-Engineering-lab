@@ -1,11 +1,14 @@
 import { Button, Card, Checkbox, Group, SegmentedControl, Stack, Text, Tooltip } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
-import { IconCube, IconDownload } from "@tabler/icons-react";
-import { Suspense, useMemo, useState } from "react";
+import { IconArrowsMove, IconCube, IconDownload } from "@tabler/icons-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import type { Configuration, Result, WaterChoice } from "../api/client";
-import type { ColorMode, Posture } from "./RovViewer3D";
+import type { ColorMode, MoveOptions, Posture } from "./RovViewer3D";
+import { useAuth } from "../lib/auth";
+import { piecesOf, statics } from "../lib/statics";
 import { fmt } from "../lib/units";
+import { MovePanel } from "./MovePanel";
 import { useSurface } from "./SurfaceCard";
 import { modelUrl, RovViewer3D, verticalOf, ViewerBoundary, ViewerLoading, type Vec } from "./viewer3d";
 
@@ -70,6 +73,7 @@ export function Viewer3DCard(props: {
   onSelect: (id: number | null) => void;
 }) {
   const { config, result } = props;
+  const { canEdit } = useAuth();
   const [open, setOpen] = useLocalStorage<boolean>({ key: "rovlab.show3d", defaultValue: false });
   const [posture, setPosture] = useState<Posture>("level");
   const [colorMode, setColorMode] = useState<ColorMode>("type");
@@ -77,14 +81,55 @@ export function Viewer3DCard(props: {
   const [hovered, setHovered] = useState<{ id: number; name: string } | null>(null);
   const { surface, shaped, withVolume } = useSurface(config, open ? props.water : null);
 
+  // Mover piezas (incremento 13): desplazamientos en m por componente. Mientras se arrastra,
+  // el CG, el CB, las flechas y el mapa de calor siguen al momento; la postura «en reposo»
+  // cambia al soltar, para que la pieza no gire bajo el ratón.
+  const [moving, setMoving] = useState(false);
+  const [shifts, setShifts] = useState<Map<number, Vec>>(() => new Map());
+  const [dragging, setDragging] = useState(false);
+  const [settled, setSettled] = useState<Map<number, Vec>>(shifts);
+  const [snapMm, setSnapMm] = useLocalStorage<number>({ key: "rovlab.moveSnapMm", defaultValue: 5 });
+  useEffect(() => {
+    if (!dragging) setSettled(shifts);
+  }, [dragging, shifts]);
+  const base = useMemo(() => (result ? piecesOf(config, result) : null), [config, result]);
+  const calc = useMemo(() => {
+    if (!moving || !base || !result) return null;
+    const { water_density_kg_m3: rho, gravity_m_s2: g } = result.environment;
+    return {
+      before: statics(base.pieces, base.loads, rho, g),
+      live: statics(base.pieces, base.loads, rho, g, shifts),
+      settled: statics(base.pieces, base.loads, rho, g, settled),
+    };
+  }, [moving, base, result, shifts, settled]);
+  const setShift = (id: number, v: Vec | null) =>
+    setShifts((old) => {
+      const next = new Map(old);
+      const rounded = v?.map((x) => Math.round(x * 10000) / 10000) as Vec | undefined;
+      if (!rounded || rounded.every((x) => x === 0)) next.delete(id);
+      else next.set(id, rounded);
+      return next;
+    });
+  const movable = useMemo(() => new Map((base?.pieces ?? []).map((p) => [p.id, p.cg])), [base]);
+  const move: MoveOptions | undefined =
+    moving && base
+      ? {
+          movable,
+          snapM: snapMm / 1000,
+          onMove: setShift,
+          onDragChange: setDragging,
+        }
+      : undefined;
+
   const url = modelUrl(config);
-  const { effect, moments } = useMemo(() => {
+  const { effect, moments: resultMoments } = useMemo(() => {
     const rows = (result?.contributions ?? []).filter((c) => c.component_id !== null && c.component_id !== undefined);
     return {
       effect: new Map(rows.map((c) => [c.component_id!, c.net_buoyancy_kg])),
       moments: new Map(rows.map((c) => [c.component_id!, { pitch: c.pitch_moment_nm, heel: c.heel_moment_nm }])),
     };
   }, [result]);
+  const moments = calc ? calc.live.moments : resultMoments;
   const scaleMax = useMemo(() => {
     if (colorMode === "type") return 0;
     const values =
@@ -94,12 +139,19 @@ export function Viewer3DCard(props: {
     return Math.max(0, ...values.map(Math.abs));
   }, [colorMode, effect, moments]);
 
-  const att = result?.attitude ?? null;
+  const settledAtt = calc?.settled.attitude;
+  const att = calc
+    ? settledAtt
+      ? { bow_up_deg: settledAtt.bowUpDeg, heel_starboard_deg: settledAtt.heelStarboardDeg }
+      : null
+    : (result?.attitude ?? null);
+  const cg = (calc?.live.cg ?? (result?.cg_m as Vec | undefined)) ?? null;
+  const cb = (calc?.live.cb ?? (result?.cb_m as Vec | undefined)) ?? null;
   const floating = surface.data?.floats ? surface.data : null;
   let n: Vec | null = null;
   let offset: number | null = null;
   if (posture === "rest" && att) n = verticalOf(att.bow_up_deg, att.heel_starboard_deg);
-  if (posture === "floating" && floating) {
+  if (posture === "floating" && floating && !moving) {
     n = floating.waterplane_normal as Vec;
     offset = floating.waterplane_offset_m;
   }
@@ -144,7 +196,7 @@ export function Viewer3DCard(props: {
                 data={[
                   { value: "level", label: "Nivelado" },
                   { value: "rest", label: "Sumergido en reposo", disabled: !att },
-                  { value: "floating", label: "Flotando", disabled: !floating },
+                  { value: "floating", label: "Flotando", disabled: !floating || moving },
                 ]}
               />
               <SegmentedControl
@@ -164,6 +216,27 @@ export function Viewer3DCard(props: {
                 checked={showForces}
                 onChange={(e) => setShowForces(e.currentTarget.checked)}
               />
+              <Tooltip
+                label="Arrastra piezas y mira al momento cómo cambian la actitud y el BG; se puede guardar como escenario"
+                multiline
+                w={260}
+                withArrow
+              >
+                <Button
+                  size="xs"
+                  variant={moving ? "filled" : "default"}
+                  color={moving ? "orange" : undefined}
+                  leftSection={<IconArrowsMove size={14} />}
+                  disabled={!result}
+                  onClick={() => {
+                    if (moving) setShifts(new Map());
+                    else if (posture === "floating") setPosture("level");
+                    setMoving(!moving);
+                  }}
+                >
+                  {moving ? (shifts.size ? "Descartar y salir" : "Terminar") : "Mover piezas"}
+                </Button>
+              </Tooltip>
               <Tooltip label="Descargar el modelo (.glb) para abrirlo en otro visor" withArrow>
                 <Button
                   size="xs"
@@ -199,8 +272,10 @@ export function Viewer3DCard(props: {
                   colorMode={colorMode}
                   vertical={n}
                   waterOffset={offset}
-                  cg={(result?.cg_m as Vec | undefined) ?? null}
-                  cb={(result?.cb_m as Vec | undefined) ?? null}
+                  cg={cg}
+                  cb={cb}
+                  offsets={moving ? shifts : undefined}
+                  move={move}
                   effect={effect}
                   moments={moments}
                   forces={forces}
@@ -211,7 +286,7 @@ export function Viewer3DCard(props: {
                 />
               </Suspense>
             </ViewerBoundary>
-            {forces && effectivePosture === "level" && result?.cg_m && result.cb_m && (
+            {forces && effectivePosture === "level" && cg && cb && result && (
               <Text
                 size="xs"
                 fw={600}
@@ -226,7 +301,7 @@ export function Viewer3DCard(props: {
                   pointerEvents: "none",
                 }}
               >
-                {torqueText(result.cg_m, result.cb_m, result.buoyancy_n)}
+                {torqueText(cg, cb, result.buoyancy_n)}
               </Text>
             )}
             {colorMode !== "type" && <Legend mode={colorMode} max={scaleMax} />}
@@ -248,6 +323,21 @@ export function Viewer3DCard(props: {
               </Text>
             )}
           </div>
+          {calc && (
+            <MovePanel
+              config={config}
+              shifts={shifts}
+              onShift={setShift}
+              onReset={() => setShifts(new Map())}
+              selectedId={props.selectedId}
+              onSelect={props.onSelect}
+              before={calc.before}
+              after={calc.live}
+              snapMm={snapMm}
+              onSnap={setSnapMm}
+              canEdit={canEdit}
+            />
+          )}
           <Text size="xs" c="dimmed">
             Arrastra para girar, rueda para acercar y botón derecho para desplazar. Clic en una pieza
             para seleccionarla en la tabla.{" "}

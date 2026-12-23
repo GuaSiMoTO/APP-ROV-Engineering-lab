@@ -185,6 +185,8 @@ class ScenarioIn(BaseModel):
     notes: str = ""
     additions: list[AdditionIn] = Field(default_factory=list[AdditionIn])
     moves: list[MoveIn] = Field(default_factory=list[MoveIn])
+    origin: Literal["solver", "3d"] = "solver"
+    """De dónde salen los cambios: una propuesta del solver o piezas movidas a mano en el 3D."""
 
 
 class CompareConfigOut(BaseModel):
@@ -488,7 +490,7 @@ def create_scenario(
     modified = apply_changes(physics, additions, moves)
 
     child = derive_copy(session, source, body.name, body.notes, user)
-    _apply_to_rows(child, physics, modified, moves)
+    _apply_to_rows(child, physics, modified, moves, body.origin)
     _commit(session, flush_only=True)
     _audit(
         session,
@@ -503,6 +505,7 @@ def create_scenario(
                 for a in additions
             ],
             "moves": [{"component": m.name, "shift_m": list(m.shift_m)} for m in moves],
+            "origin": body.origin,
         },
         child.id,
     )
@@ -520,7 +523,11 @@ def _addition(a: AdditionIn) -> Addition:
 
 
 def _apply_to_rows(
-    child: Configuration, before: RovConfiguration, after: RovConfiguration, moves: list[Move]
+    child: Configuration,
+    before: RovConfiguration,
+    after: RovConfiguration,
+    moves: list[Move],
+    origin: str = "solver",
 ) -> None:
     """Lleva a las filas del escenario lo que `apply_changes` hizo en el modelo físico."""
     rows = child.components  # misma longitud y orden que `before`
@@ -529,7 +536,8 @@ def _apply_to_rows(
         c = after.components[i]
         mm = ", ".join(f"{s * 1000:+.0f}" for s in m.shift_m)
         apply_component_fields(rows[i], {"cg_m": c.cg_m, "cb_m": c.cb_m})
-        note = f"Movido ({mm}) mm por el solver."
+        by = "en el visor 3D" if origin == "3d" else "por el solver"
+        note = f"Movido ({mm}) mm {by}."
         rows[i].notes = f"{rows[i].notes} {note}".strip()
     next_order = max((r.sort_order for r in rows), default=-1) + 1
     for k, c in enumerate(after.components[len(before.components) :]):

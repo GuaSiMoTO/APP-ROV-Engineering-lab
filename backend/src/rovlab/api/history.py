@@ -103,10 +103,8 @@ def _title(
             case "derive":
                 return "configuration", f"{name} creada a partir de «{parent}»"
             case "scenario":
-                return (
-                    "configuration",
-                    f"Escenario {name} creado por el solver a partir de «{parent}»",
-                )
+                how = "moviendo piezas en el 3D" if d.get("origin") == "3d" else "por el solver"
+                return "configuration", f"Escenario {name} creado {how} a partir de «{parent}»"
             case "corrected":
                 return "configuration", f"{name} creada con las correcciones de un ensayo"
             case "freeze":

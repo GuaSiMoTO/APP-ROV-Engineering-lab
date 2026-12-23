@@ -784,6 +784,7 @@ function ScenarioModal(props: {
         notes: `Propuesta del solver sobre «${props.config.name}»:\n${changeLines(alt!).join("\n")}`,
         additions: alt!.additions.map((a) => ({ point: a.point, amount: a.amount })),
         moves: alt!.moves.map((m) => ({ component_id: m.component_id, shift_m: m.shift_m })),
+        origin: "solver",
       }),
     onSuccess: (c) => {
       void queryClient.invalidateQueries({ queryKey: ["rov", props.config.rov_id] });

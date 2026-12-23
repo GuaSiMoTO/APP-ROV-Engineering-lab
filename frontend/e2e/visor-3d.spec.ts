@@ -1,4 +1,5 @@
 // Visor 3D sobre los datos que deja flujo-principal.spec.ts (el 10inchRov sin formas: cubos).
+// Al final, mover piezas en el 3D y guardarlo como escenario (incremento 13).
 import { expect, test, type Page } from "@playwright/test";
 
 function watchErrors(page: Page): string[] {
@@ -86,6 +87,47 @@ test("solver: la propuesta animada en 3D", async ({ page }) => {
   await expect(dialog.getByText(/g plomo/)).toHaveCount(0);
   await dialog.getByRole("button", { name: "Reproducir" }).click();
   await expect(dialog.getByText(/así se queda con la propuesta/)).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test("mover piezas en el 3D y guardarlo como escenario", async ({ page }) => {
+  const errors = watchErrors(page);
+  await logIn(page, "/configurations/1");
+  await expect(page.getByText("Flotabilidad neta").first()).toBeVisible();
+  const card = page.locator(".mantine-Card-root", { hasText: "Vista 3D" });
+  await card.getByRole("button", { name: "Ver en 3D" }).click();
+  await expect(card.locator("canvas")).toBeVisible({ timeout: 60_000 });
+
+  await card.getByRole("button", { name: "Mover piezas" }).click();
+  await expect(card.getByText("Ninguna pieza seleccionada.")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Guardar como escenario" })).toBeDisabled();
+  // Se elige la pieza en la tabla y se mueve con los campos (con el ratón, sus flechas).
+  await page.locator(".ag-row", { hasText: "Bateria _Simu" }).first().locator(".ag-cell").nth(1).click();
+  const panel = card.locator(".move-panel");
+  await expect(panel.getByText("Bateria _Simu", { exact: true }).first()).toBeVisible();
+  const bowUp = panel.getByRole("row", { name: /Proa arriba/ });
+  await expect(bowUp.getByRole("cell").nth(2)).toHaveText("=");
+  await panel.getByLabel("Mover X proa [mm]").fill("40");
+  await panel.getByLabel("Mover X proa [mm]").blur();
+  // La neta no cambia, el CG avanza y el ROV cabecea hacia proa.
+  await expect(panel.getByText("(+40, 0, 0) mm")).toBeVisible();
+  await expect(bowUp.getByRole("cell").nth(2)).not.toHaveText("=");
+  await expect(card.getByRole("radio", { name: "Flotando" })).toBeDisabled();
+
+  await panel.getByRole("button", { name: "Guardar como escenario" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Nombre").fill("Batería 40 mm a proa");
+  await dialog.getByRole("button", { name: "Crear escenario" }).click();
+  await expect(page).toHaveURL(/\/configurations\/\d+$/);
+  await expect(page.getByText("Batería 40 mm a proa").first()).toBeVisible();
+  await expect(page.getByLabel("Notas de la configuración")).toHaveValue(/Piezas movidas en el visor 3D/);
+  // El CG de la batería avanza 40 mm (de 70,1 a 110,1) y su fila lleva la nota del movimiento.
+  await expect(page.locator(".ag-row", { hasText: "Bateria _Simu" }).first()).toContainText("110,1");
+  const id = page.url().split("/").pop();
+  const child = await (await page.request.get(`/api/v1/configurations/${id}`)).json();
+  const battery = child.components.find((c: { name: string }) => c.name === "Bateria _Simu");
+  expect(battery.notes).toContain("Movido (+40, +0, +0) mm en el visor 3D.");
 
   expect(errors).toEqual([]);
 });

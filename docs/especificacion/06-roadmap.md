@@ -132,6 +132,15 @@ Para aprovechar al máximo la sesión con el técnico y que pueda adelantar trab
 - ✅ Pruebas: unitarias del plan (orden, omisiones y que el último paso coincide con medirlo todo), de la API (plan, vista previa sin guardar, avisos, versión derivada con el CB que conserva su separación, errores, preguntas y permisos), de las funciones del taller en la web (vitest) y de extremo a extremo (pesada, recarga, versión, hoja y preguntas).
 - **Hecho cuando:** el técnico pesa las piezas del plan y contesta las preguntas, y la flotabilidad del 10inchRov deja de ser «no concluyente».
 
+## Incremento 13 — Mover piezas en el 3D  ✅ implementado (23/12/2026)
+Para probar ideas de trimado antes de pedirle nada al solver: qué pasa si la batería va 2 cm más a proa.
+- ✅ **«Mover piezas»** en la vista 3D: al seleccionar un componente instalado salen unas flechas (roja a proa, verde a babor y azul arriba) en el centro de su pieza o, si no tiene forma, en su CG con una esfera naranja. Al arrastrarlas, el CG, el CB, las flechas de fuerza, el par y el mapa de calor cambian al momento; al soltar, el ROV gira hasta su nuevo equilibrio. Paso de 1, 5 o 10 mm. Con el ROV inclinado, las flechas siguen los ejes del ROV.
+- ✅ **Panel de movimientos**: el desplazamiento de la pieza en mm (para escribirlo o afinar lo arrastrado), «A su sitio», la lista de piezas movidas y la comparación antes y después (proa arriba, escora, BG, CG y rigidez), con el aviso de «Nivelado» por debajo de 1° o de vuelco si el CB queda por debajo del CG. La neta no cambia: solo se mueven el CG y el CB. «Flotando» se desactiva mientras haya piezas movidas, porque necesita las formas y lo calcula el servidor.
+- ✅ **Cálculo en el navegador** (`lib/statics.ts`): las mismas fórmulas que `hydrostatics.compute` (masas, volúmenes de `contributions` a la profundidad elegida, cargas externas y actitud), comprobadas con vitest contra el motor.
+- ✅ **«Guardar como escenario»** (editor o administrador): crea un borrador derivado con los movimientos, como los del solver. El campo nuevo `origin: "3d"` de `POST /configurations/{id}/scenarios` deja en cada componente la nota «Movido (+25, +10, +0) mm en el visor 3D.» y en el historial «Escenario … creado moviendo piezas en el 3D». Al salir sin guardar se descartan los movimientos.
+- ✅ Pruebas: vitest del cálculo, de la API (escenario con `origin` y su nota) y de extremo a extremo (mover la batería con los campos, ver que cambia la actitud, guardar el escenario y comprobar el CG nuevo y la nota).
+- **Hecho cuando:** el técnico encuentra a mano una colocación que nivela el ROV y la guarda como escenario para montarla.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).

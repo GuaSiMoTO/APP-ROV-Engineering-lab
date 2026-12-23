@@ -10756,6 +10756,15 @@
             },
             "type": "array",
             "title": "Moves"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "solver",
+              "3d"
+            ],
+            "title": "Origin",
+            "default": "solver"
           }
         },
         "type": "object",

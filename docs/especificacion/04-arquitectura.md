@@ -79,6 +79,7 @@ GET             /api/v1/configurations/compare?ids=…&ids=…  (de 2 a 4; la pr
 GET/PUT         /api/v1/rovs/{id}/solver-settings           puntos de montaje, movibles y objetivo del ROV
 POST            /api/v1/configurations/{id}/ballast-solve   → N alternativas (no guarda nada)
 POST            /api/v1/configurations/{id}/scenarios       → escenario (draft hijo) con los cambios de una alternativa
+                                                              (origin: solver | 3d, para la nota y el historial)
 POST/GET        /api/v1/configurations/{id}/import  |  /export?format=xlsx|csv
 GET             /api/v1/rovs/{id}/test-sessions             ensayos del ROV y si el modelo está validado (5.4)
 POST            /api/v1/configurations/{id}/test-sessions   → ensayo (congela la configuración)

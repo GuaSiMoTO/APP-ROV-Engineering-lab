@@ -3636,6 +3636,12 @@ export interface components {
             additions?: components["schemas"]["AdditionIn"][];
             /** Moves */
             moves?: components["schemas"]["MoveIn"][];
+            /**
+             * Origin
+             * @default solver
+             * @enum {string}
+             */
+            origin: "solver" | "3d";
         };
         /** SensitivityOut */
         SensitivityOut: {
