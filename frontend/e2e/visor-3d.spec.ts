@@ -131,3 +131,36 @@ test("mover piezas en el 3D y guardarlo como escenario", async ({ page }) => {
 
   expect(errors).toEqual([]);
 });
+
+test("nivelar con una pieza", async ({ page }) => {
+  const errors = watchErrors(page);
+  await logIn(page, "/configurations/1");
+  await expect(page.getByText("Flotabilidad neta").first()).toBeVisible();
+  const card = page.locator(".mantine-Card-root", { hasText: "Vista 3D" });
+  await card.getByRole("button", { name: "Ver en 3D" }).click();
+  await expect(card.locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await card.getByRole("button", { name: "Mover piezas" }).click();
+  const panel = card.locator(".move-panel");
+
+  // La lista de con qué pieza hay que mover menos; un clic elige la batería.
+  await panel.getByText("¿Con qué pieza hay que mover menos?").click();
+  const ranking = panel.locator(".level-ranking");
+  await expect(ranking.getByText("POD_PMMA_Assem")).toBeVisible();
+  await ranking.getByText("Bateria _Simu").click();
+  await expect(panel.getByText("Bateria _Simu", { exact: true }).first()).toBeVisible();
+
+  // Nivelar: el motor da (+26,2, +10,2) mm con el POD a 3907 g (guía de prueba, paso 22).
+  await panel.getByRole("button", { name: "Nivelar con esta pieza" }).click();
+  await expect(panel.getByText(/Movida \(\+26,2, \+10,2, 0,0\) mm desde su sitio: 0,0° de proa y 0,0° de escora\./)).toBeVisible();
+  await expect(panel.getByText("Nivelado (menos de 1° de cabeceo y de escora).")).toBeVisible();
+  await expect(panel.getByText("Ya está nivelado: no hace falta mover nada más.")).toBeVisible();
+  await expect(panel.getByLabel("Mover X proa [mm]")).toHaveValue("26,2");
+
+  // Con un límite de 10 mm no llega y lo dice.
+  await panel.getByRole("button", { name: "A su sitio" }).click();
+  await panel.getByLabel("Como mucho [mm]").fill("10");
+  await panel.getByRole("button", { name: "Nivelar con esta pieza" }).click();
+  await expect(panel.getByText(/Con ±10 mm no llega: haría falta \(\+26,2, \+10,2, 0,0\) mm/)).toBeVisible();
+
+  expect(errors).toEqual([]);
+});

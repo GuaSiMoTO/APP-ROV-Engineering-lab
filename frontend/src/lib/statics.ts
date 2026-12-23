@@ -142,3 +142,87 @@ export function piecesOf(config: Configuration, result: Result): { pieces: Piece
   const loads = config.external_loads.map((l) => ({ forceN: l.force_z_n, point: l.point_m as Vec }));
   return { pieces, loads };
 }
+
+// Nivelar con una pieza (incremento 14). Mover la pieza k una distancia s desplaza el punto de
+// aplicación del empuje ρ·g·V_k·s/U y el CG m_k·s/M, así que el offset cambia exactamente
+// s·(ρ·g·V_k/U − m_k/M): basta resolver una ecuación lineal por eje para anular su parte
+// horizontal (dx = 0 deja la proa a 0°; dy = 0, la escora). La Z no cambia el nivel.
+
+/** Qué se nivela: cabeceo y escora (X e Y), solo el cabeceo (X) o solo la escora (Y). */
+export type LevelAxes = "both" | "pitch" | "heel";
+
+export type LevelFailure =
+  /** La pieza no está entre las instaladas. */
+  | "no-piece"
+  /** Sin equilibrio estable (CB por debajo del CG): moverla en horizontal no lo arregla. */
+  | "unstable"
+  /** Su peso y su empuje se compensan: moverla no inclina el ROV. */
+  | "neutral";
+
+export interface LevelPlan {
+  id: number;
+  /** Desplazamiento total de la pieza que nivela (m), sin el límite. */
+  needed: Vec;
+  /** El que se propone: `needed` recortado a ±maxM en cada eje. */
+  shift: Vec;
+  limited: boolean;
+  /** Cuánto hay que moverla desde donde está ahora (m). */
+  delta: Vec;
+  after: Statics;
+}
+
+/** Cuánto se mueve el offset por cada metro que se mueve la pieza (adimensional). */
+function leverOf(piece: Piece, base: Statics, loads: Load[], rho: number, g: number): number {
+  const upward = base.buoyancyN + loads.reduce((a, l) => a + l.forceN, 0);
+  return (rho * g * piece.volumeM3) / upward - piece.massKg / base.totalMassKg;
+}
+
+/** Dónde poner la pieza `id` para dejar el ROV nivelado, partiendo de los movimientos `shifts`. */
+export function levelWith(
+  pieces: Piece[],
+  loads: Load[],
+  rho: number,
+  g: number,
+  shifts: ReadonlyMap<number, Vec>,
+  id: number,
+  axes: LevelAxes,
+  maxM: number,
+): LevelPlan | LevelFailure {
+  const piece = pieces.find((p) => p.id === id);
+  if (!piece) return "no-piece";
+  const base = statics(pieces, loads, rho, g, shifts);
+  if (!base.offset || !base.attitude) return "unstable";
+  const k = leverOf(piece, base, loads, rho, g);
+  if (Math.abs(k) < 1e-6) return "neutral";
+  const current = shifts.get(id) ?? ([0, 0, 0] as Vec);
+  const delta: Vec = [axes === "heel" ? 0 : -base.offset[0] / k, axes === "pitch" ? 0 : -base.offset[1] / k, 0];
+  const needed = add(current, delta);
+  const clamp = (v: number) => Math.max(-maxM, Math.min(maxM, v));
+  const shift: Vec = [clamp(needed[0]), clamp(needed[1]), needed[2]];
+  const limited = shift[0] !== needed[0] || shift[1] !== needed[1];
+  const next = new Map(shifts);
+  next.set(id, shift);
+  return { id, needed, shift, limited, delta: sub(shift, current), after: statics(pieces, loads, rho, g, next) };
+}
+
+/** Las piezas con las que se nivela moviéndolas menos, de menor a mayor distancia. */
+export function levelRanking(
+  pieces: Piece[],
+  loads: Load[],
+  rho: number,
+  g: number,
+  shifts: ReadonlyMap<number, Vec>,
+  axes: LevelAxes,
+): { id: number; delta: Vec; distanceM: number }[] {
+  const base = statics(pieces, loads, rho, g, shifts);
+  if (!base.offset || !base.attitude) return [];
+  const [dx, dy] = base.offset;
+  const out: { id: number; delta: Vec; distanceM: number }[] = [];
+  for (const p of pieces) {
+    const k = leverOf(p, base, loads, rho, g);
+    if (Math.abs(k) < 1e-6) continue;
+    const delta: Vec = [axes === "heel" ? 0 : -dx / k, axes === "pitch" ? 0 : -dy / k, 0];
+    out.push({ id: p.id, delta, distanceM: Math.hypot(delta[0], delta[1]) });
+  }
+  return out.sort((a, b) => a.distanceM - b.distanceM);
+}

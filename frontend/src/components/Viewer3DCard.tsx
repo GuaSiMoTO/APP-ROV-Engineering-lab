@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import type { Configuration, Result, WaterChoice } from "../api/client";
 import type { ColorMode, MoveOptions, Posture } from "./RovViewer3D";
 import { useAuth } from "../lib/auth";
-import { piecesOf, statics } from "../lib/statics";
+import { levelRanking, levelWith, piecesOf, statics } from "../lib/statics";
 import { fmt } from "../lib/units";
 import { MovePanel } from "./MovePanel";
 import { useSurface } from "./SurfaceCard";
@@ -110,6 +110,8 @@ export function Viewer3DCard(props: {
       else next.set(id, rounded);
       return next;
     });
+  const rho = result?.environment.water_density_kg_m3 ?? 1000;
+  const g = result?.environment.gravity_m_s2 ?? 9.80665;
   const movable = useMemo(() => new Map((base?.pieces ?? []).map((p) => [p.id, p.cg])), [base]);
   const move: MoveOptions | undefined =
     moving && base
@@ -336,6 +338,10 @@ export function Viewer3DCard(props: {
               snapMm={snapMm}
               onSnap={setSnapMm}
               canEdit={canEdit}
+              levelPlan={(id, axes, maxM) =>
+                levelWith(base!.pieces, base!.loads, rho, g, shifts, id, axes, maxM)
+              }
+              levelRanking={(axes) => levelRanking(base!.pieces, base!.loads, rho, g, shifts, axes)}
             />
           )}
           <Text size="xs" c="dimmed">

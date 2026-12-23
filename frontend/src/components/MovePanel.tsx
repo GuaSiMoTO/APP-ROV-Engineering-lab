@@ -1,8 +1,10 @@
 // Panel de «Mover piezas» en la vista 3D (incremento 13): la pieza seleccionada con su
 // desplazamiento en mm (para afinar lo arrastrado o escribirlo), el efecto al momento en la
 // actitud, el BG y el CG, la lista de piezas movidas y «Guardar como escenario».
+// «Nivelar con esta pieza» (incremento 14) calcula dónde ponerla para dejar el ROV a 0°.
 import {
   ActionIcon,
+  Alert,
   Button,
   Group,
   Modal,
@@ -14,24 +16,26 @@ import {
   Text,
   Textarea,
   TextInput,
+  Paper,
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconArrowBackUp, IconDeviceFloppy } from "@tabler/icons-react";
+import { useLocalStorage } from "@mantine/hooks";
+import { IconArrowBackUp, IconDeviceFloppy, IconScale } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { api, type Configuration } from "../api/client";
 import { notifyError, notifyOk } from "../lib/notify";
-import type { Statics, Vec } from "../lib/statics";
+import type { LevelAxes, LevelFailure, LevelPlan, Statics, Vec } from "../lib/statics";
 import { fmt } from "../lib/units";
 
 const AXES = ["X proa", "Y babor", "Z arriba"] as const;
 
-/** «(+80, 0, −5) mm». */
-export function shiftText(v: Vec): string {
-  return `(${v.map((x) => fmt(x * 1000, 0, { sign: true })).join(", ")}) mm`;
+/** «(+80, 0, −5) mm» (o con `decimals`, «(+22,4, +10,2, 0,0) mm»). */
+export function shiftText(v: Vec, decimals = 0): string {
+  return `(${v.map((x) => fmt(x * 1000, decimals, { sign: true })).join(", ")}) mm`;
 }
 
 function Row(props: { label: string; before: string; after: string }) {
@@ -61,6 +65,10 @@ export function MovePanel(props: {
   snapMm: number;
   onSnap: (mm: number) => void;
   canEdit: boolean;
+  /** Dónde poner la pieza para nivelar el ROV (lib/statics.levelWith con lo ya movido). */
+  levelPlan: (id: number, axes: LevelAxes, maxM: number) => LevelPlan | LevelFailure;
+  /** Las piezas con las que se nivela moviéndolas menos. */
+  levelRanking: (axes: LevelAxes) => { id: number; delta: Vec; distanceM: number }[];
 }) {
   const { config, before: b, after: a } = props;
   const [saving, setSaving] = useState(false);
@@ -148,6 +156,14 @@ export function MovePanel(props: {
               Ninguna pieza seleccionada.
             </Text>
           )}
+          <LevelBox
+            selectedId={selected?.installed ? selected.id : null}
+            names={new Map(config.components.map((c) => [c.id, c.name]))}
+            onShift={props.onShift}
+            onSelect={props.onSelect}
+            levelPlan={props.levelPlan}
+            levelRanking={props.levelRanking}
+          />
           {moved.length > 0 && (
             <Table fz="xs" verticalSpacing={2} withRowBorders={false}>
               <Table.Tbody>
@@ -237,6 +253,152 @@ export function MovePanel(props: {
         onSaved={props.onReset}
       />
     </Stack>
+  );
+}
+
+const AXES_LABEL: Record<LevelAxes, string> = {
+  both: "Cabeceo y escora",
+  pitch: "Solo cabeceo",
+  heel: "Solo escora",
+};
+
+const FAILURE: Record<LevelFailure, string> = {
+  "no-piece": "Esta pieza no está instalada: no cuenta en el equilibrio.",
+  unstable: "El CB está por debajo del CG: el ROV volcaría, y mover piezas en horizontal no lo arregla. Hay que bajar peso o subir flotación.",
+  neutral: "Esta pieza pesa lo mismo que el agua que desplaza, en proporción al conjunto: moverla no inclina el ROV.",
+};
+
+/** «Nivelar con esta pieza» y la lista de las piezas que hay que mover menos. */
+function LevelBox(props: {
+  selectedId: number | null;
+  names: Map<number, string>;
+  onShift: (id: number, v: Vec | null) => void;
+  onSelect: (id: number) => void;
+  levelPlan: (id: number, axes: LevelAxes, maxM: number) => LevelPlan | LevelFailure;
+  levelRanking: (axes: LevelAxes) => { id: number; delta: Vec; distanceM: number }[];
+}) {
+  const [axes, setAxes] = useLocalStorage<LevelAxes>({ key: "rovlab.levelAxes", defaultValue: "both" });
+  const [maxMm, setMaxMm] = useLocalStorage<number>({ key: "rovlab.levelMaxMm", defaultValue: 100 });
+  const [outcome, setOutcome] = useState<LevelPlan | LevelFailure | null>(null);
+  const [showRanking, setShowRanking] = useState(false);
+  useEffect(() => setOutcome(null), [props.selectedId, axes, maxMm]);
+  const ranking = showRanking ? props.levelRanking(axes).slice(0, 6) : [];
+  // Ya nivelado (menos de 0,05 mm que mover): la lista no dice nada útil.
+  const level = ranking.length > 0 && ranking[0]!.distanceM < 5e-5;
+  const deg = (v: number) => `${fmt(v, 1, { sign: true })}°`;
+
+  return (
+    <Paper withBorder p="xs" radius="sm" className="level-box">
+      <Stack gap={6}>
+        <Group gap={6} justify="space-between" wrap="wrap">
+          <Text size="sm" fw={600}>
+            Nivelar con una pieza
+          </Text>
+          <SegmentedControl
+            size="xs"
+            value={axes}
+            onChange={(v) => setAxes(v as LevelAxes)}
+            data={(Object.keys(AXES_LABEL) as LevelAxes[]).map((v) => ({ value: v, label: AXES_LABEL[v] }))}
+          />
+        </Group>
+        <Group gap="xs" align="flex-end">
+          <NumberInput
+            size="xs"
+            w={150}
+            label="Como mucho [mm]"
+            description="desde su sitio, por eje"
+            min={1}
+            max={2000}
+            value={maxMm}
+            onChange={(v) => typeof v === "number" && v > 0 && setMaxMm(v)}
+            allowNegative={false}
+            decimalScale={0}
+          />
+          <Tooltip label="Elige antes un componente instalado" disabled={props.selectedId !== null}>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconScale size={14} />}
+              disabled={props.selectedId === null}
+              onClick={() => {
+                if (props.selectedId === null) return;
+                const plan = props.levelPlan(props.selectedId, axes, maxMm / 1000);
+                setOutcome(plan);
+                if (typeof plan !== "string") props.onShift(plan.id, plan.shift);
+              }}
+            >
+              Nivelar con esta pieza
+            </Button>
+          </Tooltip>
+        </Group>
+        {outcome !== null && typeof outcome === "string" && (
+          <Alert color="orange" p="xs">
+            <Text size="xs">{FAILURE[outcome]}</Text>
+          </Alert>
+        )}
+        {outcome !== null && typeof outcome !== "string" && (
+          <Alert color={outcome.limited ? "orange" : "teal"} p="xs">
+            <Text size="xs">
+              {outcome.limited ? (
+                <>
+                  Con ±{fmt(maxMm, 0)} mm no llega: haría falta {shiftText(outcome.needed, 1)} desde su sitio. Se queda en{" "}
+                  {shiftText(outcome.shift, 1)}
+                </>
+              ) : outcome.delta.every((x, i) => Math.abs(x - outcome.shift[i]!) < 1e-9) ? (
+                <>Movida {shiftText(outcome.shift, 1)} desde su sitio</>
+              ) : (
+                <>
+                  Movida {shiftText(outcome.delta, 1)} desde donde estaba; en total, {shiftText(outcome.shift, 1)} desde su
+                  sitio
+                </>
+              )}
+              {outcome.after.attitude &&
+                `: ${deg(outcome.after.attitude.bowUpDeg)} de proa y ${deg(outcome.after.attitude.heelStarboardDeg)} de escora.`}
+            </Text>
+          </Alert>
+        )}
+        <UnstyledButton fz="xs" c="blue" onClick={() => setShowRanking(!showRanking)}>
+          {showRanking ? "Ocultar" : "¿Con qué pieza hay que mover menos?"}
+        </UnstyledButton>
+        {showRanking &&
+          (ranking.length === 0 ? (
+            <Text size="xs" c="dimmed">
+              Sin equilibrio estable no se puede nivelar moviendo piezas.
+            </Text>
+          ) : level ? (
+            <Text size="xs" c="teal.8">
+              Ya está nivelado{axes === "pitch" ? " de cabeceo" : axes === "heel" ? " de escora" : ""}: no hace falta
+              mover nada más.
+            </Text>
+          ) : (
+            <Table fz="xs" verticalSpacing={2} withRowBorders={false} className="level-ranking">
+              <Table.Tbody>
+                {ranking.map((r) => {
+                  const over = Math.max(Math.abs(r.delta[0]), Math.abs(r.delta[1])) * 1000 > maxMm;
+                  return (
+                    <Table.Tr key={r.id} bg={r.id === props.selectedId ? "orange.0" : undefined}>
+                      <Table.Td>
+                        <UnstyledButton fz="xs" onClick={() => props.onSelect(r.id)}>
+                          {props.names.get(r.id) ?? `#${r.id}`}
+                        </UnstyledButton>
+                      </Table.Td>
+                      <Table.Td ta="right" className="num" c={over ? "orange.8" : undefined}>
+                        {shiftText(r.delta)}
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          ))}
+        {showRanking && ranking.length > 0 && !level && (
+          <Text size="xs" c="dimmed">
+            Cuánto habría que mover cada una desde donde está ahora; en naranja, las que pasan del límite. Un clic la
+            elige.
+          </Text>
+        )}
+      </Stack>
+    </Paper>
   );
 }
 

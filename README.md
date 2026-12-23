@@ -63,6 +63,7 @@ cd ..\backend
   - colores por tipo, por efecto (flota o pesa) y mapas de calor de cuánto cabecea o escora cada pieza al ROV, con su leyenda;
   - al pulsar una pieza se selecciona en la tabla;
   - «Mover piezas»: se arrastra un componente con unas flechas o se escribe cuánto se mueve, y el ROV se inclina al momento con su trimado, escora y BG nuevos; se guarda como escenario;
+  - «Nivelar con esta pieza»: calcula cuánto mover un componente para dejar el ROV a 0° (con un límite en mm) y qué pieza hay que mover menos;
   - el botón «.glb» descarga el modelo para otros visores.
 - **Solver en 3D:** el botón «Ver en 3D» de cada propuesta anima el ROV de cómo está a cómo queda con el lastre o la espuma.
 - **Medir en taller** (configuración): el plan de medidas, que dice qué pesar primero y cuánto baja la incertidumbre con cada pesada; una pantalla para teclear las pesadas desde el móvil o una tablet junto a la báscula, con la vista previa del resultado y el volumen por pesada sumergida, que se guarda como versión nueva con los datos «medido»; y una hoja para imprimir con el plan, las comprobaciones del ROV entero y las preguntas abiertas.

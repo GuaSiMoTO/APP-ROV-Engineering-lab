@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { statics, type Load, type Piece } from "./statics";
+import { levelRanking, levelWith, statics, type LevelPlan, type Load, type Piece } from "./statics";
 
 // Valores de referencia calculados con el motor del servidor (physics/hydrostatics.compute)
 // para esta misma configuración: casco estanco con CB propio, batería, dos espumas (cantidad 2),
@@ -47,5 +47,68 @@ describe("equilibrio en el navegador", () => {
     const s = statics(top, [], 1000, G);
     expect(s.attitude).toBeNull();
     expect(s.stiffnessNmPerRad).toBeNull();
+  });
+});
+
+describe("nivelar con una pieza", () => {
+  const plan = (id: number, axes: "both" | "pitch" | "heel", maxM = 1, shifts = new Map<number, [number, number, number]>()) =>
+    levelWith(PIECES, LOADS, 1025, G, shifts, id, axes, maxM);
+
+  it("mover la batería la deja a 0° de cabeceo y de escora, sin cambiar la neta", () => {
+    const p = plan(2, "both") as LevelPlan;
+    expect(p.limited).toBe(false);
+    expect(p.after.attitude!.bowUpDeg).toBeCloseTo(0, 9);
+    expect(p.after.attitude!.heelStarboardDeg).toBeCloseTo(0, 9);
+    expect(p.after.netBuoyancyKg).toBeCloseTo(-0.33545743194668826, 12);
+    expect(p.shift[2]).toBe(0);
+    // La batería pesa más de lo que flota: para bajar la proa (35° → 0°) va a proa.
+    expect(p.shift[0]).toBeGreaterThan(0);
+  });
+
+  it("solo el cabeceo deja la escora como estaba, y parte de lo ya movido", () => {
+    const moved = new Map<number, [number, number, number]>([[2, [0.1, 0, 0.02]]]);
+    const p = plan(2, "pitch", 1, moved) as LevelPlan;
+    expect(p.after.attitude!.bowUpDeg).toBeCloseTo(0, 9);
+    expect(p.shift[1]).toBe(0);
+    expect(p.shift[2]).toBe(0.02);
+    expect(p.delta[0]).toBeCloseTo(p.shift[0] - 0.1, 12);
+    const heelBefore = statics(PIECES, LOADS, 1025, G, moved).attitude!.heelStarboardDeg;
+    // La escora es atan2(dy, dz): no depende de dx.
+    expect(p.after.attitude!.heelStarboardDeg).toBeCloseTo(heelBefore, 9);
+  });
+
+  it("con un límite corto no llega y lo dice", () => {
+    const p = plan(2, "both", 0.01) as LevelPlan;
+    expect(p.limited).toBe(true);
+    expect(Math.abs(p.shift[0])).toBeCloseTo(0.01, 12);
+    expect(Math.abs(p.needed[0])).toBeGreaterThan(0.01);
+    expect(p.after.attitude!.bowUpDeg).toBeGreaterThan(1);
+  });
+
+  it("una pieza que ni flota ni pesa respecto al conjunto no sirve", () => {
+    const s = statics(PIECES, LOADS, 1025, G);
+    const upward = s.buoyancyN + LOADS[0]!.forceN;
+    // Volumen elegido para que ρ·g·V/U = m/M: moverla desplaza igual el CG y el empuje.
+    const massKg = 0.5;
+    const volumeM3 = ((massKg / (s.totalMassKg + massKg)) * upward) / (1025 * G);
+    const neutral: Piece = { id: 9, massKg, volumeM3, cg: [0, 0, 0], cb: [0, 0, 0] };
+    const pieces = [...PIECES, neutral];
+    // El empuje total incluye el de la pieza: se ajusta por punto fijo.
+    let v = volumeM3;
+    for (let i = 0; i < 50; i++) {
+      const t = statics([...PIECES, { ...neutral, volumeM3: v }], LOADS, 1025, G);
+      v = ((massKg / t.totalMassKg) * (t.buoyancyN + LOADS[0]!.forceN)) / (1025 * G);
+    }
+    pieces[3] = { ...neutral, volumeM3: v };
+    expect(levelWith(pieces, LOADS, 1025, G, new Map(), 9, "both", 1)).toBe("neutral");
+    expect(levelWith(pieces, LOADS, 1025, G, new Map(), 42, "both", 1)).toBe("no-piece");
+  });
+
+  it("la lista empieza por la pieza que hay que mover menos", () => {
+    const r = levelRanking(PIECES, LOADS, 1025, G, new Map(), "both");
+    expect(r.map((x) => x.id)).toHaveLength(3);
+    for (let i = 1; i < r.length; i++) expect(r[i]!.distanceM).toBeGreaterThanOrEqual(r[i - 1]!.distanceM);
+    const best = plan(r[0]!.id, "both") as LevelPlan;
+    expect(Math.hypot(best.delta[0], best.delta[1])).toBeCloseTo(r[0]!.distanceM, 12);
   });
 });

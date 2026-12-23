@@ -141,6 +141,15 @@ Para probar ideas de trimado antes de pedirle nada al solver: qué pasa si la ba
 - ✅ Pruebas: vitest del cálculo, de la API (escenario con `origin` y su nota) y de extremo a extremo (mover la batería con los campos, ver que cambia la actitud, guardar el escenario y comprobar el CG nuevo y la nota).
 - **Hecho cuando:** el técnico encuentra a mano una colocación que nivela el ROV y la guarda como escenario para montarla.
 
+## Incremento 14 — Nivelar con una pieza  ✅ implementado (23/12/2026)
+En «Mover piezas», que la aplicación diga cuánto mover un componente para dejar el ROV a 0°, en lugar de buscarlo a mano.
+- ✅ **Cálculo exacto** (`levelWith` en `lib/statics.ts`): al mover la pieza k una distancia s, el offset del CG al punto de aplicación del empuje cambia exactamente s·(ρ·g·V_k/U − m_k/M), así que se resuelve sin iterar: dx = 0 deja la proa a 0° y dy = 0, la escora. Parte de lo que ya esté movido y no toca la Z. Avisa si la pieza no sirve (pesa lo mismo que el agua que desplaza, en proporción al conjunto) o si no hay equilibrio estable.
+- ✅ **«Nivelar con esta pieza»**: cabeceo y escora, solo cabeceo o solo escora, con un límite «Como mucho [mm]» por eje desde su sitio. Si no llega, la deja en el límite y dice cuánto haría falta y cómo queda. El resultado se ve en la comparación y en el 3D, y se guarda como escenario como cualquier movimiento.
+- ✅ **«¿Con qué pieza hay que mover menos?»** (`levelRanking`): las seis piezas que nivelan con menos recorrido, en naranja las que pasan del límite; un clic la elige. En el 10inchRov: el POD (−13, −6) mm y la batería (+22, +10) mm.
+- ✅ Comprobado con el motor del servidor: con la batería en (+22,3, +9,8) mm el 10inchRov queda a −0,02° y −0,02° (y en (+26,2, +10,2) mm con el POD a 3907 g).
+- ✅ Pruebas: vitest (nivelado exacto, solo cabeceo, límite, pieza neutra, orden de la lista) y de extremo a extremo (lista, nivelar y límite).
+- **Hecho cuando:** el técnico confirma que una colocación propuesta así cabe en el ROV y lo nivela al montarla.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).
