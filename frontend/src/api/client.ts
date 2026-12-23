@@ -296,6 +296,12 @@ export const api = {
     `/api/v1/configurations/${configId}/export.${format}`,
   templateUrl: (format: "csv" | "xlsx") => `/api/v1/template.${format}`,
 
+  fleet: (water: WaterChoice, depthM = 0, picks: number[] = []) => {
+    const params = new URLSearchParams(Object.entries(waterParams(water)).map(([k, v]) => [k, String(v)]));
+    if (depthM) params.append("depth_m", String(depthM));
+    for (const id of picks) params.append("pick", String(id));
+    return request<S["FleetOut"]>("GET", `/rovs/overview?${params}`);
+  },
   compare: (ids: number[], water: WaterChoice, depthM = 0) => {
     const params = new URLSearchParams(ids.map((id) => ["ids", String(id)]));
     for (const [k, v] of Object.entries(waterParams(water))) params.append(k, String(v));

@@ -261,6 +261,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rovs/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fleet Overview
+         * @description Todos los ROV con su balance, la calidad de sus datos y lo que les falta, de más
+         *     trabajo a menos.
+         */
+        get: operations["fleet_overview_api_v1_rovs_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/configurations/compare": {
         parameters: {
             query?: never;
@@ -2481,6 +2502,22 @@ export interface components {
             /** Sort Order */
             sort_order?: number | null;
         };
+        /** ConfigurationChoice */
+        ConfigurationChoice: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Components */
+            components: number;
+        };
         /** ConfigurationIn */
         ConfigurationIn: {
             /** Name */
@@ -2778,6 +2815,94 @@ export interface components {
             source?: components["schemas"]["Source"] | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** FleetFigures */
+        FleetFigures: {
+            /** Total Mass Kg */
+            total_mass_kg: number;
+            /** Net Buoyancy Kg */
+            net_buoyancy_kg: number;
+            /** Net Buoyancy 2Sigma Kg */
+            net_buoyancy_2sigma_kg: number;
+            /** Buoyancy Inconclusive */
+            buoyancy_inconclusive: boolean;
+            attitude: components["schemas"]["AttitudeOut"] | null;
+            /** Bow Up 2Sigma Deg */
+            bow_up_2sigma_deg: number | null;
+            /** Heel 2Sigma Deg */
+            heel_2sigma_deg: number | null;
+            /** Bg M */
+            bg_m: number;
+            /** Estimated Mass Fraction */
+            estimated_mass_fraction: number;
+        };
+        /** FleetIssue */
+        FleetIssue: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "warning" | "info";
+            /** Text */
+            text: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "configuration" | "solver" | "measure" | "test" | "questions" | "import";
+        };
+        /** FleetOut */
+        FleetOut: {
+            /** Engine Version */
+            engine_version: string;
+            environment: components["schemas"]["EnvironmentUsed"];
+            /** Depth M */
+            depth_m: number;
+            /** Samples */
+            samples: number;
+            /** Rows */
+            rows: components["schemas"]["FleetRow"][];
+        };
+        /** FleetRow */
+        FleetRow: {
+            /** Rov Id */
+            rov_id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Rov Type */
+            rov_type: string;
+            /** Configurations */
+            configurations: components["schemas"]["ConfigurationChoice"][];
+            configuration: components["schemas"]["ConfigurationChoice"] | null;
+            /** Picked */
+            picked: boolean;
+            objective: components["schemas"]["ObjectiveIn"];
+            /** Objective From Solver */
+            objective_from_solver: boolean;
+            figures: components["schemas"]["FleetFigures"] | null;
+            /** Meets Objective */
+            meets_objective: boolean | null;
+            /** Tests */
+            tests: number;
+            /** Validated */
+            validated: boolean;
+            /** Validated Configurations */
+            validated_configurations: number;
+            /** Open Questions */
+            open_questions: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fix" | "measure" | "ready" | "empty";
+            /** Issues */
+            issues: components["schemas"]["FleetIssue"][];
+            /** Score */
+            score: number;
         };
         /** FromComponentIn */
         FromComponentIn: {
@@ -5085,6 +5210,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fleet_overview_api_v1_rovs_overview_get: {
+        parameters: {
+            query?: {
+                environment_id?: number | null;
+                /** @description kg/m³ */
+                rho?: number | null;
+                /** @description m/s² */
+                g?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
+                /** @description configuraciones elegidas */
+                pick?: number[] | null;
+                samples?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetOut"];
                 };
             };
             /** @description Validation Error */

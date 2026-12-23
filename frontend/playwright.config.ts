@@ -38,8 +38,10 @@ export default defineConfig({
         launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
       },
     },
+    // Comparar ROV, con los datos que dejan las anteriores.
+    { name: "flota", testMatch: "flota.spec.ts", dependencies: ["principal", "STEP", "taller", "visor 3D"] },
     // Copias de seguridad: subir y restaurar cambia los datos, así que va la última.
-    { name: "copias", testMatch: "copias.spec.ts", dependencies: ["principal", "STEP", "taller", "visor 3D"] },
+    { name: "copias", testMatch: "copias.spec.ts", dependencies: ["principal", "STEP", "taller", "visor 3D", "flota"] },
   ],
   webServer: {
     command: "node e2e/serve.mjs",

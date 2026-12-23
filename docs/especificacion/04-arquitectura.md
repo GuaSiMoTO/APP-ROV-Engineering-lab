@@ -118,6 +118,8 @@ POST            /api/v1/configurations/{id}/workshop           → versión nuev
 GET/POST        /api/v1/questions ;  PATCH/DELETE /questions/{id}   preguntas para el técnico (crear, cambiar y borrar: editor)
 POST            /api/v1/questions/{id}/answers              responder (cualquier usuario con sesión)
 GET             /api/v1/questions.md                        todas, con sus respuestas, en Markdown
+GET             /api/v1/rovs/overview?environment_id|rho&depth_m&pick=…   comparar ROV: balance, incertidumbre, objetivo, ensayos,
+                                                            preguntas abiertas, estado y qué falta de cada ROV (pick: configuraciones elegidas)
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 GET/POST        /api/v1/admin/backups                       copias: estado y lista, o una copia manual ahora (admin)

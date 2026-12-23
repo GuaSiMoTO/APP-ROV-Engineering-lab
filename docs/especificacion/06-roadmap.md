@@ -159,6 +159,14 @@ Para no depender de la consola del PC servidor ni de pararlo ([ADR 0009](../deci
 - ✅ Pruebas: de la API (ida y vuelta con el .zip, recuperar un adjunto perdido, deshacer, ficheros no válidos, copia de una versión más nueva, copia antigua que se migra y obliga a entrar de nuevo, permisos y 503) y de extremo a extremo (descargar todo, subir, restaurar y descargar una copia). El servidor de las pruebas e2e arranca ahora con copias.
 - **Hecho cuando:** se hace el simulacro de restauración en el PC servidor definitivo desde la web (pendiente de Q6).
 
+## Incremento 16 — Comparar ROV  ✅ implementado (23/12/2026)
+Para ver de un vistazo qué ROV necesita más trabajo y qué le falta.
+- ✅ **Página «Comparar ROV»** (`/comparar-rov`, botón en la lista de ROV): una fila por ROV con la neta ± 2σ (y «no concluyente»), proa arriba y escora ± 2σ, BG, masa estimada, ensayos y lo que falta, con un enlace a donde se arregla (solver, medir en taller, la configuración para registrar un ensayo, preguntas o importar). En rojo lo que se sale del objetivo.
+- ✅ **Configuración de cada ROV**: por defecto, la última modificada que tiene componentes; se puede elegir otra, que se recuerda en el navegador.
+- ✅ **Estado** (`api/fleet.py`): «Corregir» si volcaría o no cumple el objetivo de flotabilidad, cabeceo, escora o BG (el del solver del ROV o, si no tiene, el de por defecto); «Medir» si cumple pero la flotabilidad no es concluyente, más del 10 % de la masa es estimada o el modelo no está validado con ensayos; «Listo» si cumple y está respaldado; «Sin datos» sin componentes. Se ordena de más trabajo a menos, con un peso por lo que falta. Monte Carlo de 2000 muestras por ROV.
+- ✅ Pruebas: de la API (el 10inchRov provisional con lo que le falta en orden, un ROV nivelado al que solo le faltan ensayos, uno vacío, elegir la configuración, el objetivo del solver, agua obligatoria y sesión) y de extremo a extremo (orden, estado, qué falta, elegir «Base» y que se recuerde).
+- **Hecho cuando:** con varios ROV dados de alta, la página sirve para decidir qué hacer en la próxima sesión de taller.
+
 ## Aplazado: CFD / FEM / dinámica
 Se reabre solo si se cumplen **todas** estas condiciones:
 1. Hay una pregunta de ingeniería concreta que la hidrostática no responde (por ejemplo, el arrastre a una velocidad dada para dimensionar propulsores).

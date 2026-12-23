@@ -457,6 +457,138 @@
         }
       }
     },
+    "/api/v1/rovs/overview": {
+      "get": {
+        "summary": "Fleet Overview",
+        "description": "Todos los ROV con su balance, la calidad de sus datos y lo que les falta, de más\ntrabajo a menos.",
+        "operationId": "fleet_overview_api_v1_rovs_overview_get",
+        "parameters": [
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "kg/m³",
+              "title": "Rho"
+            },
+            "description": "kg/m³"
+          },
+          {
+            "name": "g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "m/s²",
+              "title": "G"
+            },
+            "description": "m/s²"
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
+          },
+          {
+            "name": "pick",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "configuraciones elegidas",
+              "title": "Pick"
+            },
+            "description": "configuraciones elegidas"
+          },
+          {
+            "name": "samples",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20000,
+              "minimum": 100,
+              "default": 2000,
+              "title": "Samples"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/configurations/compare": {
       "get": {
         "summary": "Compare",
@@ -7406,6 +7538,40 @@
         "title": "ComponentPatch",
         "description": "Solo se cambian los campos enviados; `cb_m: null` vuelve a «CB = CG»."
       },
+      "ConfigurationChoice": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "components": {
+            "type": "integer",
+            "title": "Components"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "updated_at",
+          "components"
+        ],
+        "title": "ConfigurationChoice"
+      },
       "ConfigurationIn": {
         "properties": {
           "name": {
@@ -8254,6 +8420,283 @@
         },
         "type": "object",
         "title": "ExternalLoadPatch"
+      },
+      "FleetFigures": {
+        "properties": {
+          "total_mass_kg": {
+            "type": "number",
+            "title": "Total Mass Kg"
+          },
+          "net_buoyancy_kg": {
+            "type": "number",
+            "title": "Net Buoyancy Kg"
+          },
+          "net_buoyancy_2sigma_kg": {
+            "type": "number",
+            "title": "Net Buoyancy 2Sigma Kg"
+          },
+          "buoyancy_inconclusive": {
+            "type": "boolean",
+            "title": "Buoyancy Inconclusive"
+          },
+          "attitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttitudeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bow_up_2sigma_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bow Up 2Sigma Deg"
+          },
+          "heel_2sigma_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heel 2Sigma Deg"
+          },
+          "bg_m": {
+            "type": "number",
+            "title": "Bg M"
+          },
+          "estimated_mass_fraction": {
+            "type": "number",
+            "title": "Estimated Mass Fraction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_mass_kg",
+          "net_buoyancy_kg",
+          "net_buoyancy_2sigma_kg",
+          "buoyancy_inconclusive",
+          "attitude",
+          "bow_up_2sigma_deg",
+          "heel_2sigma_deg",
+          "bg_m",
+          "estimated_mass_fraction"
+        ],
+        "title": "FleetFigures"
+      },
+      "FleetIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ],
+            "title": "Severity"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "configuration",
+              "solver",
+              "measure",
+              "test",
+              "questions",
+              "import"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "text",
+          "action"
+        ],
+        "title": "FleetIssue"
+      },
+      "FleetOut": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentUsed"
+          },
+          "depth_m": {
+            "type": "number",
+            "title": "Depth M"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FleetRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_version",
+          "environment",
+          "depth_m",
+          "samples",
+          "rows"
+        ],
+        "title": "FleetOut"
+      },
+      "FleetRow": {
+        "properties": {
+          "rov_id": {
+            "type": "integer",
+            "title": "Rov Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rov_type": {
+            "type": "string",
+            "title": "Rov Type"
+          },
+          "configurations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationChoice"
+            },
+            "type": "array",
+            "title": "Configurations"
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfigurationChoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picked": {
+            "type": "boolean",
+            "title": "Picked"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn"
+          },
+          "objective_from_solver": {
+            "type": "boolean",
+            "title": "Objective From Solver"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meets_objective": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meets Objective"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "validated": {
+            "type": "boolean",
+            "title": "Validated"
+          },
+          "validated_configurations": {
+            "type": "integer",
+            "title": "Validated Configurations"
+          },
+          "open_questions": {
+            "type": "integer",
+            "title": "Open Questions"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "fix",
+              "measure",
+              "ready",
+              "empty"
+            ],
+            "title": "Status"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/FleetIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rov_id",
+          "code",
+          "name",
+          "rov_type",
+          "configurations",
+          "configuration",
+          "picked",
+          "objective",
+          "objective_from_solver",
+          "figures",
+          "meets_objective",
+          "tests",
+          "validated",
+          "validated_configurations",
+          "open_questions",
+          "status",
+          "issues",
+          "score"
+        ],
+        "title": "FleetRow"
       },
       "FromComponentIn": {
         "properties": {

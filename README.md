@@ -72,6 +72,7 @@ cd ..\backend
 - **Flotando en superficie** (tarjeta de la configuración): con las formas importadas del `.rovformas`, calcula el trimado y la escora flotando, lo que sobresale del agua, el GM transversal y longitudinal y qué componentes quedan fuera, con las siluetas y la línea de agua. Sale también en el informe de configuración.
 - **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.
 - **Comparar:** en la página del ROV se marcan de 2 a 4 configuraciones (o se usa «Comparar con la de origen» en un escenario). Se ven las cifras clave con su diferencia y los componentes que cambian.
+- **Comparar ROV** (botón en la lista de ROV): todos los ROV lado a lado con su neta ± 2σ, cabeceo, escora, BG, masa estimada y ensayos, un estado («Corregir», «Medir», «Listo» o «Sin datos») y lo que le falta a cada uno con un enlace a donde se arregla, de más trabajo a menos. Por defecto usa la última configuración modificada de cada ROV; se puede elegir otra.
 - Desarrollo de la interfaz con recarga en caliente: `rovlab serve` en un terminal y `npm run dev` en `frontend/` (http://localhost:5173, que reenvía `/api` al 8080).
 - Si cambia la API: `rovlab openapi -o ..\frontend\openapi.json` y `npm run gen-api` regeneran los tipos de TypeScript.
 

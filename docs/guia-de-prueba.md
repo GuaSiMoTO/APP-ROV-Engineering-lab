@@ -49,6 +49,7 @@ Abre <http://127.0.0.1:8081>. Para terminar, pulsa Ctrl+C en la consola y borra 
 | 22 | Vuelve a «Base» (el escenario ya tiene la batería movida), «Vista 3D» → «Mover piezas» → «¿Con qué pieza hay que mover menos?». Elige `Bateria _Simu` y pulsa «Nivelar con esta pieza». | La lista empieza por el POD y la batería. Al nivelar: «Movida (+26,2, +10,2, 0,0) mm desde su sitio: 0,0° de proa y 0,0° de escora», «Nivelado» y el ROV en la misma vertical («no gira»). Pon 10 en «Como mucho [mm]» y vuelve a pulsar: «Con ±10 mm no llega» y cuánto haría falta. |
 | 23 | Menú de usuario → «Usuarios y copias» → «Descargar todo (.zip)». Después crea un ROV cualquiera, vuelve y pulsa «Subir una copia» con ese .zip. | Un .zip con `rovlab.db`, la carpeta `attachments` y `LEEME.txt`. Al subirlo: «Copia subida y comprobada… Es de esta versión de la aplicación». |
 | 24 | «Restaurar esta copia», marca «Entiendo que…» y «Restaurar». | «Copia restaurada» y dónde quedó el estado anterior («Antes de restaurar»). Al volver a cargar sigues dentro, el ROV que creaste ya no está y en la lista aparece la copia «Antes de restaurar»: restaurándola vuelve el ROV. |
+| 25 | En la lista de ROV, crea otro ROV sin componentes y pulsa «Comparar ROV». | El 10inchRov primero, en «Corregir», con lo que le falta: flota de más o de menos según la configuración, la popa o la proa caída, la escora, «no concluyente», la masa estimada y los ensayos, cada cosa con su enlace. El ROV nuevo, en «Sin datos». En la configuración del 10inchRov elige «Base»: +0,081 kg y «Popa caída 14,2°». |
 
 Si un número no coincide, apúntalo con una captura: es justo lo que hay que revisar.
 
@@ -85,7 +86,7 @@ Además del CSV, genera `10inchRov.rovformas`. Importa el CSV en una configuraci
 # Motor, API y web (unos 2 minutos): lint, tipos y unas 300 pruebas
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 
-# Recorrido en Chrome, como los pasos 1 a 24 (unos 4 minutos más). -Ver abre el informe al terminar
+# Recorrido en Chrome, como los pasos 1 a 25 (unos 4 minutos más). -Ver abre el informe al terminar
 powershell -ExecutionPolicy Bypass -File scripts\e2e.ps1
 ```
 

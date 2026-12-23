@@ -7,6 +7,7 @@ import { api } from "./api/client";
 import { useAuth } from "./lib/auth";
 import { notifyOk } from "./lib/notify";
 import { ComparePage } from "./pages/ComparePage";
+import { FleetPage } from "./pages/FleetPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { MeasurePage } from "./pages/MeasurePage";
 import { MeasureSheetPage } from "./pages/MeasureSheetPage";
@@ -60,6 +61,7 @@ export function App() {
           <Route path="/configurations/:configId/hoja" element={<MeasureSheetPage />} />
           <Route path="/preguntas" element={<QuestionsPage />} />
           <Route path="/comparar" element={<ComparePage />} />
+          <Route path="/comparar-rov" element={<FleetPage />} />
           <Route path="/ensayos/:sessionId" element={<TestSessionPage />} />
           <Route path="/informes/:reportId" element={<ReportPage />} />
           <Route path="/usuarios" element={<UsersPage />} />

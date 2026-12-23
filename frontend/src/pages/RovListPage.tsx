@@ -15,7 +15,7 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { IconPlus } from "@tabler/icons-react";
+import { IconLayoutList, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 
@@ -32,11 +32,18 @@ export function RovListPage() {
     <Stack maw={1100} mx="auto">
       <Group justify="space-between">
         <Title order={2}>ROV</Title>
-        {canEdit && (
-          <Button leftSection={<IconPlus size={16} />} onClick={open}>
-            Nuevo ROV
-          </Button>
-        )}
+        <Group gap="xs">
+          {(rovs.data?.length ?? 0) > 1 && (
+            <Button variant="default" leftSection={<IconLayoutList size={16} />} component={Link} to="/comparar-rov">
+              Comparar ROV
+            </Button>
+          )}
+          {canEdit && (
+            <Button leftSection={<IconPlus size={16} />} onClick={open}>
+              Nuevo ROV
+            </Button>
+          )}
+        </Group>
       </Group>
 
       {rovs.isLoading && <Loader />}

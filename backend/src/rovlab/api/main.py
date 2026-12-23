@@ -21,6 +21,7 @@ from rovlab.api import (
     admin,
     auth,
     field_tests,
+    fleet,
     history,
     library,
     questions,
@@ -157,6 +158,7 @@ def create_app(
     app.include_router(public_router)
     app.include_router(auth.router)
     app.include_router(admin.router)
+    app.include_router(fleet.router)  # antes: /rovs/overview frente a /rovs/{id}
     app.include_router(scenarios.router)  # antes: /configurations/compare frente a /{id}
     app.include_router(field_tests.router)
     app.include_router(reports.router)
