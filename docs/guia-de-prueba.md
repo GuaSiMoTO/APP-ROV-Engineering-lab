@@ -40,6 +40,11 @@ Abre <http://127.0.0.1:8081>. Para terminar, pulsa Ctrl+C en la consola y borra 
 | 13 | «Registrar ensayo» → «Crear ensayo» → «Añadir medición» → «Pesada en aire» con 16,9 kg. | «Modelo frente a medido»: el modelo da 17,016 kg ± 1,236 kg y la medida 16,900 kg. «El modelo coincide con el ensayo dentro de la incertidumbre». |
 | 14 | «Biblioteca». | Los ocho materiales iniciales (PLA, R-3318, aluminio, etc.). Desde la tabla, el icono del marcador guarda un componente en el catálogo. |
 | 15 | En la página del ROV. | El historial con todo lo que has hecho, quién lo hizo y cuándo. |
+| 16 | Vuelve a «Base» → «Medir en taller». | El plan de medidas: **3 pesadas**, en este orden: `DelanteraMedia`, `Trasera_V3` y `POD_PMMA_Assem`. Ahora la neta es +0,081 ± 2,462 kg; «midiendo los 3 datos del plan quedaría en ± 0,221 kg y ± 10,0°». Cada tarjeta dice qué parte de la incertidumbre explica. |
+| 17 | Escribe `4326` en la masa de `DelanteraMedia`. | La tarjeta se pone verde y la vista previa compara antes y después: la neta no cambia (4326 g es lo que ya tenía), pero su ± baja de 2,462 a 1,735 kg y la masa estimada, del 64 % al 39 %. Recarga la página: lo tecleado sigue ahí (se guarda en el navegador). Prueba también a escribir `4,326`: avisa de que la masa pasa de 4326 g a 4 g, «¿está bien tecleado?». |
+| 18 | «Guardar como versión nueva» → «Crear versión». | Una configuración nueva en borrador, derivada de «Base», con `DelanteraMedia` como «Medido» y en sus notas cuándo, quién y con qué báscula. |
+| 19 | En «Medir en taller», «Hoja para imprimir» → «Imprimir». | Dos hojas A4: el plan con huecos para apuntar, el ROV entero con lo esperado (17,016 kg en aire, −0,081 kg sumergido) y las preguntas para el técnico con líneas para contestar. |
+| 20 | Arriba, «Preguntas» (con el número de abiertas). | Las 8 preguntas para el técnico (Q2 a Q9). Contesta una: pasa a «Respondida», con tu nombre y la fecha. Con «Descargar (Markdown)» salen todas con sus respuestas. Un usuario de solo consulta también puede responder. |
 
 Si un número no coincide, apúntalo con una captura: es justo lo que hay que revisar.
 

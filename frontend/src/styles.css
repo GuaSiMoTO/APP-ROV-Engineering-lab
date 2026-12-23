@@ -117,3 +117,23 @@ body {
 .rule-unused {
   color: var(--mantine-color-orange-7);
 }
+
+/* Hoja de medidas para imprimir (incremento 12): huecos para escribir a mano. */
+.sheet-blank {
+  border-bottom: 1px solid var(--mantine-color-gray-5);
+  height: 26px;
+}
+.sheet-inline-blank {
+  display: inline-block;
+  width: 140px;
+  border-bottom: 1px solid var(--mantine-color-gray-5);
+  margin: 0 12px 0 4px;
+}
+.sheet-question {
+  break-inside: avoid;
+}
+@media print {
+  .measure-sheet table tr {
+    break-inside: avoid;
+  }
+}

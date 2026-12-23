@@ -64,6 +64,8 @@ cd ..\backend
   - al pulsar una pieza se selecciona en la tabla;
   - el botón «.glb» descarga el modelo para otros visores.
 - **Solver en 3D:** el botón «Ver en 3D» de cada propuesta anima el ROV de cómo está a cómo queda con el lastre o la espuma.
+- **Medir en taller** (configuración): el plan de medidas, que dice qué pesar primero y cuánto baja la incertidumbre con cada pesada; una pantalla para teclear las pesadas desde el móvil o una tablet junto a la báscula, con la vista previa del resultado y el volumen por pesada sumergida, que se guarda como versión nueva con los datos «medido»; y una hoja para imprimir con el plan, las comprobaciones del ROV entero y las preguntas abiertas.
+- **Preguntas para el técnico** (cabecera): las dudas pendientes (Q2 a Q9 de la especificación, y las que se añadan), para que el técnico las conteste cuando pueda, con autor y fecha; se descargan en Markdown.
 - **Modelos CAD (STEP)** (página del ROV): subir el STEP de SolidWorks, completar las reglas con la previsualización al momento, generar los componentes, las formas y la malla del CAD en segundo plano, y aplicarlos a una configuración. Sin consola.
 - **Flotando en superficie** (tarjeta de la configuración): con las formas importadas del `.rovformas`, calcula el trimado y la escora flotando, lo que sobresale del agua, el GM transversal y longitudinal y qué componentes quedan fuera, con las siluetas y la línea de agua. Sale también en el informe de configuración.
 - **Historial del ROV:** en la página del ROV, la línea temporal de configuraciones, ensayos, informes y cambios.

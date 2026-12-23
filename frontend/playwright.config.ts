@@ -26,6 +26,8 @@ export default defineConfig({
     { name: "principal", testMatch: "flujo-principal.spec.ts" },
     // Importar un STEP desde la web, con el STEP sintético de las pruebas del backend.
     { name: "STEP", testMatch: "step.spec.ts", dependencies: ["principal"] },
+    // Medir en taller, hoja para imprimir y preguntas para el técnico (incremento 12).
+    { name: "taller", testMatch: "taller.spec.ts", dependencies: ["principal"] },
     {
       // WebGL por software, para el visor 3D sin tarjeta gráfica. Solo aquí: con estas
       // opciones Chrome lo dibuja todo con la CPU y el resto de pruebas irían muy lentas.

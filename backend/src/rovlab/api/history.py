@@ -120,6 +120,13 @@ def _title(
                 return "edit", f"{name}: formas de {n} componentes importadas"
             case "shapes_removed":
                 return "edit", f"{name}: formas quitadas"
+            case "workshop":
+                n = len(d.get("measurements", []))
+                return (
+                    "configuration",
+                    f"{name} creada con {n} medida{'s' if n != 1 else ''} del taller "
+                    f"a partir de «{parent}»",
+                )
             case "step_import":
                 n = d.get("components", 0)
                 step = d.get("filename", "")
@@ -148,6 +155,17 @@ def _title(
                 return "other", f"STEP «{file}» borrado"
             case _:
                 return "other", f"STEP «{file}» cambiado"
+    if e.entity == "question":
+        code = d.get("code", "")
+        match e.action:
+            case "create":
+                return "other", f"Pregunta {code} añadida"
+            case "answer":
+                return "other", f"Pregunta {code} respondida"
+            case "delete":
+                return "other", f"Pregunta {code} borrada"
+            case _:
+                return "other", f"Pregunta {code} cambiada"
     if e.entity == "report":
         verb = "borrado" if e.action == "delete" else "generado"
         return "report", f"Informe «{d.get('title', '')}» {verb}"

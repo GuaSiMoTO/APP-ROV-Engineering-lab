@@ -8,6 +8,9 @@ import { useAuth } from "./lib/auth";
 import { notifyOk } from "./lib/notify";
 import { ComparePage } from "./pages/ComparePage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { MeasurePage } from "./pages/MeasurePage";
+import { MeasureSheetPage } from "./pages/MeasureSheetPage";
+import { QuestionsLink, QuestionsPage } from "./pages/QuestionsPage";
 import { StepPage } from "./pages/StepPage";
 import { ConfigurationPage } from "./pages/ConfigurationPage";
 import { RovListPage } from "./pages/RovListPage";
@@ -21,20 +24,26 @@ export function App() {
   return (
     <AppShell header={{ height: 52 }} padding="md">
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Anchor component={Link} to="/" underline="never" c="inherit">
             <Group gap={8}>
-              <Title order={4}>ROV Engineering Lab</Title>
-              <Text size="sm" c="dimmed">
+              <Title order={4} style={{ whiteSpace: "nowrap" }} visibleFrom="xs">
+                ROV Engineering Lab
+              </Title>
+              <Title order={4} style={{ whiteSpace: "nowrap" }} hiddenFrom="xs">
+                ROV Lab
+              </Title>
+              <Text size="sm" c="dimmed" visibleFrom="sm">
                 equilibrado hidrostático
               </Text>
             </Group>
           </Anchor>
-          <Group gap="lg">
+          <Group gap="md" wrap="nowrap">
+            <QuestionsLink />
             <Anchor component={Link} to="/biblioteca" size="sm">
               Biblioteca
             </Anchor>
-            <Text size="xs" c="dimmed">
+            <Text size="xs" c="dimmed" visibleFrom="md">
               Ejes: X proa · Y babor · Z arriba
             </Text>
             <UserMenu />
@@ -47,6 +56,9 @@ export function App() {
           <Route path="/rovs/:rovId" element={<RovPage />} />
           <Route path="/configurations/:configId" element={<ConfigurationPage />} />
           <Route path="/configurations/:configId/solver" element={<SolverPage />} />
+          <Route path="/configurations/:configId/medir" element={<MeasurePage />} />
+          <Route path="/configurations/:configId/hoja" element={<MeasureSheetPage />} />
+          <Route path="/preguntas" element={<QuestionsPage />} />
           <Route path="/comparar" element={<ComparePage />} />
           <Route path="/ensayos/:sessionId" element={<TestSessionPage />} />
           <Route path="/informes/:reportId" element={<ReportPage />} />

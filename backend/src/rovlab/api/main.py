@@ -23,11 +23,13 @@ from rovlab.api import (
     field_tests,
     history,
     library,
+    questions,
     reports,
     scenarios,
     step_models,
     surface,
     viewer,
+    workshop,
 )
 from rovlab.api.routes import public_router, router
 from rovlab.api.step_jobs import StepJobs
@@ -153,6 +155,8 @@ def create_app(
     app.include_router(library.router)
     app.include_router(viewer.router)
     app.include_router(step_models.router)
+    app.include_router(workshop.router)
+    app.include_router(questions.router)
     app.include_router(router)
 
     static = frontend_dir or (default_frontend_dir() if serve_frontend else None)

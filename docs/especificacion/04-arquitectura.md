@@ -111,6 +111,12 @@ POST            /api/v1/step-models/{id}/analyze | generate leer el STEP o gener
 GET/DELETE      /api/v1/step-models/{id}/job                estado del trabajo (progreso, registro) o cancelarlo
 GET             /api/v1/step-models/{id}/rules.csv | result.csv | result.rovformas
 POST            /api/v1/step-models/{id}/apply              → configuración nueva o borrador con los componentes, formas y mallas
+GET             /api/v1/configurations/{id}/measurement-plan   qué medir y en qué orden, con la incertidumbre que queda tras cada paso
+POST            /api/v1/configurations/{id}/workshop/preview   resultado e incertidumbre con las medidas tecleadas (no guarda nada)
+POST            /api/v1/configurations/{id}/workshop           → versión nueva (borrador derivado) con esas medidas como «medido»
+GET/POST        /api/v1/questions ;  PATCH/DELETE /questions/{id}   preguntas para el técnico (crear, cambiar y borrar: editor)
+POST            /api/v1/questions/{id}/answers              responder (cualquier usuario con sesión)
+GET             /api/v1/questions.md                        todas, con sus respuestas, en Markdown
 GET/POST        /api/v1/environments
 POST            /api/v1/auth/login | logout ;  GET /api/v1/me
 ```

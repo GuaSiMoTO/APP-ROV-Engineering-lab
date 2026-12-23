@@ -3220,6 +3220,458 @@
         }
       }
     },
+    "/api/v1/configurations/{config_id}/measurement-plan": {
+      "get": {
+        "summary": "Get Measurement Plan",
+        "description": "Qué medir y en qué orden, con la incertidumbre que queda tras cada medida.",
+        "operationId": "get_measurement_plan_api_v1_configurations__config_id__measurement_plan_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "kg/m³",
+              "title": "Rho"
+            },
+            "description": "kg/m³"
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
+          },
+          {
+            "name": "max_steps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 40,
+              "minimum": 1,
+              "default": 12,
+              "title": "Max Steps"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/workshop/preview": {
+      "post": {
+        "summary": "Preview Workshop",
+        "description": "El resultado y su incertidumbre con las medidas tecleadas, sin guardar nada.",
+        "operationId": "preview_workshop_api_v1_configurations__config_id__workshop_preview_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Environment Id"
+            }
+          },
+          {
+            "name": "rho",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "kg/m³",
+              "title": "Rho"
+            },
+            "description": "kg/m³"
+          },
+          {
+            "name": "depth_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 11000,
+              "minimum": 0,
+              "description": "Profundidad de cálculo en m (compresión)",
+              "default": 0.0,
+              "title": "Depth M"
+            },
+            "description": "Profundidad de cálculo en m (compresión)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkshopIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkshopPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/{config_id}/workshop": {
+      "post": {
+        "summary": "Apply Workshop",
+        "description": "Versión nueva (borrador derivado) con las medidas del taller como `medido`.",
+        "operationId": "apply_workshop_api_v1_configurations__config_id__workshop_post",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkshopApplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions": {
+      "get": {
+        "summary": "List Questions",
+        "operationId": "list_questions_api_v1_questions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Questions Api V1 Questions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Question",
+        "operationId": "create_question_api_v1_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions/{question_id}": {
+      "patch": {
+        "summary": "Update Question",
+        "operationId": "update_question_api_v1_questions__question_id__patch",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Question",
+        "operationId": "delete_question_api_v1_questions__question_id__delete",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions/{question_id}/answers": {
+      "post": {
+        "summary": "Answer Question",
+        "operationId": "answer_question_api_v1_questions__question_id__answers_post",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions.md": {
+      "get": {
+        "summary": "Download Questions",
+        "operationId": "download_questions_api_v1_questions_md_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/environments": {
       "get": {
         "summary": "List Environments",
@@ -4822,6 +5274,50 @@
           "diagnosis"
         ],
         "title": "AnalysisOut"
+      },
+      "AnswerIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnswerIn"
+      },
+      "AnswerOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "answered_by": {
+            "type": "string",
+            "title": "Answered By"
+          },
+          "answered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Answered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "answered_by",
+          "answered_at"
+        ],
+        "title": "AnswerOut"
       },
       "ApplyIn": {
         "properties": {
@@ -8372,6 +8868,63 @@
         "type": "object",
         "title": "MeasurementPatch"
       },
+      "MeasurementPlanOut": {
+        "properties": {
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          },
+          "net_buoyancy_kg": {
+            "$ref": "#/components/schemas/BandOut"
+          },
+          "bow_up_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heel_starboard_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_mass_fraction": {
+            "type": "number",
+            "title": "Estimated Mass Fraction"
+          },
+          "measured_mass_fraction": {
+            "type": "number",
+            "title": "Measured Mass Fraction"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samples",
+          "net_buoyancy_kg",
+          "bow_up_deg",
+          "heel_starboard_deg",
+          "estimated_mass_fraction",
+          "measured_mass_fraction",
+          "steps"
+        ],
+        "title": "MeasurementPlanOut"
+      },
       "Minimize": {
         "type": "string",
         "enum": [
@@ -8692,6 +9245,116 @@
         ],
         "title": "PasswordChangeIn"
       },
+      "PlanStepOut": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "mass",
+              "volume",
+              "position"
+            ],
+            "title": "Variable"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "displacement_type": {
+            "type": "string",
+            "title": "Displacement Type"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "cg_m": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Cg M"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "net_buoyancy_share": {
+            "type": "number",
+            "title": "Net Buoyancy Share"
+          },
+          "pitch_share": {
+            "type": "number",
+            "title": "Pitch Share"
+          },
+          "sigma_before": {
+            "type": "number",
+            "title": "Sigma Before"
+          },
+          "sigma_after": {
+            "type": "number",
+            "title": "Sigma After"
+          },
+          "net_sigma_after_kg": {
+            "type": "number",
+            "title": "Net Sigma After Kg"
+          },
+          "pitch_sigma_after_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch Sigma After Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "name",
+          "variable",
+          "quantity",
+          "displacement_type",
+          "value",
+          "cg_m",
+          "source",
+          "net_buoyancy_share",
+          "pitch_share",
+          "sigma_before",
+          "sigma_after",
+          "net_sigma_after_kg",
+          "pitch_sigma_after_deg"
+        ],
+        "title": "PlanStepOut"
+      },
       "PreviewComponent": {
         "properties": {
           "id": {
@@ -8942,6 +9605,200 @@
           "volume"
         ],
         "title": "Quantity"
+      },
+      "QuestionIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Why",
+            "default": ""
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Hint",
+            "default": ""
+          },
+          "rov_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rov Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "QuestionIn"
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "rov_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rov Id"
+          },
+          "rov_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rov Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "answered",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "rov_id",
+          "rov_code",
+          "text",
+          "why",
+          "hint",
+          "status",
+          "sort_order",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "answers"
+        ],
+        "title": "QuestionOut"
+      },
+      "QuestionPatch": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "answered",
+                  "resolved"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "QuestionPatch"
       },
       "ReportContent": {
         "properties": {
@@ -12044,6 +12901,301 @@
           "method"
         ],
         "title": "WaterDensityOut"
+      },
+      "WorkshopApplyIn": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopEntry"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Entries"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "name"
+        ],
+        "title": "WorkshopApplyIn"
+      },
+      "WorkshopChange": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "mass",
+              "volume",
+              "position"
+            ],
+            "title": "Variable"
+          },
+          "before": {
+            "type": "number",
+            "title": "Before"
+          },
+          "after": {
+            "type": "number",
+            "title": "After"
+          },
+          "before_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Source"
+          },
+          "suspicious": {
+            "type": "boolean",
+            "title": "Suspicious"
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id",
+          "name",
+          "variable",
+          "before",
+          "after",
+          "before_source",
+          "suspicious"
+        ],
+        "title": "WorkshopChange"
+      },
+      "WorkshopEntry": {
+        "properties": {
+          "component_id": {
+            "type": "integer",
+            "title": "Component Id"
+          },
+          "mass_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Kg",
+            "description": "Masa por unidad, en aire"
+          },
+          "mass_sigma_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mass Sigma Kg",
+            "description": "σ de la pesada (báscula)"
+          },
+          "volume_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume M3",
+            "description": "Volumen desplazado por unidad"
+          },
+          "volume_sigma_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Sigma M3"
+          },
+          "cg_m": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cg M"
+          },
+          "position_sigma_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Sigma M"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "description": "Cómo se midió, para las notas",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "component_id"
+        ],
+        "title": "WorkshopEntry",
+        "description": "Lo medido de un componente. Lo que no se indica se queda como estaba."
+      },
+      "WorkshopFigures": {
+        "properties": {
+          "total_mass_kg": {
+            "type": "number",
+            "title": "Total Mass Kg"
+          },
+          "displaced_volume_m3": {
+            "type": "number",
+            "title": "Displaced Volume M3"
+          },
+          "net_buoyancy_kg": {
+            "$ref": "#/components/schemas/BandOut"
+          },
+          "bow_up_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heel_starboard_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BandOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bg_m": {
+            "type": "number",
+            "title": "Bg M"
+          },
+          "estimated_mass_fraction": {
+            "type": "number",
+            "title": "Estimated Mass Fraction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_mass_kg",
+          "displaced_volume_m3",
+          "net_buoyancy_kg",
+          "bow_up_deg",
+          "heel_starboard_deg",
+          "bg_m",
+          "estimated_mass_fraction"
+        ],
+        "title": "WorkshopFigures"
+      },
+      "WorkshopIn": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopEntry"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "WorkshopIn"
+      },
+      "WorkshopPreviewOut": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/WorkshopFigures"
+          },
+          "after": {
+            "$ref": "#/components/schemas/WorkshopFigures"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "samples": {
+            "type": "integer",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "after",
+          "changes",
+          "samples"
+        ],
+        "title": "WorkshopPreviewOut"
       }
     }
   }

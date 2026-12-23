@@ -76,6 +76,13 @@ export type StepJob = S["JobOut"];
 export type StepPreview = S["StepPreviewOut"];
 export type StepPreviewComponent = S["PreviewComponent"];
 export type StepResult = S["StepResultOut"];
+export type MeasurementPlan = S["MeasurementPlanOut"];
+export type PlanStep = S["PlanStepOut"];
+export type WorkshopEntry = S["WorkshopEntry"];
+export type WorkshopPreview = S["WorkshopPreviewOut"];
+export type WorkshopFigures = S["WorkshopFigures"];
+export type Question = S["QuestionOut"];
+export type QuestionStatus = Question["status"];
 /** Curva de compresión: [profundidad m, volumen / volumen en superficie][]. */
 export type CompressionCurve = [number, number][];
 export type Vec3 = [number, number, number];
@@ -409,6 +416,27 @@ export const api = {
     latitude?: number | null;
     longitude?: number | null;
   }) => request<WaterDensity>("GET", `/water-density${query(p)}`),
+
+  measurementPlan: (configId: number, water: WaterChoice, depthM = 0, maxSteps = 12) =>
+    request<MeasurementPlan>(
+      "GET",
+      `/configurations/${configId}/measurement-plan${query({ ...waterParams(water), depth_m: depthM || null, max_steps: maxSteps })}`,
+    ),
+  workshopPreview: (configId: number, entries: WorkshopEntry[], water: WaterChoice, depthM = 0) =>
+    request<WorkshopPreview>(
+      "POST",
+      `/configurations/${configId}/workshop/preview${query({ ...waterParams(water), depth_m: depthM || null })}`,
+      { entries },
+    ),
+  applyWorkshop: (configId: number, body: { name: string; notes: string; entries: WorkshopEntry[] }) =>
+    request<Configuration>("POST", `/configurations/${configId}/workshop`, body),
+
+  questions: () => request<Question[]>("GET", "/questions"),
+  createQuestion: (body: S["QuestionIn"]) => request<Question>("POST", "/questions", body),
+  updateQuestion: (id: number, body: S["QuestionPatch"]) => request<Question>("PATCH", `/questions/${id}`, body),
+  deleteQuestion: (id: number) => request<void>("DELETE", `/questions/${id}`),
+  answerQuestion: (id: number, text: string) => request<Question>("POST", `/questions/${id}/answers`, { text }),
+  questionsMarkdownUrl: "/api/v1/questions.md",
 
   backupStatus: () => request<S["BackupStatus"]>("GET", "/admin/backups"),
   backupNow: () => request<S["BackupOut"]>("POST", "/admin/backups"),

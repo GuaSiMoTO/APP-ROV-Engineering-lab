@@ -20,6 +20,7 @@ import {
   IconArrowsDiff,
   IconBooks,
   IconCopy,
+  IconRuler2,
   IconScale,
   IconDots,
   IconDownload,
@@ -303,6 +304,16 @@ export function ConfigurationPage() {
           >
             Solver
           </Button>
+          <Button
+            size="xs"
+            leftSection={<IconRuler2 size={14} />}
+            variant="default"
+            disabled={data.components.length === 0}
+            component={Link}
+            to={`/configurations/${configId}/medir`}
+          >
+            Medir en taller
+          </Button>
           {canEdit && (
             <Button
               size="xs"
@@ -464,6 +475,7 @@ export function ConfigurationPage() {
                 uncertainty={uncertainty.data}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
+                measureUrl={`/configurations/${configId}/medir`}
               />
             )}
             {result.data && (

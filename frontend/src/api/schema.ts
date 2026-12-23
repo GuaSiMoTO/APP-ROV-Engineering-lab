@@ -1100,6 +1100,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurations/{config_id}/measurement-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Measurement Plan
+         * @description Qué medir y en qué orden, con la incertidumbre que queda tras cada medida.
+         */
+        get: operations["get_measurement_plan_api_v1_configurations__config_id__measurement_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/workshop/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Workshop
+         * @description El resultado y su incertidumbre con las medidas tecleadas, sin guardar nada.
+         */
+        post: operations["preview_workshop_api_v1_configurations__config_id__workshop_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurations/{config_id}/workshop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Workshop
+         * @description Versión nueva (borrador derivado) con las medidas del taller como `medido`.
+         */
+        post: operations["apply_workshop_api_v1_configurations__config_id__workshop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Questions */
+        get: operations["list_questions_api_v1_questions_get"];
+        put?: never;
+        /** Create Question */
+        post: operations["create_question_api_v1_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Question */
+        delete: operations["delete_question_api_v1_questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Question */
+        patch: operations["update_question_api_v1_questions__question_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Question */
+        post: operations["answer_question_api_v1_questions__question_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Questions */
+        get: operations["download_questions_api_v1_questions_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environments": {
         parameters: {
             query?: never;
@@ -1582,6 +1712,25 @@ export interface components {
             validation: components["schemas"]["ValidationOut"];
             /** Diagnosis */
             diagnosis: string[];
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Text */
+            text: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Id */
+            id: number;
+            /** Text */
+            text: string;
+            /** Answered By */
+            answered_by: string;
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
         };
         /** ApplyIn */
         ApplyIn: {
@@ -2801,6 +2950,20 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** MeasurementPlanOut */
+        MeasurementPlanOut: {
+            /** Samples */
+            samples: number;
+            net_buoyancy_kg: components["schemas"]["BandOut"];
+            bow_up_deg: components["schemas"]["BandOut"] | null;
+            heel_starboard_deg: components["schemas"]["BandOut"] | null;
+            /** Estimated Mass Fraction */
+            estimated_mass_fraction: number;
+            /** Measured Mass Fraction */
+            measured_mass_fraction: number;
+            /** Steps */
+            steps: components["schemas"]["PlanStepOut"][];
+        };
         /**
          * Minimize
          * @enum {string}
@@ -2935,6 +3098,44 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PlanStepOut */
+        PlanStepOut: {
+            /** Component Id */
+            component_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "mass" | "volume" | "position";
+            /** Quantity */
+            quantity: number;
+            /** Displacement Type */
+            displacement_type: string;
+            /** Value */
+            value: number;
+            /** Cg M */
+            cg_m: [
+                number,
+                number,
+                number
+            ];
+            /** Source */
+            source: string | null;
+            /** Net Buoyancy Share */
+            net_buoyancy_share: number;
+            /** Pitch Share */
+            pitch_share: number;
+            /** Sigma Before */
+            sigma_before: number;
+            /** Sigma After */
+            sigma_after: number;
+            /** Net Sigma After Kg */
+            net_sigma_after_kg: number;
+            /** Pitch Sigma After Deg */
+            pitch_sigma_after_deg: number | null;
+        };
         /** PreviewComponent */
         PreviewComponent: {
             /** Id */
@@ -3002,6 +3203,72 @@ export interface components {
          * @enum {string}
          */
         Quantity: "mass" | "cg_x" | "cg_y" | "net_buoyancy" | "pitch" | "roll" | "bg" | "volume";
+        /** QuestionIn */
+        QuestionIn: {
+            /** Text */
+            text: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /**
+             * Hint
+             * @default
+             */
+            hint: string;
+            /** Rov Id */
+            rov_id?: number | null;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Rov Id */
+            rov_id: number | null;
+            /** Rov Code */
+            rov_code: string | null;
+            /** Text */
+            text: string;
+            /** Why */
+            why: string;
+            /** Hint */
+            hint: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "answered" | "resolved";
+            /** Sort Order */
+            sort_order: number;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Answers */
+            answers: components["schemas"]["AnswerOut"][];
+        };
+        /** QuestionPatch */
+        QuestionPatch: {
+            /** Text */
+            text?: string | null;
+            /** Why */
+            why?: string | null;
+            /** Hint */
+            hint?: string | null;
+            /** Status */
+            status?: ("open" | "answered" | "resolved") | null;
+        };
         /** ReportContent */
         ReportContent: {
             /**
@@ -4173,6 +4440,105 @@ export interface components {
             pressure_dbar: number;
             /** Method */
             method: string;
+        };
+        /** WorkshopApplyIn */
+        WorkshopApplyIn: {
+            /** Entries */
+            entries: components["schemas"]["WorkshopEntry"][];
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** WorkshopChange */
+        WorkshopChange: {
+            /** Component Id */
+            component_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "mass" | "volume" | "position";
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+            /** Before Source */
+            before_source: string | null;
+            /** Suspicious */
+            suspicious: boolean;
+        };
+        /**
+         * WorkshopEntry
+         * @description Lo medido de un componente. Lo que no se indica se queda como estaba.
+         */
+        WorkshopEntry: {
+            /** Component Id */
+            component_id: number;
+            /**
+             * Mass Kg
+             * @description Masa por unidad, en aire
+             */
+            mass_kg?: number | null;
+            /**
+             * Mass Sigma Kg
+             * @description σ de la pesada (báscula)
+             */
+            mass_sigma_kg?: number | null;
+            /**
+             * Volume M3
+             * @description Volumen desplazado por unidad
+             */
+            volume_m3?: number | null;
+            /** Volume Sigma M3 */
+            volume_sigma_m3?: number | null;
+            /** Cg M */
+            cg_m?: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Position Sigma M */
+            position_sigma_m?: number | null;
+            /**
+             * Note
+             * @description Cómo se midió, para las notas
+             * @default
+             */
+            note: string;
+        };
+        /** WorkshopFigures */
+        WorkshopFigures: {
+            /** Total Mass Kg */
+            total_mass_kg: number;
+            /** Displaced Volume M3 */
+            displaced_volume_m3: number;
+            net_buoyancy_kg: components["schemas"]["BandOut"];
+            bow_up_deg: components["schemas"]["BandOut"] | null;
+            heel_starboard_deg: components["schemas"]["BandOut"] | null;
+            /** Bg M */
+            bg_m: number;
+            /** Estimated Mass Fraction */
+            estimated_mass_fraction: number;
+        };
+        /** WorkshopIn */
+        WorkshopIn: {
+            /** Entries */
+            entries: components["schemas"]["WorkshopEntry"][];
+        };
+        /** WorkshopPreviewOut */
+        WorkshopPreviewOut: {
+            before: components["schemas"]["WorkshopFigures"];
+            after: components["schemas"]["WorkshopFigures"];
+            /** Changes */
+            changes: components["schemas"]["WorkshopChange"][];
+            /** Samples */
+            samples: number;
         };
     };
     responses: never;
@@ -6504,6 +6870,292 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_measurement_plan_api_v1_configurations__config_id__measurement_plan_get: {
+        parameters: {
+            query?: {
+                environment_id?: number | null;
+                /** @description kg/m³ */
+                rho?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
+                max_steps?: number;
+            };
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasurementPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_workshop_api_v1_configurations__config_id__workshop_preview_post: {
+        parameters: {
+            query?: {
+                environment_id?: number | null;
+                /** @description kg/m³ */
+                rho?: number | null;
+                /** @description Profundidad de cálculo en m (compresión) */
+                depth_m?: number;
+            };
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkshopIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkshopPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_workshop_api_v1_configurations__config_id__workshop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkshopApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+        };
+    };
+    create_question_api_v1_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_question_api_v1_questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_question_api_v1_questions__question_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_questions__question_id__answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_questions_api_v1_questions_md_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

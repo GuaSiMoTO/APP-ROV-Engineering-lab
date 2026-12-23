@@ -1,4 +1,6 @@
-import { Card, Group, Progress, Stack, Table, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Anchor, Card, Group, Progress, Stack, Table, Text, Tooltip, UnstyledButton } from "@mantine/core";
+
+import { Link } from "react-router";
 
 import type { Band, Sensitivity, Uncertainty } from "../api/client";
 import { fmt } from "../lib/units";
@@ -21,9 +23,11 @@ interface Props {
   uncertainty: Uncertainty;
   selectedId: number | null;
   onSelect: (id: number) => void;
+  /** Enlace a «Medir en taller» (plan de medidas). */
+  measureUrl?: string;
 }
 
-export function UncertaintyCard({ uncertainty: u, selectedId, onSelect }: Props) {
+export function UncertaintyCard({ uncertainty: u, selectedId, onSelect, measureUrl }: Props) {
   // Solo lo que pesa al menos un 0,5 % en alguna de las dos magnitudes
   const top = u.sensitivity
     .filter((s) => s.net_buoyancy_share >= 0.005 || s.pitch_share >= 0.005)
@@ -94,6 +98,11 @@ export function UncertaintyCard({ uncertainty: u, selectedId, onSelect }: Props)
             {defaults} de {u.sigmas.length} componentes usan σ por defecto según la fuente del
             dato (medido &lt; CAD &lt; fabricante &lt; estimado).
           </Text>
+        )}
+        {measureUrl && first && (
+          <Anchor component={Link} to={measureUrl} size="xs" mt={4} className="no-print">
+            Plan de medidas y modo taller →
+          </Anchor>
         )}
         {u.unstable_fraction > 0.001 && (
           <Text size="xs" c="red">

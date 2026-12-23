@@ -12,6 +12,7 @@ Rov 1───* Configuration 1───* Component
 Environment (preajustes de agua)       User, AuditEvent, Attachment
 Material, CatalogItem (biblioteca común a todos los ROV)
 Rov 1───* StepModel (STEP subido desde la web, con sus reglas y su resultado)
+Question 1───* QuestionAnswer (preguntas para el técnico; rov_id opcional)
 ```
 
 | Entidad | Campos clave |
@@ -31,6 +32,8 @@ Rov 1───* StepModel (STEP subido desde la web, con sus reglas y su resulta
 | `Material` | `name`, `density_kg_m3`, `displacement_type`, `density_source`, `compression?`, `notes`. La migración 0006 crea ocho con valores de tablas (PLA, espuma R-3318 a 288 kg/m³, aluminio, acero inoxidable, latón, plomo, PMMA y POM) |
 | `CatalogItem` | Componente reutilizable sin posición: masa, volumen, tipo, fuentes, σ, `cb_offset_m?` (CB respecto al CG), `compression?`, `shape_sha256?`, `mesh_sha256?`, `notes`, `created_by/at`. Al añadirlo a un ROV se indica el CG, y la posición queda como estimada |
 | `StepModel` | `rov_id`, `filename`, `sha256` y `size_bytes` del STEP (guardado por contenido en `DATOS\attachments`), `uploaded_by/at`, `cad_model?` (componentes y piezas leídos, JSON), `rules_text` (el CSV de reglas de la CLI), `axes`, `origin_mm`, `options`, y el resultado: `result_csv_sha256?`, `result_shapes_sha256?`, `result_inputs_sha256?` (huella de los ajustes con que se generó), `result_summary?`, `result_at?`. Migración 0008 ([ADR 0008](../decisions/0008-step-desde-la-web.md)) |
+| `Question` | `code` (Q2, Q3…), `rov_id?` (vacío: general), `text`, `why` (por qué importa), `hint` (dónde se aplica en la aplicación), `status` (`open` \| `answered` \| `resolved`), `sort_order`, `created_by/at`, `updated_at`. La migración 0009 crea las preguntas Q2 a Q9 del apartado 7 |
+| `QuestionAnswer` | `question_id`, `text`, `answered_by`, `answered_at`. Las respuestas no se editan: se añaden. Al responder, una pregunta abierta pasa a `answered` |
 | `AuditEvent` | `who`, `when`, `entity`, `entity_id`, `configuration_id?`, `rov_id?` (para la línea temporal), `action`, `diff` |
 
 Los **resultados no se almacenan como fuente de verdad**: se recalculan al momento, porque son baratos. Cuando un informe los usa, guarda una copia completa de las entradas y de los resultados, con `engine_version` y su huella ([ADR 0006](../decisions/0006-informes-autocontenidos.md)). Así se puede comprobar en cualquier momento que el motor da lo mismo.

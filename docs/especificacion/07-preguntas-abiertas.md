@@ -1,5 +1,7 @@
 # 7. Preguntas abiertas
 
+Desde el incremento 12, las preguntas Q2 a Q9 están también en la aplicación («Preguntas», en la cabecera), redactadas para el técnico, para que las conteste cuando pueda. Las respuestas se descargan en Markdown desde allí. Cuando una respuesta cambie algo de esta tabla, se actualiza aquí y se marca la pregunta como resuelta en la aplicación.
+
 | # | Pregunta | Por qué importa | Bloquea |
 |---|---|---|---|
 | Q1 | ~~¿Qué genera exactamente el script de OpenSCAD?~~ **Resuelta:** se lee el STEP de SolidWorks directamente; volúmenes y centroides salen del CAD y los materiales van en un fichero de reglas ([ADR 0004](../decisions/0004-importar-step-directamente.md)). | — | — |

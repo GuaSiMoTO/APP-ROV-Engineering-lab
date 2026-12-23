@@ -412,3 +412,56 @@ class StepModel(Base):
     (si ya no coincide, el resultado está desfasado)."""
     result_summary: Mapped[dict[str, Any] | None] = mapped_column(default=None)
     result_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class QuestionStatus(StrEnum):
+    OPEN = "open"
+    ANSWERED = "answered"
+    RESOLVED = "resolved"
+
+
+class Question(Base):
+    """Pregunta para el técnico o el experto (incremento 12).
+
+    Las de la especificación (Q2 a Q9) las crea la migración 0009; se pueden añadir más desde
+    la web. `rov_id` vacío: pregunta general. Al responderla pasa a `answered`; `resolved`
+    indica que la respuesta ya está aplicada en los datos o en la documentación.
+    """
+
+    __tablename__ = "question"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), default="")
+    rov_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rov.id", ondelete="CASCADE"), index=True, default=None
+    )
+    text: Mapped[str] = mapped_column(Text)
+    why: Mapped[str] = mapped_column(Text, default="")
+    """Por qué importa: qué cálculo depende de la respuesta."""
+    hint: Mapped[str] = mapped_column(Text, default="")
+    """Dónde se aplica la respuesta en la aplicación."""
+    status: Mapped[str] = mapped_column(String(20), default=QuestionStatus.OPEN.value)
+    sort_order: Mapped[int] = mapped_column(default=0)
+    created_by: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    answers: Mapped[list[QuestionAnswer]] = relationship(
+        back_populates="question",
+        cascade="all, delete-orphan",
+        order_by="QuestionAnswer.id",
+    )
+
+
+class QuestionAnswer(Base):
+    __tablename__ = "question_answer"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(
+        ForeignKey("question.id", ondelete="CASCADE"), index=True
+    )
+    text: Mapped[str] = mapped_column(Text)
+    answered_by: Mapped[str] = mapped_column(String(100), default="")
+    answered_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    question: Mapped[Question] = relationship(back_populates="answers")
